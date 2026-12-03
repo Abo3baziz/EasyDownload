@@ -1907,7 +1907,10 @@ describe('createDownloadManager', () => {
       const singleInspection = deferred<YtDlpMedia>()
       ytDlp.inspect.mockReturnValue(singleInspection.promise)
       ytDlp.inspectFlat.mockResolvedValue(
-        playlist({ id: 'v1', title: 'Video One', url: 'https://example.com/watch?v=1' })
+        playlist(
+          { id: 'v1', title: 'Video One', url: 'https://example.com/watch?v=1' },
+          { id: 'v1-dup', title: 'Video One again', url: 'https://example.com/watch?v=1' }
+        )
       )
       const manager = createDownloadManager({ ytDlp, generateId: () => 'dl-1' })
 

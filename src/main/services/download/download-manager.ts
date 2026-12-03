@@ -812,19 +812,30 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
 
       let skipped = 0
       let skippedActive = 0
-      const seenUrls = new Set<string>()
+      const seenUrls = new Map<string, 'completed' | 'active' | 'candidate'>()
       const candidates: Array<{ entry: (typeof entries)[number]; index: number }> = []
       for (const [index, entry] of entries.entries()) {
         const normalizedUrl = normalizeUrl(entry.url)
-        if (seenUrls.has(normalizedUrl) || hasCompletedUrl(entry.url)) {
+        const prior = seenUrls.get(normalizedUrl)
+        if (prior === 'active') {
+          // The same in-progress video appears again; do not count it as done.
+          continue
+        }
+        if (prior) {
           skipped += 1
           continue
         }
-        seenUrls.add(normalizedUrl)
+        if (hasCompletedUrl(entry.url)) {
+          seenUrls.set(normalizedUrl, 'completed')
+          skipped += 1
+          continue
+        }
         if (hasActiveUrl(entry.url)) {
+          seenUrls.set(normalizedUrl, 'active')
           skippedActive += 1
           continue
         }
+        seenUrls.set(normalizedUrl, 'candidate')
         candidates.push({ entry, index })
       }
 
