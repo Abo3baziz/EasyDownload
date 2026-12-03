@@ -239,6 +239,12 @@ Defines the overall system architecture, layering, module boundaries, request fl
 
 - `docs/ARCHITECTURE.md`
 
+### Visual Design
+
+Defines the renderer's broadcast-console visual system, tokens, typography, layout, components, motion, and responsive rules.
+
+- `DESIGN.md`
+
 ### Testing
 
 Defines the testing strategy, test levels, and how tests are run.
@@ -273,6 +279,7 @@ Records meaningful historical project changes, ordered by date.
 | `docs/REQUIREMENTS.md` | Product requirements                    |
 | `docs/ARCHITECTURE.md` | System architecture                     |
 | `docs/TESTING.md`      | Testing strategy                        |
+| `DESIGN.md`            | Renderer visual system and tokens        |
 | `docs/ADR/`            | Architectural decisions                 |
 
 ## Documentation Priority

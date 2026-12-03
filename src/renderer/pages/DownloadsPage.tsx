@@ -7,6 +7,7 @@ import { ConversionControl } from '../components/ConversionControl'
 import { EmptyState } from '../components/EmptyState'
 import { ErrorAlert } from '../components/ErrorAlert'
 import { MediaThumbnail } from '../components/MediaThumbnail'
+import { PageHeader } from '../components/PageHeader'
 import { StatusBadge } from '../components/StatusBadge'
 import { hasTerminalStatus, useDownloadsData, useDownloadMeta } from '../state/downloadState'
 import { useMediaDownloader } from '../hooks/useMediaDownloader'
@@ -17,30 +18,35 @@ export type DownloadSection = 'downloads' | 'queue' | 'completed' | 'cancelled' 
 
 const SECTION_DEFINITIONS: Record<
   DownloadSection,
-  { title: string; statuses: DownloadStatus[] | null; emptyMessage: string }
+  { title: string; eyebrow: string; statuses: DownloadStatus[] | null; emptyMessage: string }
 > = {
   downloads: {
     title: 'Downloads',
+    eyebrow: 'Output log',
     statuses: null,
     emptyMessage: 'No downloads yet. Inspect a media URL to get started.'
   },
   queue: {
     title: 'Queue',
+    eyebrow: 'Transfer queue',
     statuses: ['queued', 'inspecting', 'downloading', 'processing', 'paused'],
     emptyMessage: 'No downloads in the queue.'
   },
   completed: {
     title: 'Completed',
+    eyebrow: 'Archive / complete',
     statuses: ['completed'],
     emptyMessage: 'No completed downloads.'
   },
   cancelled: {
     title: 'Cancelled',
+    eyebrow: 'Archive / cancelled',
     statuses: ['cancelled'],
     emptyMessage: 'No cancelled downloads.'
   },
   failed: {
     title: 'Failed',
+    eyebrow: 'Archive / failed',
     statuses: ['failed'],
     emptyMessage: 'No failed downloads.'
   }
@@ -236,8 +242,11 @@ export function DownloadsPage({ section }: { section: DownloadSection }) {
   const hasHistory = hasTerminalStatus(downloads)
   const hasQueuedDownloads = downloads.some((download) => download.status === 'queued')
   const header = (
-    <div className="page-header">
-      <h1>{definition.title}</h1>
+    <PageHeader
+      eyebrow={definition.eyebrow}
+      title={definition.title}
+      meta={`${items.length.toString().padStart(2, '0')} record${items.length === 1 ? '' : 's'}`}
+    >
       {section === 'downloads' && hasHistory && (
         <button type="button" className="btn" onClick={() => void handleClearHistory()}>
           Clear history
@@ -253,7 +262,7 @@ export function DownloadsPage({ section }: { section: DownloadSection }) {
           Clear queue
         </button>
       )}
-    </div>
+    </PageHeader>
   )
   const alerts = (
     <>
@@ -463,31 +472,30 @@ function PlaylistGroup({
     total > 0 ? Math.min(100, Math.round(((completed + activeCredit) / total) * 100)) : 0
   const hasActive = group.items.some((download) => canCancel(download))
   return (
-    <li className='playlist-group'>
-      <div className='playlist-group-header'>
-        <span className='playlist-group-title'>{group.playlistTitle ?? 'Playlist'}</span>
-        <span className='playlist-group-count'>
+    <li className="playlist-group" data-active={hasActive ? 'true' : 'false'}>
+      <div className="playlist-group-header">
+        <span className="playlist-group-code">Rack</span>
+        <span className="playlist-group-title">{group.playlistTitle ?? 'Playlist'}</span>
+        <span className="playlist-group-count">
           {completed} of {total} videos · {overall}%
           {skipped > 0 ? ` · ${skipped} skipped` : ''}
         </span>
         {hasActive && (
           <button
-            type='button'
-            className='btn'
-            onClick={() => onCancelPlaylist(group.playlistId!)}>
+            type="button"
+            className="btn"
+            onClick={() => onCancelPlaylist(group.playlistId!)}
+          >
             Cancel playlist
           </button>
         )}
       </div>
-      <div className='playlist-group-progress'>
-        <div className='progress-track'>
-          <div
-            className='progress-fill'
-            style={{ width: `${overall}%` }}
-          />
+      <div className="playlist-group-progress">
+        <div className="progress-track">
+          <div className="progress-fill" style={{ width: `${overall}%` }} />
         </div>
       </div>
-      <ul className='download-list'>
+      <ul className="download-list">
         {group.items.map((download) => (
           <DownloadListItem
             key={download.id}
@@ -533,7 +541,7 @@ function DownloadListItem({
 }: DownloadListItemProps) {
   const conversion = latestConversionFor(conversions, download.destination)
   return (
-    <li className="download-item">
+    <li className="download-item" data-status={download.status}>
       <div className="download-header">
         <DownloadThumbnail download={download} />
         <div className="download-main">
@@ -583,7 +591,11 @@ function DownloadListItem({
         )}
         {download.status === 'completed' && download.destination && (
           <>
-            <button type="button" className="btn" onClick={() => onOpenFile(download)}>
+            <button
+              type="button"
+              className="btn primary"
+              onClick={() => onOpenFile(download)}
+            >
               Open file
             </button>
             <button
@@ -629,10 +641,19 @@ function latestConversionFor(
 }
 
 function DownloadThumbnail({ download }: { download: Download }) {
-  if (download.status !== 'completed') {
-    return null
+  if (download.thumbnail || download.status === 'completed') {
+    return <MediaThumbnail src={download.thumbnail} alt={download.title ?? 'Video thumbnail'} />
   }
-  return <MediaThumbnail src={download.thumbnail} alt={download.title ?? 'Video thumbnail'} />
+  return (
+    <div className="download-thumbnail-placeholder" aria-hidden="true">
+      <span className="thumbnail-placeholder-bars">
+        <span />
+        <span />
+        <span />
+      </span>
+      <span className="thumbnail-placeholder-label">{download.status}</span>
+    </div>
+  )
 }
 
 function ConvertedFilesList({

@@ -170,6 +170,8 @@ The renderer must not:
 
 The renderer communicates with the main process exclusively through the exposed preload API.
 
+The renderer shell is a single **broadcast-console** visual system, documented in `DESIGN.md`: a fixed left rail, a console breadcrumb strip, a scrolling work surface, and a persistent transport bar. Downloads render as channel strips with status rails and segmented meters; source formats and playlist racks use the same ruled-panel grammar. The shell keeps the existing workflows, accessible names, and state hooks intact; it is a visual and composition change, not a change to renderer responsibilities.
+
 ---
 
 # 7. Preload Layer
