@@ -1787,6 +1787,38 @@ describe('createDownloadManager', () => {
     expect(save).not.toHaveBeenCalled()
   })
 
+  it('prunes ad-hoc rows while retaining playlist rows', async () => {
+    const records = [
+      ...Array.from({ length: MAX_TERMINAL_HISTORY + 1 }, (_, index) =>
+        terminalRecord({ id: `dl-${index}`, updatedAt: index })
+      ),
+      terminalRecord({
+        id: 'pl-1',
+        updatedAt: -1,
+        playlistId: 'pl-1',
+        playlistRunId: 'run-1',
+        playlistCount: 2
+      }),
+      terminalRecord({
+        id: 'pl-2',
+        updatedAt: -2,
+        playlistId: 'pl-1',
+        playlistRunId: 'run-1',
+        playlistCount: 2
+      })
+    ]
+    const { history, save } = createMockHistory(records)
+    const manager = createDownloadManager({ ytDlp: createMockYtDlp(), history })
+
+    const list = await manager.list()
+
+    expect(list).toHaveLength(MAX_TERMINAL_HISTORY + 2)
+    expect(list.some((download) => download.id === 'dl-0')).toBe(false)
+    expect(list.some((download) => download.id === 'pl-1')).toBe(true)
+    expect(list.some((download) => download.id === 'pl-2')).toBe(true)
+    expect(save.mock.calls.at(-1)?.[0]).toHaveLength(MAX_TERMINAL_HISTORY + 2)
+  })
+
   it('cleans retained temp data when pruning an old record', async () => {
     const records = Array.from({ length: MAX_TERMINAL_HISTORY + 1 }, (_, index) =>
       terminalRecord({
@@ -1844,6 +1876,8 @@ describe('createDownloadManager', () => {
     expect(save).toHaveBeenCalledTimes(1)
 
     await manager.retry('dl-0')
+    await flush()
+    await expect(manager.get('dl-0')).resolves.toMatchObject({ status: 'completed' })
     gate.resolve()
     await flush()
 
@@ -1852,6 +1886,8 @@ describe('createDownloadManager', () => {
 
   it('keeps a missing completed file that still has conversion history', async () => {
     const destination = 'D:\\Downloads\\converted-source.mp4'
+    const protectedPath =
+      process.platform === 'win32' ? destination.toUpperCase() : destination
     const { history } = createMockHistory([
       terminalRecord({ id: 'dl-1', destination, updatedAt: 0 })
     ])
@@ -1859,7 +1895,7 @@ describe('createDownloadManager', () => {
       ytDlp: createMockYtDlp(),
       history,
       fileExists: () => false,
-      getProtectedHistoryInputs: vi.fn().mockResolvedValue(new Set([destination]))
+      getProtectedHistoryInputs: vi.fn().mockResolvedValue(new Set([protectedPath]))
     })
 
     const list = await manager.list()

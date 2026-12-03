@@ -31,11 +31,13 @@ Converted audio records are linked to source downloads, so pruning must not orph
 
 - Download history keeps the newest 500 terminal non-playlist records (`MAX_TERMINAL_HISTORY`) by
   `updatedAt`; active/queued records are never persisted or pruned.
-- Playlist entries are retained as complete runs so `X of Y completed` aggregates and per-entry rows
-  stay accurate even for playlists larger than 500. Older terminal records referenced by conversion
-  history are also retained, so the cap is a documented soft bound rather than a hard row limit.
+- All terminal playlist entries are retained (not only complete runs) so active, cancelled, and
+  complete runs keep accurate `X of Y completed` aggregates and per-entry rows, even above 500.
+- Older terminal records referenced by conversion history are also retained, so the cap is a
+  documented soft bound rather than a hard row limit.
 - Path comparisons are resolved and case-normalized on Windows. If conversion metadata cannot be
-  loaded, pruning is skipped entirely instead of risking orphaned metadata.
+  loaded, pruning is skipped entirely instead of risking orphaned metadata; missing-file cleanup is
+  also skipped in that state (accepted fail-closed tradeoff).
 - Pruning runs on load and on terminal saves once the limit is exceeded, is written atomically,
   broadcasts `download:deleted`, and cleans any retained job temp directory.
 - Added boundary, playlist, protected-record, unreadable-history, temp-cleanup, active-record, and
@@ -43,7 +45,7 @@ Converted audio records are linked to source downloads, so pruning must not orph
 
 ## Acceptance Criteria
 
-- [ ] History size is bounded by a documented rule.
+- [ ] History size is bounded by a documented rule for non-playlist rows, with documented soft-cap exceptions for playlist and conversion-linked records.
 - [ ] Active/queued records are never pruned.
 - [ ] Linked converted-audio metadata remains consistent.
 - [ ] Renderer counts/list reflect pruned records.

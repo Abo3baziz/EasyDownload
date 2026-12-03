@@ -92,6 +92,14 @@ describe('SettingsPage', () => {
     expect(screen.getByLabelText('Download directory')).toHaveValue('C:\\Downloads')
   })
 
+  it('shows a loading status while the dependency check is pending', async () => {
+    api.getDependencies = vi.fn(() => new Promise<never>(() => undefined))
+    render(<SettingsPage />)
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Checking dependencies…')
+    expect(screen.getByLabelText('Download directory')).toHaveValue('C:\\Downloads')
+  })
+
   it('shows an inline error when the dependency check fails', async () => {
     api.getDependencies = vi.fn().mockResolvedValue({
       ok: false,

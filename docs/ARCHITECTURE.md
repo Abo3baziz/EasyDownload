@@ -553,7 +553,7 @@ Terminal downloads (completed, failed, cancelled) are persisted locally by a His
 
 * Lazy-loads persisted history into the job list on first access.
 * Persists terminal downloads after each terminal state transition.
-* Bounds persisted history to the newest `MAX_TERMINAL_HISTORY` (500) terminal non-playlist records by `updatedAt`. Complete playlist runs are retained so run aggregates stay accurate, and older records referenced by conversion history are retained so converted-file metadata stays consistent; the cap is therefore a documented soft bound. Active records are never pruned. Pruned records are removed from memory, their retained temp directory is cleaned, and they are broadcast through `download:deleted`.
+* Bounds persisted ad-hoc history to the newest `MAX_TERMINAL_HISTORY` (500) terminal non-playlist records by `updatedAt`. All terminal playlist entries are retained so run aggregates stay accurate, and older records referenced by conversion history are retained so converted-file metadata stays consistent; the cap is therefore a documented soft bound. Active records are never pruned. Pruned records are removed from memory, their retained temp directory is cleaned, and they are broadcast through `download:deleted`.
 * Exposes `remove(id)` for completed, failed, and cancelled records; removal is persisted with rollback on failure and broadcasts the removed record to all renderer windows.
 * Removes linked conversion history metadata when a completed download is deleted, while leaving the source and converted files on disk.
 * Exposes `clearQueue()` to cancel all queued downloads in one operation, leaving active and paused downloads untouched (the cancellations are persisted once at the end).

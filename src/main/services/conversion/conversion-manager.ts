@@ -425,7 +425,11 @@ export function createConversionManager(options: ConversionManagerOptions): Conv
           'Conversion history could not be loaded, so linked downloads cannot be identified.'
         )
       }
-      return new Set([...conversions.values()].map((conversion) => conversion.input))
+      return new Set(
+        [...conversions.values()]
+          .map((conversion) => conversion.input)
+          .filter((input): input is string => typeof input === 'string' && input.length > 0)
+      )
     },
 
     async getKnownDirectories(): Promise<string[]> {

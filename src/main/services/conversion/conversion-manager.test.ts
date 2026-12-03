@@ -462,6 +462,15 @@ describe('createConversionManager', () => {
     await expect(manager.list()).resolves.toEqual([])
   })
 
+  it('returns linked inputs and ignores malformed records', async () => {
+    const record = completedConversionRecord()
+    const malformed = { ...record, id: 'cv-bad', input: undefined }
+    const { history } = createMockHistory([record, malformed as unknown as Conversion])
+    const manager = createTestManager({ ffmpeg: createMockFfmpeg(), history })
+
+    await expect(manager.getLinkedInputs()).resolves.toEqual(new Set([record.input]))
+  })
+
   it('loads persisted video conversions on startup', async () => {
     const video = completedConversionRecord({
       id: 'cv-video',
