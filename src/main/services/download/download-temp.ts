@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import type { Dirent } from 'node:fs'
 import { mkdir, readdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -16,7 +17,7 @@ export function createDownloadTempLocations(baseDir: string): DownloadTempLocati
   const known = new Map<string, string>()
 
   function pathFor(id: string): string {
-    return join(baseDir, safeSegment(id))
+    return join(baseDir, tempDirectoryName(id))
   }
 
   return {
@@ -34,7 +35,7 @@ export function createDownloadTempLocations(baseDir: string): DownloadTempLocati
     },
 
     async prune(keepIds: Iterable<string>): Promise<void> {
-      const keep = new Set([...keepIds].map(safeSegment))
+      const keep = new Set([...keepIds].map(tempDirectoryName))
       let entries: Dirent[]
       try {
         entries = await readdir(baseDir, { withFileTypes: true })
@@ -51,4 +52,15 @@ export function createDownloadTempLocations(baseDir: string): DownloadTempLocati
 
 function safeSegment(id: string): string {
   return id.replace(/[^A-Za-z0-9_-]/g, '_')
+}
+
+/**
+ * Returns the on-disk directory name for a job id. The readable prefix helps
+ * debugging; the digest keeps distinct ids from colliding after sanitization
+ * and guarantees an empty or corrupt id can never resolve to the temp root.
+ */
+export function tempDirectoryName(id: string): string {
+  const readable = safeSegment(id) || 'job'
+  const digest = createHash('sha1').update(id).digest('hex').slice(0, 8)
+  return `${readable}-${digest}`
 }

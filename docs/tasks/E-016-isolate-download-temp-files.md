@@ -32,13 +32,15 @@ not remove them either, because deletion is metadata-only.
 
 - Each download gets a dedicated directory under `<userData>/download-temp/<job-id>`; yt-dlp writes
   partials, fragments, and merge inputs there via `--paths temp:`.
-- Temp directories are removed on completion, failure, cancellation, history deletion, and for
-  non-paused jobs on quit; paused jobs keep their directory so Retry/Resume can continue.
-- Startup prunes temp directories that no longer have a matching download record.
+- Temp directories are removed on completion, failure, cancellation (including queued jobs with
+  retained retry data), history deletion, and for all jobs except paused ones on quit.
+- Paused jobs mark their record `tempRetained`, so their temp directory survives a clean restart and
+  startup pruning keeps only marked directories; Retry clears the marker once it runs.
 - Windows process termination now force-kills the whole yt-dlp process tree first, so cancellation
   actually stops the PyInstaller child instead of leaving it writing in the background.
-- Added unit tests plus an integration test with the bundled yt-dlp that cancels a throttled local
-  download and verifies the output directory stays empty.
+- Added unit tests plus integration tests with the bundled yt-dlp that cancel a throttled local
+  download and run a successful download, verifying the output directory stays empty/clean and the
+  job temp directory is removed. The release workflow downloads yt-dlp before running tests.
 
 ## Acceptance Criteria
 

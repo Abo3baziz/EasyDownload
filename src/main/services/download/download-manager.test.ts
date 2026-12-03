@@ -1386,6 +1386,51 @@ describe('createDownloadManager', () => {
     expect(remove).not.toHaveBeenCalled()
   })
 
+  it('keeps paused temp data across shutdown but removes active temp data', async () => {
+    const ytDlp = createMockYtDlp()
+    ytDlp.inspect.mockResolvedValue({ id: 'abc', title: 'Example Video' })
+    const first = downloadHandle()
+    const second = downloadHandle()
+    ytDlp.startDownload.mockReturnValueOnce(first.handle).mockReturnValueOnce(second.handle)
+    const { tempLocations, remove } = createTempLocations()
+    let sequence = 0
+    const manager = createDownloadManager({
+      ytDlp,
+      generateId: () => `dl-${++sequence}`,
+      tempLocations,
+      getConcurrencyLimit: () => 2
+    })
+
+    await manager.create(OPTIONS)
+    await manager.create({ ...OPTIONS, formatId: '18' })
+    await manager.start('dl-1')
+    await manager.start('dl-2')
+    await flush()
+    await manager.pause('dl-2')
+    second.completion.resolve({
+      exitCode: null,
+      stdout: '',
+      stderr: '',
+      cancelled: false,
+      paused: true
+    })
+    await flush()
+
+    const shuttingDown = manager.shutdown()
+    await flush()
+    first.completion.resolve({
+      exitCode: null,
+      stdout: '',
+      stderr: '',
+      cancelled: true
+    })
+    await shuttingDown
+
+    expect(remove).toHaveBeenCalledWith('dl-1')
+    expect(remove).not.toHaveBeenCalledWith('dl-2')
+    expect((await manager.get('dl-2')).tempRetained).toBe(true)
+  })
+
   it('does not start yt-dlp when cancelled while preparing its temp directory', async () => {
     const ytDlp = createMockYtDlp()
     ytDlp.inspect.mockResolvedValue({ id: 'abc', title: 'Example Video' })
@@ -1414,10 +1459,43 @@ describe('createDownloadManager', () => {
     expect(remove).toHaveBeenCalledWith('dl-1')
   })
 
+  it('cleans retained temp data when a queued retry is cancelled', async () => {
+    const ytDlp = createMockYtDlp()
+    ytDlp.inspect.mockResolvedValue({ id: 'abc', title: 'Example Video' })
+    const { handle, completion } = downloadHandle()
+    ytDlp.startDownload.mockReturnValue(handle)
+    const { tempLocations, remove } = createTempLocations()
+    const manager = createDownloadManager({
+      ytDlp,
+      generateId: () => 'dl-1',
+      tempLocations,
+      getRetryDelayMs: () => 60_000
+    })
+
+    await manager.create(OPTIONS)
+    await manager.start('dl-1')
+    await flush()
+    completion.resolve({
+      exitCode: 1,
+      stdout: '',
+      stderr: 'ERROR: HTTP Error 429: Too Many Requests',
+      cancelled: false
+    })
+    await flush()
+
+    expect((await manager.get('dl-1')).status).toBe('queued')
+    expect(remove).not.toHaveBeenCalled()
+
+    await manager.cancel('dl-1')
+
+    expect((await manager.get('dl-1')).status).toBe('cancelled')
+    expect(remove).toHaveBeenCalledWith('dl-1')
+  })
+
   it('prunes stale temp directories not referenced by download history', async () => {
     const ytDlp = createMockYtDlp()
     const { history } = createMockHistory([
-      terminalRecord({ id: 'dl-old' }),
+      terminalRecord({ id: 'dl-old', tempRetained: true }),
       terminalRecord({ id: 'dl-newer', updatedAt: 1 })
     ])
     const { tempLocations, prune } = createTempLocations()
@@ -1425,7 +1503,7 @@ describe('createDownloadManager', () => {
 
     await manager.list()
 
-    expect([...prune.mock.calls[0]![0]].sort()).toEqual(['dl-newer', 'dl-old'])
+    expect([...prune.mock.calls[0]![0]]).toEqual(['dl-old'])
   })
 
   it('requests a best-audio merge for a video-only format', async () => {

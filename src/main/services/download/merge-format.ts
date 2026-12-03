@@ -32,9 +32,10 @@ export function selectMergeSource(
     isCompatibleAudio(format, videoExt)
   )
   const audio = highestBitrate(compatible) ?? highestBitrate(candidates)
+  const audioFormatId = audio?.format_id?.trim() || undefined
   return {
-    audioFormatId: audio?.format_id,
-    outputFormat: resolveMergeContainer(videoFormat, audio)
+    audioFormatId,
+    outputFormat: resolveMergeContainer(videoFormat, audioFormatId ? audio : undefined)
   }
 }
 
@@ -81,12 +82,24 @@ function isCompatibleAudio(format: YtDlpFormat, videoExt: string): boolean {
 
 function highestBitrate(formats: YtDlpFormat[]): YtDlpFormat | undefined {
   return [...formats].sort((a, b) => {
-    const bitrateDifference = (b.abr ?? -1) - (a.abr ?? -1)
+    const bitrateDifference = formatBitrate(b) - formatBitrate(a)
     if (bitrateDifference !== 0) {
       return bitrateDifference
     }
-    return (a.format_id ?? '').localeCompare(b.format_id ?? '')
+    const sizeDifference = formatSize(b) - formatSize(a)
+    if (sizeDifference !== 0) {
+      return sizeDifference
+    }
+    return (b.format_id ?? '').localeCompare(a.format_id ?? '', undefined, { numeric: true })
   })[0]
+}
+
+function formatBitrate(format: YtDlpFormat): number {
+  return format.abr ?? format.tbr ?? -1
+}
+
+function formatSize(format: YtDlpFormat): number {
+  return format.filesize ?? format.filesize_approx ?? -1
 }
 
 function normalizeExtension(ext: string | null | undefined): string {

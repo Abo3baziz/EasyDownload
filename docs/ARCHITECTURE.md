@@ -542,8 +542,10 @@ Each download runs yt-dlp with a dedicated temporary directory under
 `<userData>/download-temp/<job-id>` (`--paths temp:`), while the final file is written to the user's
 download directory (`--paths home:` with a relative output template). Partials, fragments, and merge
 inputs therefore never appear next to the final file. The directory is removed on completion,
-failure, cancellation, history deletion, and for non-paused jobs on quit; paused jobs keep it so a
-later resume can continue, and startup prunes directories that have no matching download record.
+failure, cancellation (including queued jobs), history deletion, and quit. A paused job persists
+`tempRetained` on its record so its directory survives shutdown; startup pruning keeps only those
+marked directories, and Retry clears the marker. A startup prune removes every other leftover
+directory, including completed/failed leftovers from a failed deletion attempt.
 
 ## Download History Persistence
 

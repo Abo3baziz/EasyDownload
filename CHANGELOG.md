@@ -7,7 +7,7 @@
 - Queue section now has a Clear queue action that cancels queued downloads while leaving active and paused downloads running (E-011).
 - Completed download metadata now shows the destination location (E-012).
 - WebM/VP9/AV1 video and Opus/Vorbis audio formats are now listed and downloadable; video-only merges choose compatible audio and a WebM, MP4, or Matroska container, and the playlist Audio preset can select Opus (E-013).
-- Every download now writes partials, fragments, and merge inputs to a dedicated per-job temp directory that is cleaned on completion, failure, cancellation, deletion, startup prune, and quit (except paused jobs kept for resume) (E-016).
+- Every download now writes partials, fragments, and merge inputs to a dedicated per-job temp directory that is cleaned on completion, failure, cancellation (including queued jobs), deletion, startup prune, and quit; paused jobs mark the directory for retention across restarts until they are retried or deleted (E-016).
 
 ### Changed
 

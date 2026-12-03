@@ -25,6 +25,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Download bundled yt-dlp
+        run: npm run download:yt-dlp
+
       - name: Verify version tag matches package.json
         run: |
           node -e "const p=require('./package.json');const tag=process.env.GITHUB_REF_NAME;const expected='v'+p.version;if(tag!==expected){console.error('Tag '+tag+' does not match package.json version '+expected);process.exit(1)}console.log('Version verified: '+p.version)"

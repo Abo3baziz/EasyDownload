@@ -78,6 +78,23 @@ describe('selectMergeSource', () => {
     })
   })
 
+  it('falls back to size and format id when bitrate metadata is missing', () => {
+    const low = format('250', { ext: 'webm', vcodec: 'none', acodec: 'opus' })
+    const high = format('251', { ext: 'webm', vcodec: 'none', acodec: 'opus' })
+    expect(selectMergeSource(media(webmVideo, low, high), webmVideo)).toEqual({
+      audioFormatId: '251',
+      outputFormat: 'webm'
+    })
+  })
+
+  it('ignores a chosen audio stream without an id', () => {
+    const anonymous = format('', { ext: 'webm', vcodec: 'none', acodec: 'opus' })
+    expect(selectMergeSource(media(webmVideo, anonymous), webmVideo)).toEqual({
+      audioFormatId: undefined,
+      outputFormat: 'webm'
+    })
+  })
+
   it('ignores video formats and formats without URLs', () => {
     const noUrl = { ...opus, url: null }
     expect(selectMergeSource(media(mp4Video, noUrl), mp4Video)).toEqual({
