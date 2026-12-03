@@ -539,8 +539,8 @@ Temporary files should be cleaned after:
 * Failure where cleanup is safe.
 
 Each download runs yt-dlp with a dedicated temporary directory under
-`<userData>/download-temp/<job-id>` (`--paths temp:`), while the final file is written to the user's
-download directory (`--paths home:` with a relative output template). Partials, fragments, and merge
+`<userData>/download-temp/<job-id>-<hash>` (`--paths temp:`), while the final file is written to the
+user's download directory (`--paths home:` with a relative output template). Partials, fragments, and merge
 inputs therefore never appear next to the final file. The directory is removed on completion,
 failure, cancellation (including queued jobs), history deletion, and quit. A paused job persists
 `tempRetained` on its record so its directory survives shutdown; startup pruning keeps only those
@@ -553,6 +553,7 @@ Terminal downloads (completed, failed, cancelled) are persisted locally by a His
 
 * Lazy-loads persisted history into the job list on first access.
 * Persists terminal downloads after each terminal state transition.
+* Bounds persisted ad-hoc history to the newest `MAX_TERMINAL_HISTORY` (500) terminal non-playlist records by `updatedAt`. All terminal playlist entries are retained so run aggregates stay accurate, and older records referenced by conversion history are retained so converted-file metadata stays consistent; the cap is therefore a documented soft bound. Active records are never pruned. Pruned records are removed from memory, their retained temp directory is cleaned, and they are broadcast through `download:deleted`.
 * Exposes `remove(id)` for completed, failed, and cancelled records; removal is persisted with rollback on failure and broadcasts the removed record to all renderer windows.
 * Removes linked conversion history metadata when a completed download is deleted, while leaving the source and converted files on disk.
 * Exposes `clearQueue()` to cancel all queued downloads in one operation, leaving active and paused downloads untouched (the cancellations are persisted once at the end).
@@ -594,7 +595,7 @@ The Dependency Manager should be responsible for:
 * Selecting the correct platform binary.
 * Reporting missing dependencies.
 
-yt-dlp and FFmpeg are bundled with the application at build time and located at runtime by binary resolvers; see ADR-001 and ADR-002 for the distribution decisions. The bundled FFmpeg directory is passed to yt-dlp via `--ffmpeg-location` so post-processing uses the bundled binary.
+yt-dlp and FFmpeg are bundled with the application at build time and located at runtime by binary resolvers; see ADR-001 and ADR-002 for the distribution decisions. The bundled FFmpeg directory is passed to yt-dlp via `--ffmpeg-location` so post-processing uses the bundled binary. The Settings page calls `dependencies:get` and shows each dependency's availability and detected version.
 
 Future versions may support automatic dependency updates.
 

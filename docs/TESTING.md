@@ -88,7 +88,7 @@ Cover:
 * Notification Manager behavior (FR-015).
 * Conversion Manager behavior (convert / audio extraction, progress, cancellation).
 * Playlist downloads (FR-020): flat playlist inspection parsing, preset-to-format resolution, fan-out job creation with playlist tagging and subfolder derivation, skip of already-downloaded/duplicate entries, per-entry failure isolation, and playlist-level cancellation.
-* Per-download temp isolation against the bundled yt-dlp when `resources/bin` is present: the test cancels a throttled local download and verifies the destination stays empty and the job temp directory is removed. CI downloads the binary before running the suite; local runs without it skip this file.
+* Per-download temp isolation against the bundled yt-dlp when `resources/bin` is present: the tests cancel a throttled local download and complete a fast one, verifying the destination stays empty/clean and the job temp directory is removed. CI downloads the binary before running the suite; local runs without it skip this file.
 
 External executables must be represented by test doubles, except for the opt-in bundled-yt-dlp temp-isolation test above.
 

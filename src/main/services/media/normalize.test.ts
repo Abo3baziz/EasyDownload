@@ -201,6 +201,70 @@ describe('normalizeFormats', () => {
     expect(formats.find((f) => f.id === '251')?.label).toBe('Audio WEBM')
   })
 
+  it('orders same-label audio formats by tbr when abr is missing', () => {
+    const low: YtDlpFormat = {
+      format_id: '250',
+      ext: 'webm',
+      vcodec: 'none',
+      acodec: 'opus',
+      tbr: 128,
+      url: 'https://example.com/a250.webm'
+    }
+    const high: YtDlpFormat = {
+      format_id: '251',
+      ext: 'webm',
+      vcodec: 'none',
+      acodec: 'opus',
+      tbr: 160,
+      url: 'https://example.com/a251.webm'
+    }
+    const formats = normalizeFormats([low, high])
+    expect(formats).toHaveLength(1)
+    expect(formats[0]?.id).toBe('251')
+  })
+
+  it('uses descending format id when every audio quality field is missing', () => {
+    const low: YtDlpFormat = {
+      format_id: '250',
+      ext: 'webm',
+      vcodec: 'none',
+      acodec: 'opus',
+      url: 'https://example.com/a250.webm'
+    }
+    const high: YtDlpFormat = {
+      format_id: '251',
+      ext: 'webm',
+      vcodec: 'none',
+      acodec: 'opus',
+      url: 'https://example.com/a251.webm'
+    }
+    const formats = normalizeFormats([low, high])
+    expect(formats).toHaveLength(1)
+    expect(formats[0]?.id).toBe('251')
+  })
+
+  it('orders same-label audio formats by file size when bitrate metadata is missing', () => {
+    const small: YtDlpFormat = {
+      format_id: '250',
+      ext: 'webm',
+      vcodec: 'none',
+      acodec: 'opus',
+      filesize: 1_000,
+      url: 'https://example.com/a250.webm'
+    }
+    const large: YtDlpFormat = {
+      format_id: '9',
+      ext: 'webm',
+      vcodec: 'none',
+      acodec: 'opus',
+      filesize: 2_000,
+      url: 'https://example.com/a9.webm'
+    }
+    const formats = normalizeFormats([small, large])
+    expect(formats).toHaveLength(1)
+    expect(formats[0]?.id).toBe('9')
+  })
+
   it('deduplicates formats that share the same label', () => {
     const dup: YtDlpFormat = {
       format_id: '137-1',
@@ -264,6 +328,12 @@ describe('resolvePlaylistFormat', () => {
     })
     const resolved = resolvePlaylistFormat(media(audio, opus), 'audio')
     expect(resolved?.format_id).toBe('251')
+  })
+
+  it('audio prefers a higher bitrate stream even without abr metadata', () => {
+    const m4a = format('140', { vcodec: 'none', acodec: 'mp4a', tbr: 128, ext: 'm4a' })
+    const opus = format('251', { vcodec: 'none', acodec: 'opus', tbr: 160, ext: 'webm' })
+    expect(resolvePlaylistFormat(media(m4a, opus), 'audio')?.format_id).toBe('251')
   })
 
   it('returns undefined when no video format is available', () => {

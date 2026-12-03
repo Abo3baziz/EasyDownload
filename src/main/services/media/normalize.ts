@@ -114,13 +114,18 @@ function compareFormats(a: YtDlpFormat, b: YtDlpFormat): number {
       return aHasAudio ? -1 : 1
     }
   } else {
-    const aBitrate = a.abr ?? -1
-    const bBitrate = b.abr ?? -1
+    const aBitrate = a.abr ?? a.tbr ?? -1
+    const bBitrate = b.abr ?? b.tbr ?? -1
     if (aBitrate !== bBitrate) {
       return bBitrate - aBitrate
     }
+    const aSize = a.filesize ?? a.filesize_approx ?? -1
+    const bSize = b.filesize ?? b.filesize_approx ?? -1
+    if (aSize !== bSize) {
+      return bSize - aSize
+    }
   }
-  return (a.format_id ?? '').localeCompare(b.format_id ?? '')
+  return (b.format_id ?? '').localeCompare(a.format_id ?? '', undefined, { numeric: true })
 }
 
 const PRESET_HEIGHTS: Record<Exclude<PlaylistFormat, 'best' | 'audio'>, number> = {

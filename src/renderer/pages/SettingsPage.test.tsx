@@ -25,7 +25,13 @@ function createApiMock(): PreloadApi {
     openFileLocation: vi.fn(),
     getSettings: vi.fn().mockResolvedValue({ ok: true, data: defaultSettings() }),
     updateSettings: vi.fn(),
-    getDependencies: vi.fn(),
+    getDependencies: vi.fn().mockResolvedValue({
+      ok: true,
+      data: [
+        { name: 'yt-dlp', available: true, version: '2026.08.19' },
+        { name: 'ffmpeg', available: true, version: '7.1' }
+      ]
+    }),
     startConversion: vi.fn(),
     cancelConversion: vi.fn(),
     downloadPlaylist: vi.fn(),
@@ -63,6 +69,55 @@ describe('SettingsPage', () => {
     await waitFor(() => {
       expect(screen.getByLabelText('Download directory')).toHaveValue('C:\\Downloads')
     })
+  })
+
+  it('renders dependency availability and versions', async () => {
+    render(<SettingsPage />)
+
+    expect(await screen.findByText('yt-dlp')).toBeInTheDocument()
+    expect(screen.getByText('2026.08.19')).toBeInTheDocument()
+    expect(screen.getByText('FFmpeg')).toBeInTheDocument()
+    expect(screen.getByText('7.1')).toBeInTheDocument()
+    expect(api.getDependencies).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows missing dependencies without blocking settings', async () => {
+    api.getDependencies = vi.fn().mockResolvedValue({
+      ok: true,
+      data: [{ name: 'ffmpeg', available: false }]
+    })
+    render(<SettingsPage />)
+
+    expect(await screen.findByText('Not available')).toBeInTheDocument()
+    expect(screen.getByLabelText('Download directory')).toHaveValue('C:\\Downloads')
+  })
+
+  it('shows a loading status while the dependency check is pending', async () => {
+    api.getDependencies = vi.fn(() => new Promise<never>(() => undefined))
+    render(<SettingsPage />)
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Checking dependencies…')
+    expect(screen.getByLabelText('Download directory')).toHaveValue('C:\\Downloads')
+  })
+
+  it('shows an inline error when the dependency check fails', async () => {
+    api.getDependencies = vi.fn().mockResolvedValue({
+      ok: false,
+      error: { code: 'DependencyError', message: 'Dependency check failed.' }
+    })
+    render(<SettingsPage />)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('DependencyError')
+    expect(screen.getByLabelText('Download directory')).toHaveValue('C:\\Downloads')
+    expect(screen.getByRole('button', { name: 'Save settings' })).toBeInTheDocument()
+  })
+
+  it('shows an inline error when the dependency check rejects', async () => {
+    api.getDependencies = vi.fn().mockRejectedValue(new Error('IPC unavailable'))
+    render(<SettingsPage />)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('UnknownError')
+    expect(screen.getByLabelText('Download directory')).toHaveValue('C:\\Downloads')
   })
 
   it('shows a full-page error when loading settings fails', async () => {

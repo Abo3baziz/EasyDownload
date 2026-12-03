@@ -133,6 +133,7 @@ export function createServices(deps: ServicesDeps): Services {
     checkFfmpeg: () => dependencies.checkFfmpeg(),
     history,
     tempLocations: createDownloadTempLocations(join(deps.userDataDir, 'download-temp')),
+    getProtectedHistoryInputs: async () => conversions.getLinkedInputs(),
     fileExists: existsSync,
     listDirectory: async (dir) => {
       try {

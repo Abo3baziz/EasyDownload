@@ -29,7 +29,10 @@ function createApiMock(): PreloadApi {
       data: { downloadDirectory: '', notificationsEnabled: true, concurrencyLimit: 1 }
     }),
     updateSettings: vi.fn(),
-    getDependencies: vi.fn(),
+    getDependencies: vi.fn().mockResolvedValue({
+      ok: true,
+      data: [{ name: 'yt-dlp', available: true, version: '2026.08.19' }]
+    }),
     startConversion: vi.fn(),
     cancelConversion: vi.fn(),
     listConversions: vi.fn().mockResolvedValue({ ok: true, data: [] }),

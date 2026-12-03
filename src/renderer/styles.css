@@ -617,6 +617,36 @@ button:disabled {
   overflow-wrap: anywhere;
 }
 
+.dependencies {
+  margin-top: 28px;
+}
+
+.dependency-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  max-width: 420px;
+}
+
+.dependency-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.dependency-ok {
+  color: var(--ok);
+}
+
+.dependency-missing {
+  color: var(--danger, #c62828);
+}
+
 .converted-list {
   margin-top: 10px;
   padding-top: 8px;

@@ -8,11 +8,15 @@
 - Completed download metadata now shows the destination location (E-012).
 - WebM/VP9/AV1 video and Opus/Vorbis audio formats are now listed and downloadable; video-only merges choose compatible audio and a WebM, MP4, or Matroska container, and the playlist Audio preset can select Opus (E-013).
 - Every download now writes partials, fragments, and merge inputs to a dedicated per-job temp directory that is cleaned on completion, failure, cancellation (including queued jobs), deletion, startup prune, and quit; paused jobs mark the directory for retention across restarts until they are retried or deleted (E-016).
+- Download history keeps the newest 500 terminal non-playlist records; terminal playlist rows and older records referenced by conversion history are retained so aggregates and converted-file metadata stay consistent (documented soft bound), and pruned records are broadcast so lists/counts update (E-014).
+- The Settings page now shows yt-dlp/FFmpeg availability and detected versions from the existing dependency API (R-007, FR-019).
+- Home audio-format ordering now uses tbr/file-size/format-id fallbacks when bit rates are missing, matching merge and playlist selection (E-013 follow-up).
 
 ### Changed
 
 - Completed video conversions are now shown and persisted like audio extractions, with open-file/location actions (E-009).
 - Conversion progress IPC broadcasts are throttled to one update per conversion every 200 ms; terminal transitions are always sent (E-010).
+- Retry delays now expose the attempt number in their type and tests, the unused `FileManager.isPathInside` helper is removed in favor of `isPathWithin`, and concurrency bounds come from the shared `DEFAULT_SETTINGS` constants (R-007).
 
 ### Fixed
 

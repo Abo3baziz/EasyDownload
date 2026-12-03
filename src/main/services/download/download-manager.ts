@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { unlink } from 'node:fs/promises'
-import { basename, dirname, isAbsolute, join } from 'node:path'
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 import type {
   Download,
   DownloadOptions,
@@ -54,8 +54,9 @@ export interface DownloadManagerOptions {
   fileExistsAsync?: (path: string) => Promise<boolean>
   listDirectory?: (path: string) => Promise<string[]>
   getConcurrencyLimit?: () => number | Promise<number>
-  getRetryDelayMs?: () => number
+  getRetryDelayMs?: (attempt: number) => number
   tempLocations?: DownloadTempLocations
+  getProtectedHistoryInputs?: () => Promise<Set<string>>
   now?: () => number
   generateId?: () => string
 }
@@ -65,6 +66,8 @@ const TERMINAL_STATUSES: DownloadStatus[] = ['completed', 'failed', 'cancelled']
 const ACTIVE_STATUSES: Download['status'][] = ['inspecting', 'downloading', 'processing']
 
 const MAX_TRANSIENT_RETRIES = 4
+
+export const MAX_TERMINAL_HISTORY = 500
 
 const DEFAULT_RETRY_DELAYS = [2_000, 4_000, 8_000, 16_000]
 
@@ -132,6 +135,12 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
               .filter((download) => download.tempRetained === true)
               .map((download) => download.id)
           )
+          const historyCandidates = [...jobs.values()].filter(
+            (download) => isTerminal(download.status) && !download.playlistId
+          ).length
+          if (historyCandidates > MAX_TERMINAL_HISTORY) {
+            await persistHistory()
+          }
         })
         .catch(() => undefined)
         .finally(() => {
@@ -145,13 +154,76 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
     if (!options.history) {
       return Promise.resolve(true)
     }
-    const records = [...jobs.values()].filter((download) => isTerminal(download.status))
     persistChain = persistChain
       .catch(() => false)
-      .then(() => options.history!.save(records))
-      .then(() => true)
+      .then(async () => {
+        const { records, pruned } = await collectHistoryRecords()
+        await options.history!.save(records)
+        await applyHistoryPrune(pruned)
+        return true
+      })
       .catch(() => false)
     return persistChain
+  }
+
+  async function collectHistoryRecords(): Promise<{
+    records: Download[]
+    pruned: Download[]
+  }> {
+    const terminal = [...jobs.values()].filter((download) => isTerminal(download.status))
+    const candidates = terminal.filter((download) => !download.playlistId)
+    if (candidates.length <= MAX_TERMINAL_HISTORY) {
+      return { records: terminal, pruned: [] }
+    }
+
+    let protectedInputs = new Set<string>()
+    if (options.getProtectedHistoryInputs) {
+      try {
+        protectedInputs = await options.getProtectedHistoryInputs()
+      } catch {
+        // If conversion metadata cannot be read, keep history intact rather
+        // than risking deletion of records that may still be linked to it.
+        return { records: terminal, pruned: [] }
+      }
+    }
+    const protectedKeys = new Set([...protectedInputs].map(historyPathKey))
+
+    const sorted = [...candidates].sort(
+      (a, b) => b.updatedAt - a.updatedAt || a.id.localeCompare(b.id)
+    )
+    const keep = new Set(sorted.slice(0, MAX_TERMINAL_HISTORY).map((download) => download.id))
+    for (const candidate of sorted.slice(MAX_TERMINAL_HISTORY)) {
+      if (candidate.destination && protectedKeys.has(historyPathKey(candidate.destination))) {
+        keep.add(candidate.id)
+      }
+    }
+    return {
+      // Playlist entries are retained as a complete run so the UI's
+      // "X of Y completed" aggregate and per-entry rows stay accurate.
+      records: terminal.filter((download) => download.playlistId || keep.has(download.id)),
+      pruned: candidates.filter((download) => !keep.has(download.id))
+    }
+  }
+
+  async function applyHistoryPrune(pruned: Download[]): Promise<void> {
+    for (const candidate of pruned) {
+      const current = jobs.get(candidate.id)
+      if (
+        !current ||
+        !isTerminal(current.status) ||
+        current.updatedAt !== candidate.updatedAt
+      ) {
+        continue
+      }
+      jobs.delete(current.id)
+      configs.delete(current.id)
+      mediaOptionsById.delete(current.id)
+      mediaMetaById.delete(current.id)
+      emitDelete(current)
+      if (options.tempLocations) {
+        await cleanupTemp(current.id)
+      }
+    }
   }
 
   async function pruneMissingFiles(): Promise<void> {
@@ -159,17 +231,41 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       return
     }
     const exists = options.fileExistsAsync ?? (async (path: string) => !!options.fileExists?.(path))
-    const removed: Download[] = []
-    for (const [id, download] of jobs) {
+    const missing: Download[] = []
+    for (const download of jobs.values()) {
       if (download.status === 'completed' && download.destination) {
         if (!(await exists(download.destination))) {
-          jobs.delete(id)
-          configs.delete(id)
-          mediaOptionsById.delete(id)
-          mediaMetaById.delete(id)
-          removed.push(download)
+          missing.push(download)
         }
       }
+    }
+    if (missing.length === 0) {
+      return
+    }
+
+    let protectedKeys = new Set<string>()
+    if (options.getProtectedHistoryInputs) {
+      try {
+        const inputs = await options.getProtectedHistoryInputs()
+        protectedKeys = new Set([...inputs].map(historyPathKey))
+      } catch {
+        return
+      }
+    }
+
+    const removed: Download[] = []
+    for (const download of missing) {
+      if (
+        download.destination &&
+        protectedKeys.has(historyPathKey(download.destination))
+      ) {
+        continue
+      }
+      jobs.delete(download.id)
+      configs.delete(download.id)
+      mediaOptionsById.delete(download.id)
+      mediaMetaById.delete(download.id)
+      removed.push(download)
     }
     if (removed.length > 0) {
       for (const download of removed) {
@@ -1212,6 +1308,11 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       }
     }
   }
+}
+
+function historyPathKey(path: string): string {
+  const resolved = resolve(path)
+  return process.platform === 'win32' ? resolved.toLowerCase() : resolved
 }
 
 function buildDownloadMediaOptions(

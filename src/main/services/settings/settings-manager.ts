@@ -24,7 +24,11 @@ export interface SettingsManagerOptions {
 const persistedFieldSchemas = {
   downloadDirectory: z.string().min(1),
   notificationsEnabled: z.boolean(),
-  concurrencyLimit: z.number().int().min(1).max(DEFAULT_SETTINGS.maxConcurrencyLimit)
+  concurrencyLimit: z
+    .number()
+    .int()
+    .min(DEFAULT_SETTINGS.minConcurrencyLimit)
+    .max(DEFAULT_SETTINGS.maxConcurrencyLimit)
 } as const
 
 export function sanitizePersistedSettings(raw: unknown): Partial<AppSettings> {
