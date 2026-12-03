@@ -223,6 +223,26 @@ describe('normalizeFormats', () => {
     expect(formats[0]?.id).toBe('251')
   })
 
+  it('uses descending format id when every audio quality field is missing', () => {
+    const low: YtDlpFormat = {
+      format_id: '250',
+      ext: 'webm',
+      vcodec: 'none',
+      acodec: 'opus',
+      url: 'https://example.com/a250.webm'
+    }
+    const high: YtDlpFormat = {
+      format_id: '251',
+      ext: 'webm',
+      vcodec: 'none',
+      acodec: 'opus',
+      url: 'https://example.com/a251.webm'
+    }
+    const formats = normalizeFormats([low, high])
+    expect(formats).toHaveLength(1)
+    expect(formats[0]?.id).toBe('251')
+  })
+
   it('orders same-label audio formats by file size when bitrate metadata is missing', () => {
     const small: YtDlpFormat = {
       format_id: '250',

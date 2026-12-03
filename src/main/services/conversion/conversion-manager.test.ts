@@ -449,6 +449,19 @@ describe('createConversionManager', () => {
     ])
   })
 
+  it('reports unreadable conversion history instead of returning an empty link set', async () => {
+    const history = {
+      load: vi.fn().mockRejectedValue(new Error('corrupt conversions.json')),
+      save: vi.fn().mockResolvedValue(undefined)
+    } as unknown as JsonStore<Conversion>
+    const manager = createTestManager({ ffmpeg: createMockFfmpeg(), history })
+
+    await expect(manager.getLinkedInputs()).rejects.toMatchObject({
+      code: 'FilesystemError'
+    })
+    await expect(manager.list()).resolves.toEqual([])
+  })
+
   it('loads persisted video conversions on startup', async () => {
     const video = completedConversionRecord({
       id: 'cv-video',

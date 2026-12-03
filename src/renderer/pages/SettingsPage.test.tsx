@@ -92,6 +92,26 @@ describe('SettingsPage', () => {
     expect(screen.getByLabelText('Download directory')).toHaveValue('C:\\Downloads')
   })
 
+  it('shows an inline error when the dependency check fails', async () => {
+    api.getDependencies = vi.fn().mockResolvedValue({
+      ok: false,
+      error: { code: 'DependencyError', message: 'Dependency check failed.' }
+    })
+    render(<SettingsPage />)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('DependencyError')
+    expect(screen.getByLabelText('Download directory')).toHaveValue('C:\\Downloads')
+    expect(screen.getByRole('button', { name: 'Save settings' })).toBeInTheDocument()
+  })
+
+  it('shows an inline error when the dependency check rejects', async () => {
+    api.getDependencies = vi.fn().mockRejectedValue(new Error('IPC unavailable'))
+    render(<SettingsPage />)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('UnknownError')
+    expect(screen.getByLabelText('Download directory')).toHaveValue('C:\\Downloads')
+  })
+
   it('shows a full-page error when loading settings fails', async () => {
     api.getSettings = vi.fn().mockResolvedValue({
       ok: false,

@@ -208,12 +208,18 @@ export function SettingsPage() {
         </div>
       </form>
 
-      <section className="dependencies" aria-label="Dependencies">
+      <section
+        className="dependencies"
+        aria-label="Dependencies"
+        aria-busy={!dependencies && !dependencyError}
+      >
         <h2>Dependencies</h2>
         {dependencyError && <ErrorAlert error={dependencyError} />}
-        {!dependencies && !dependencyError && <p>Checking dependencies…</p>}
+        {!dependencies && !dependencyError && (
+          <p role="status">Checking dependencies…</p>
+        )}
         {dependencies && (
-          <ul className="dependency-list">
+          <ul className="dependency-list" aria-live="polite">
             {dependencies.map((dependency) => (
               <li key={dependency.name}>
                 <span>{dependencyLabel(dependency.name)}</span>

@@ -12,6 +12,7 @@ export interface ConversionManager {
   cancel(id: string): Promise<Conversion>
   removeForInput(input: string): Promise<Conversion[]>
   hasActiveForInput(input: string): Promise<boolean>
+  getLinkedInputs(): Promise<Set<string>>
   list(): Promise<Conversion[]>
   getKnownDirectories(): Promise<string[]>
   clearHistory(): Promise<Conversion[]>
@@ -46,6 +47,7 @@ export function createConversionManager(options: ConversionManagerOptions): Conv
   const waiting: Array<{ conversion: Conversion; input: string; startOptions: ConversionStartOptions }> = []
   const listeners = new Set<(conversion: Conversion) => void>()
   let historyLoaded = false
+  let historyLoadFailed = false
   let loadingHistory: Promise<void> | undefined
   let persistChain: Promise<boolean> = Promise.resolve(true)
 
@@ -69,7 +71,10 @@ export function createConversionManager(options: ConversionManagerOptions): Conv
             }
           }
         })
-        .catch(() => undefined)
+        .catch((err) => {
+          historyLoadFailed = true
+          console.error('[conversions] Failed to load persisted history.', err)
+        })
         .finally(() => {
           historyLoaded = true
         })
@@ -410,6 +415,17 @@ export function createConversionManager(options: ConversionManagerOptions): Conv
     async list(): Promise<Conversion[]> {
       await ensureLoaded()
       return [...conversions.values()]
+    },
+
+    async getLinkedInputs(): Promise<Set<string>> {
+      await ensureLoaded()
+      if (historyLoadFailed) {
+        throw new AppError(
+          'FilesystemError',
+          'Conversion history could not be loaded, so linked downloads cannot be identified.'
+        )
+      }
+      return new Set([...conversions.values()].map((conversion) => conversion.input))
     },
 
     async getKnownDirectories(): Promise<string[]> {

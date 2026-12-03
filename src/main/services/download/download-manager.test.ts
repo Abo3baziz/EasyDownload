@@ -1766,6 +1766,108 @@ describe('createDownloadManager', () => {
     expect(list.some((download) => download.id === 'dl-0')).toBe(true)
   })
 
+  it('retains every playlist entry so run aggregates stay complete', async () => {
+    const records = Array.from({ length: MAX_TERMINAL_HISTORY + 100 }, (_, index) =>
+      terminalRecord({
+        id: `dl-${index}`,
+        updatedAt: index,
+        playlistId: 'pl-1',
+        playlistRunId: 'run-1',
+        playlistCount: MAX_TERMINAL_HISTORY + 100,
+        playlistIndex: index
+      })
+    )
+    const { history, save } = createMockHistory(records)
+    const manager = createDownloadManager({ ytDlp: createMockYtDlp(), history })
+
+    const list = await manager.list()
+
+    expect(list).toHaveLength(MAX_TERMINAL_HISTORY + 100)
+    expect(list.every((download) => download.playlistId === 'pl-1')).toBe(true)
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it('cleans retained temp data when pruning an old record', async () => {
+    const records = Array.from({ length: MAX_TERMINAL_HISTORY + 1 }, (_, index) =>
+      terminalRecord({
+        id: `dl-${index}`,
+        updatedAt: index,
+        tempRetained: index === 0
+      })
+    )
+    const { history } = createMockHistory(records)
+    const { tempLocations, remove } = createTempLocations()
+    const manager = createDownloadManager({
+      ytDlp: createMockYtDlp(),
+      history,
+      tempLocations
+    })
+
+    await manager.list()
+
+    expect(remove).toHaveBeenCalledWith('dl-0')
+  })
+
+  it('does not prune a record that was retried while the history save was pending', async () => {
+    const records = [
+      terminalRecord({
+        id: 'dl-0',
+        status: 'failed',
+        directory: OPTIONS.directory,
+        formatId: OPTIONS.formatId,
+        updatedAt: 0
+      }),
+      ...Array.from({ length: MAX_TERMINAL_HISTORY - 1 }, (_, index) =>
+        terminalRecord({ id: `dl-${index + 1}`, updatedAt: index + 1 })
+      )
+    ]
+    const { history, save } = createMockHistory(records)
+    const gate = deferred<void>()
+    save.mockImplementationOnce(() => gate.promise)
+    const ytDlp = createMockYtDlp()
+    ytDlp.inspect.mockResolvedValue({ id: 'abc', title: 'Example Video' })
+    const { handle, completion } = downloadHandle()
+    ytDlp.startDownload.mockReturnValue(handle)
+    const manager = createDownloadManager({ ytDlp, history, generateId: () => 'dl-new' })
+
+    await manager.create({ ...OPTIONS, url: 'https://example.com/watch?v=2', formatId: '18' })
+    await manager.start('dl-new')
+    await flush()
+    completion.resolve({
+      exitCode: 0,
+      stdout: '',
+      stderr: '',
+      cancelled: false,
+      destination: 'D:\\Downloads\\new.mp4'
+    })
+    await flush()
+    expect(save).toHaveBeenCalledTimes(1)
+
+    await manager.retry('dl-0')
+    gate.resolve()
+    await flush()
+
+    await expect(manager.get('dl-0')).resolves.toBeDefined()
+  })
+
+  it('keeps a missing completed file that still has conversion history', async () => {
+    const destination = 'D:\\Downloads\\converted-source.mp4'
+    const { history } = createMockHistory([
+      terminalRecord({ id: 'dl-1', destination, updatedAt: 0 })
+    ])
+    const manager = createDownloadManager({
+      ytDlp: createMockYtDlp(),
+      history,
+      fileExists: () => false,
+      getProtectedHistoryInputs: vi.fn().mockResolvedValue(new Set([destination]))
+    })
+
+    const list = await manager.list()
+
+    expect(list).toHaveLength(1)
+    expect(list[0]?.id).toBe('dl-1')
+  })
+
   it('keeps history intact when conversion protection cannot be read', async () => {
     const records = Array.from({ length: MAX_TERMINAL_HISTORY + 1 }, (_, index) =>
       terminalRecord({ id: `dl-${index}`, updatedAt: index })

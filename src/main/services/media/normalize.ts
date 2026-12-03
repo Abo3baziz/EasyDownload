@@ -125,7 +125,7 @@ function compareFormats(a: YtDlpFormat, b: YtDlpFormat): number {
       return bSize - aSize
     }
   }
-  return (a.format_id ?? '').localeCompare(b.format_id ?? '', undefined, { numeric: true })
+  return (b.format_id ?? '').localeCompare(a.format_id ?? '', undefined, { numeric: true })
 }
 
 const PRESET_HEIGHTS: Record<Exclude<PlaylistFormat, 'best' | 'audio'>, number> = {

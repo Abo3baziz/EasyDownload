@@ -29,13 +29,17 @@ Converted audio records are linked to source downloads, so pruning must not orph
 
 ## Resolution
 
-- Download history is bounded to the newest 500 terminal records (`MAX_TERMINAL_HISTORY`) by
+- Download history keeps the newest 500 terminal non-playlist records (`MAX_TERMINAL_HISTORY`) by
   `updatedAt`; active/queued records are never persisted or pruned.
-- Older terminal records referenced by conversion history are retained so converted-file metadata is
-  never orphaned. The protected input paths are supplied by the Conversion Manager once per prune.
-- Pruning runs on load and on every terminal save once the limit is exceeded, is written atomically,
-  and broadcasts `download:deleted` for removed records so renderer lists/counts stay accurate.
-- Added boundary, protected-record, active-record, and deletion-event tests.
+- Playlist entries are retained as complete runs so `X of Y completed` aggregates and per-entry rows
+  stay accurate even for playlists larger than 500. Older terminal records referenced by conversion
+  history are also retained, so the cap is a documented soft bound rather than a hard row limit.
+- Path comparisons are resolved and case-normalized on Windows. If conversion metadata cannot be
+  loaded, pruning is skipped entirely instead of risking orphaned metadata.
+- Pruning runs on load and on terminal saves once the limit is exceeded, is written atomically,
+  broadcasts `download:deleted`, and cleans any retained job temp directory.
+- Added boundary, playlist, protected-record, unreadable-history, temp-cleanup, active-record, and
+  deletion-event tests.
 
 ## Acceptance Criteria
 

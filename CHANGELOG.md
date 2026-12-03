@@ -8,7 +8,7 @@
 - Completed download metadata now shows the destination location (E-012).
 - WebM/VP9/AV1 video and Opus/Vorbis audio formats are now listed and downloadable; video-only merges choose compatible audio and a WebM, MP4, or Matroska container, and the playlist Audio preset can select Opus (E-013).
 - Every download now writes partials, fragments, and merge inputs to a dedicated per-job temp directory that is cleaned on completion, failure, cancellation (including queued jobs), deletion, startup prune, and quit; paused jobs mark the directory for retention across restarts until they are retried or deleted (E-016).
-- Download history is bounded to the newest 500 terminal records; older records referenced by conversion history are retained, and pruned records are broadcast so lists/counts update (E-014).
+- Download history keeps the newest 500 terminal non-playlist records; complete playlist runs and older records referenced by conversion history are retained so aggregates and converted-file metadata stay consistent (soft bound), and pruned records are broadcast so lists/counts update (E-014).
 - The Settings page now shows yt-dlp/FFmpeg availability and detected versions from the existing dependency API (R-007, FR-019).
 - Home audio-format ordering now uses tbr/file-size/format-id fallbacks when bit rates are missing, matching merge and playlist selection (E-013 follow-up).
 
