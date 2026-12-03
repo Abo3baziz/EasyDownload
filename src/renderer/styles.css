@@ -13,8 +13,8 @@
 
   --paper: #f1eadc;
   --paper-dim: #c9c4b7;
-  --muted: #8ba0a2;
-  --faint: #5d7478;
+  --muted: #9db0b1;
+  --faint: #7f9497;
 
   --signal: #ff6b2c;
   --signal-soft: #4a2116;
@@ -22,6 +22,7 @@
   --ok: #59d39f;
   --warning: #efc75e;
   --danger: #ff6565;
+  --line-control: #476b76;
 
   --font-ui: 'Bahnschrift', 'DIN Alternate', 'Segoe UI', system-ui, sans-serif;
   --font-body: 'Segoe UI', 'Helvetica Neue', system-ui, sans-serif;
@@ -37,6 +38,25 @@
 
 html {
   background: var(--ink-0);
+  scrollbar-color: var(--line-strong) var(--ink-1);
+  scrollbar-width: thin;
+}
+
+html::-webkit-scrollbar {
+  width: 10px;
+}
+
+html::-webkit-scrollbar-track {
+  background: var(--ink-1);
+}
+
+html::-webkit-scrollbar-thumb {
+  border: 2px solid var(--ink-1);
+  background: var(--line-strong);
+}
+
+html::-webkit-scrollbar-thumb:hover {
+  background: var(--line-control);
 }
 
 body {
@@ -57,7 +77,7 @@ select {
 }
 
 button {
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--line-control);
   border-radius: var(--radius-control);
   background: var(--ink-2);
   color: var(--paper);
@@ -102,8 +122,7 @@ select:focus-visible {
 
 .app {
   display: flex;
-  height: 100vh;
-  overflow: hidden;
+  min-height: 100vh;
   background: var(--ink-1);
 }
 
@@ -111,20 +130,33 @@ select:focus-visible {
   display: flex;
   flex: 1;
   min-width: 0;
-  min-height: 0;
-  height: 100vh;
+  min-height: 100vh;
   flex-direction: column;
-  overflow: hidden;
 }
 
 .app-content {
   flex: 1;
   width: 100%;
-  min-height: 0;
   max-width: 1120px;
   margin: 0 auto;
-  padding: 34px 42px 54px;
-  overflow-y: auto;
+  padding: 34px 42px 72px;
+}
+
+.app-sidebar::-webkit-scrollbar {
+  width: 10px;
+}
+
+.app-sidebar::-webkit-scrollbar-track {
+  background: var(--ink-0);
+}
+
+.app-sidebar::-webkit-scrollbar-thumb {
+  border: 2px solid var(--ink-0);
+  background: var(--line-strong);
+}
+
+.app-sidebar::-webkit-scrollbar-thumb:hover {
+  background: var(--line-control);
 }
 
 /* Sidebar */
@@ -140,6 +172,8 @@ select:focus-visible {
   overflow-y: auto;
   border-right: 1px solid var(--line);
   background: var(--ink-0);
+  scrollbar-color: var(--line-strong) var(--ink-0);
+  scrollbar-width: thin;
 }
 
 .app-sidebar.collapsed {
@@ -236,6 +270,7 @@ select:focus-visible {
 
 .sidebar-item,
 .sidebar-group-toggle {
+  position: relative;
   display: flex;
   width: 100%;
   min-height: 38px;
@@ -406,6 +441,9 @@ select:focus-visible {
 /* Console header and status bar */
 
 .console-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   display: flex;
   min-height: 48px;
   flex-shrink: 0;
@@ -462,6 +500,9 @@ select:focus-visible {
 }
 
 .console-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 30;
   display: flex;
   min-height: 50px;
   flex-shrink: 0;
@@ -701,7 +742,7 @@ select:focus-visible {
 .conversion-form select {
   min-height: 38px;
   padding: 8px 11px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-control);
   border-radius: var(--radius-control);
   background: var(--ink-0);
   color: var(--paper);
@@ -1087,6 +1128,7 @@ select:focus-visible {
   font-weight: 600;
   letter-spacing: -0.005em;
   line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
 .media-meta {
@@ -1426,6 +1468,7 @@ select:focus-visible {
   color: var(--muted);
   font-family: var(--font-mono);
   font-size: 10px;
+  overflow-wrap: anywhere;
 }
 
 .download-error {
@@ -1467,6 +1510,14 @@ select:focus-visible {
   background-color: var(--ok);
 }
 
+.download-item[data-status='paused'] .progress-fill {
+  background-color: var(--warning);
+}
+
+.download-item[data-status='cancelled'] .progress-fill {
+  background-color: var(--faint);
+}
+
 .download-item[data-status='failed'] .progress-fill {
   background-color: var(--danger);
 }
@@ -1488,8 +1539,8 @@ select:focus-visible {
 }
 
 .download-metadata {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 1px;
   margin: 11px 0 0;
   padding: 0;
@@ -1500,7 +1551,8 @@ select:focus-visible {
 
 .download-metadata-item {
   display: flex;
-  min-width: 0;
+  min-width: 132px;
+  flex: 1 1 132px;
   flex-direction: column;
   gap: 3px;
   padding: 8px 10px;
@@ -1544,10 +1596,14 @@ select:focus-visible {
   white-space: nowrap;
 }
 
-.status-queued,
-.status-paused {
+.status-queued {
   border-color: var(--line-strong);
   color: var(--muted);
+}
+
+.status-paused {
+  border-color: var(--warning);
+  color: var(--warning);
 }
 
 .status-inspecting,
@@ -1586,6 +1642,10 @@ select:focus-visible {
 
 .playlist-group[data-active='true'] {
   border-color: var(--signal);
+}
+
+.playlist-group[data-complete='true'] .progress-fill {
+  background-color: var(--ok);
 }
 
 .playlist-group-header {
@@ -1662,6 +1722,7 @@ select:focus-visible {
 
 .converted-item {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   padding: 7px 0;
@@ -1676,10 +1737,18 @@ select:focus-visible {
 
 .converted-main {
   display: flex;
-  min-width: 0;
+  min-width: 140px;
   flex: 1;
   flex-direction: column;
   gap: 2px;
+}
+
+.converted-actions {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
 }
 
 .converted-metadata {
@@ -2017,6 +2086,10 @@ select:focus-visible {
     width: 76px;
   }
 
+  .app-sidebar .sidebar-toggle {
+    display: none;
+  }
+
   .app-sidebar .sidebar-brand {
     justify-content: center;
     padding: 16px 8px;
@@ -2056,7 +2129,7 @@ select:focus-visible {
     padding: 28px 26px 54px;
   }
 
-  .console-bar-counts span:last-child {
+  .console-bar-counts span:nth-child(2) {
     display: none;
   }
 }
@@ -2136,19 +2209,51 @@ select:focus-visible {
   }
 
   .download-header {
-    flex-direction: column;
+    flex-direction: row;
+    align-items: flex-start;
   }
 
   .download-thumbnail,
   .download-thumbnail-fallback,
   .download-thumbnail-placeholder {
-    width: 100%;
-    height: auto;
-    aspect-ratio: 16 / 9;
+    width: 96px;
+    height: 54px;
+    aspect-ratio: auto;
   }
 
   .download-main {
-    width: 100%;
+    width: auto;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .playlist-group-header {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 7px 10px;
+  }
+
+  .playlist-group-code {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .playlist-group-title {
+    grid-column: 2 / -1;
+    grid-row: 1;
+    white-space: normal;
+  }
+
+  .playlist-group-count {
+    grid-column: 1 / 3;
+    grid-row: 2;
+  }
+
+  .playlist-group-header .btn {
+    grid-column: 3;
+    grid-row: 2;
   }
 
   .history-entry {
@@ -2159,6 +2264,12 @@ select:focus-visible {
   .history-actions {
     width: 100%;
     margin-left: 0;
+  }
+
+  .converted-actions {
+    width: 100%;
+    margin-left: 0;
+    padding-left: 74px;
   }
 }
 

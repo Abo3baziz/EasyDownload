@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Download } from '../../shared/types/download'
 import type { PreloadApi } from '../../shared/types/preload'
@@ -123,7 +123,9 @@ describe('Sidebar', () => {
     render(<DownloadsStateProvider><Sidebar section="home" onNavigate={vi.fn()} /></DownloadsStateProvider>)
 
     const queue = await screen.findByRole('button', { name: 'Queue' })
-    expect(within(queue).getByText('2')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(within(queue).getByText('2')).toBeInTheDocument()
+    )
 
     const completed = screen.getByRole('button', { name: 'Completed' })
     expect(within(completed).getByText('1')).toBeInTheDocument()

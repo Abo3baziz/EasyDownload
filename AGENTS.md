@@ -233,6 +233,12 @@ Defines the functionality of the media downloader application, including support
 
 - `docs/REQUIREMENTS.md`
 
+### Product Truth
+
+Defines durable product facts: users, purpose, positioning, operating context, capabilities, and principles.
+
+- `PRODUCT.md`
+
 ### Architecture
 
 Defines the overall system architecture, layering, module boundaries, request flow, and design principles.
@@ -277,6 +283,7 @@ Records meaningful historical project changes, ordered by date.
 | `PROJECT_PROGRESS.md`  | Current project state                   |
 | `CHANGELOG.md`         | Historical project changes              |
 | `docs/REQUIREMENTS.md` | Product requirements                    |
+| `PRODUCT.md`           | Product truth and principles             |
 | `docs/ARCHITECTURE.md` | System architecture                     |
 | `docs/TESTING.md`      | Testing strategy                        |
 | `DESIGN.md`            | Renderer visual system and tokens        |

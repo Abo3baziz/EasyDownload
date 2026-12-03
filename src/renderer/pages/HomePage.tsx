@@ -31,6 +31,13 @@ export function HomePage({ onNavigateDownloads }: { onNavigateDownloads?: () => 
   const [notice, setNotice] = useState<string | null>(null)
 
   const inspection = url.trim() === '' ? null : (getInspection(url) ?? null)
+  const captureStatus = busy
+    ? 'Scanning source'
+    : inspection
+      ? 'Signal locked'
+      : error
+        ? 'Signal error'
+        : 'Awaiting signal'
 
   async function handleInspect() {
     const targetUrl = url
@@ -165,7 +172,7 @@ export function HomePage({ onNavigateDownloads }: { onNavigateDownloads?: () => 
         <div className="capture-panel-head">
           <span className="panel-code">Input 01</span>
           <span className="capture-panel-label">Source URL</span>
-          <span className="capture-ready">Awaiting signal</span>
+          <span className="capture-ready">{captureStatus}</span>
         </div>
         <div className="field-group">
           <label className="field capture-field">
@@ -307,7 +314,8 @@ function MediaDetails({
       <div className="panel-section-head">
         <h3>Formats</h3>
         <span className="panel-code panel-code-muted">
-          {media.formats.length.toString().padStart(2, '0')} channels
+          {media.formats.length.toString().padStart(2, '0')}{' '}
+          {media.formats.length === 1 ? 'channel' : 'channels'}
         </span>
       </div>
       <ul className="format-list">
@@ -336,6 +344,7 @@ function MediaDetails({
                 type="button"
                 className="btn primary"
                 disabled={downloading}
+                aria-label={downloading ? `Downloading ${format.label}` : `Download ${format.label}`}
                 onClick={() => onDownload(format)}
               >
                 {downloading ? 'Downloading' : 'Download'}
@@ -399,7 +408,9 @@ function PlaylistCard({
     <article className="media-card source-panel playlist-panel">
       <div className="panel-head">
         <span className="panel-code">Source / playlist</span>
-        <span className="panel-code panel-code-muted">{playlist.entries.length} entries</span>
+        <span className="panel-code panel-code-muted">
+          {playlist.entries.length} {playlist.entries.length === 1 ? 'entry' : 'entries'}
+        </span>
       </div>
       <div className="media-header">
         <MediaThumbnail

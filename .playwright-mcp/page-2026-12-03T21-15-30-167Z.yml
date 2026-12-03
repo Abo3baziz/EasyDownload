@@ -1,0 +1,145 @@
+- generic [ref=f4e3]:
+  - navigation "Primary" [ref=f4e4]:
+    - button "Hide sidebar" [ref=f4e10] [cursor=pointer]
+    - list [ref=f4e14]:
+      - listitem [ref=f4e15]:
+        - button "Home" [ref=f4e16] [cursor=pointer]
+      - listitem [ref=f4e20]:
+        - button "Download Sections" [expanded] [ref=f4e21] [cursor=pointer]
+        - list [ref=f4e29]:
+          - listitem [ref=f4e30]:
+            - button "Downloads" [ref=f4e31] [cursor=pointer]
+          - listitem [ref=f4e35]:
+            - button "Queue" [ref=f4e36] [cursor=pointer]
+          - listitem [ref=f4e38]:
+            - button "Completed" [ref=f4e39] [cursor=pointer]
+          - listitem [ref=f4e43]:
+            - button "Cancelled" [ref=f4e44] [cursor=pointer]
+          - listitem [ref=f4e49]:
+            - button "Failed" [ref=f4e50] [cursor=pointer]
+      - listitem [ref=f4e53]:
+        - button "History" [ref=f4e54] [cursor=pointer]
+      - listitem [ref=f4e59]:
+        - button "Settings" [ref=f4e60] [cursor=pointer]
+  - generic [ref=f4e64]:
+    - banner [ref=f4e65]:
+      - generic [ref=f4e66]:
+        - generic [ref=f4e67]: ED
+        - generic [ref=f4e68]: Console
+        - generic [ref=f4e69]: /
+        - generic [ref=f4e70]: Downloads
+    - main [ref=f4e71]:
+      - generic [ref=f4e130]:
+        - generic [ref=f4e131]:
+          - generic [ref=f4e132]:
+            - generic [ref=f4e133]: Output log
+            - heading "Downloads" [level=1] [ref=f4e134]
+            - generic [ref=f4e135]: 04 records
+          - button "Clear history" [ref=f4e137] [cursor=pointer]
+        - generic [ref=f4e138]:
+          - heading "Today" [level=3] [ref=f4e139]
+          - list [ref=f4e140]:
+            - listitem [ref=f4e141]:
+              - generic [ref=f4e142]:
+                - img "Atlas of Small Machines" [ref=f4e143]
+                - generic [ref=f4e144]:
+                  - generic [ref=f4e145]: Atlas of Small Machines
+                  - generic [ref=f4e146]: Queued
+              - button "Cancel" [ref=f4e148] [cursor=pointer]
+            - listitem [ref=f4e149]:
+              - generic [ref=f4e150]:
+                - img "Northstar — A Field Guide to the Night Sky" [ref=f4e151]
+                - generic [ref=f4e152]:
+                  - generic [ref=f4e153]: Northstar — A Field Guide to the Night Sky
+                  - generic [ref=f4e154]: Downloading
+              - generic [ref=f4e155]:
+                - progressbar "Northstar — A Field Guide to the Night Sky download progress" [ref=f4e156]
+                - generic [ref=f4e158]: 64% · 89.6 MB / 141 MB · 5.9 MB/s · ETA 00:09
+              - generic [ref=f4e159]:
+                - button "Pause" [ref=f4e160] [cursor=pointer]
+                - button "Cancel" [ref=f4e161] [cursor=pointer]
+        - generic [ref=f4e162]:
+          - heading "Yesterday" [level=3] [ref=f4e163]
+          - list [ref=f4e164]:
+            - listitem [ref=f4e165]:
+              - generic [ref=f4e166]:
+                - img "Coastline Studies, Vol. 2" [ref=f4e167]
+                - generic [ref=f4e168]:
+                  - generic [ref=f4e169]: Coastline Studies, Vol. 2
+                  - generic [ref=f4e170]: Completed
+              - generic [ref=f4e171]:
+                - progressbar "Coastline Studies, Vol. 2 download progress" [ref=f4e172]
+                - generic [ref=f4e174]: 100% · 274 MB / 274 MB
+              - paragraph [ref=f4e175]: Coastline Studies, Vol. 2 [coastline] [137].mp4 · 274 MB
+              - generic [ref=f4e176]:
+                - generic [ref=f4e177]:
+                  - term [ref=f4e178]: Duration
+                  - definition [ref=f4e179]: 15:34
+                - generic [ref=f4e180]:
+                  - term [ref=f4e181]: Resolution
+                  - definition [ref=f4e182]: 1920x1080
+                - generic [ref=f4e183]:
+                  - term [ref=f4e184]: Format
+                  - definition [ref=f4e185]: MP4
+                - generic [ref=f4e186]:
+                  - term [ref=f4e187]: Video codec
+                  - definition [ref=f4e188]: avc1.640028
+                - generic [ref=f4e189]:
+                  - term [ref=f4e190]: Audio codec
+                  - definition [ref=f4e191]: mp4a.40.2
+                - generic [ref=f4e192]:
+                  - term [ref=f4e193]: FPS
+                  - definition [ref=f4e194]: "24"
+                - generic [ref=f4e195]:
+                  - term [ref=f4e196]: Location
+                  - definition [ref=f4e197]: D:\Media\Coastline Studies, Vol. 2 [coastline] [137].mp4
+                - generic [ref=f4e198]:
+                  - term [ref=f4e199]: Downloaded
+                  - definition [ref=f4e200]: 2026-12-02
+              - generic [ref=f4e201]:
+                - button "Delete" [ref=f4e202] [cursor=pointer]
+                - button "Open file" [ref=f4e203] [cursor=pointer]
+                - button "Open File Location" [ref=f4e204] [cursor=pointer]
+              - generic [ref=f4e205]:
+                - generic [ref=f4e206]: Converted files
+                - generic [ref=f4e207]:
+                  - generic [aria-hidden] [ref=f4e208]: No thumbnail
+                  - generic:
+                    - generic: Coastline Studies, Vol. 2
+                    - generic:
+                      - generic [ref=f4e209]: Audio
+                      - generic [ref=f4e210]: 15:34
+                      - generic [ref=f4e211]: MP3
+                      - generic [ref=f4e212]: 14 MB
+                      - generic [ref=f4e213]: 2026-12-03
+                  - button "Open converted file" [ref=f4e214] [cursor=pointer]
+                  - button "Open File Location" [ref=f4e215] [cursor=pointer]
+              - generic [ref=f4e217]:
+                - combobox "Conversion format" [ref=f4e218]:
+                  - option "MP4 video (H.264)" [selected]
+                  - option "MP3 audio"
+                  - option "AAC audio"
+                  - option "Opus audio"
+                  - option "FLAC audio"
+                - button "Convert" [ref=f4e219] [cursor=pointer]
+        - generic [ref=f4e220]:
+          - heading "December 1, 2026" [level=3] [ref=f4e221]
+          - list [ref=f4e222]:
+            - listitem [ref=f4e223]:
+              - generic [ref=f4e224]:
+                - img "A Very Long Title That Should Truncate Gracefully In Narrow Layouts Without Pushing Controls Away" [ref=f4e225]
+                - generic [ref=f4e226]:
+                  - generic [ref=f4e227]: A Very Long Title That Should Truncate Gracefully In Narrow Layouts Without Pushing Controls Away
+                  - generic [ref=f4e228]: Failed
+              - generic [ref=f4e229]:
+                - progressbar "A Very Long Title That Should Truncate Gracefully In Narrow Layouts Without Pushing Controls Away download progress" [ref=f4e230]
+                - generic [ref=f4e232]: 37%
+              - paragraph [ref=f4e233]: "NetworkError: Connection reset by peer while reading the media stream."
+              - generic [ref=f4e234]:
+                - button "Retry" [ref=f4e235] [cursor=pointer]
+                - button "Delete" [ref=f4e236] [cursor=pointer]
+    - contentinfo "Console status" [ref=f4e123]:
+      - generic [ref=f4e124]: On air
+      - generic [ref=f4e127]:
+        - generic [ref=f4e128]: Northstar — A Field Guide to the Night Sky
+        - generic [ref=f4e129]: 64%

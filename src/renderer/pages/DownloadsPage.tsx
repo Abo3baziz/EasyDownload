@@ -472,7 +472,11 @@ function PlaylistGroup({
     total > 0 ? Math.min(100, Math.round(((completed + activeCredit) / total) * 100)) : 0
   const hasActive = group.items.some((download) => canCancel(download))
   return (
-    <li className="playlist-group" data-active={hasActive ? 'true' : 'false'}>
+    <li
+      className="playlist-group"
+      data-active={hasActive ? 'true' : 'false'}
+      data-complete={overall === 100 ? 'true' : 'false'}
+    >
       <div className="playlist-group-header">
         <span className="playlist-group-code">Rack</span>
         <span className="playlist-group-title">{group.playlistTitle ?? 'Playlist'}</span>
@@ -545,7 +549,12 @@ function DownloadListItem({
       <div className="download-header">
         <DownloadThumbnail download={download} />
         <div className="download-main">
-          <span className="download-title">{download.title ?? download.url}</span>
+          <span
+            className="download-title"
+            title={download.title ?? download.url}
+          >
+            {download.title ?? download.url}
+          </span>
           <StatusBadge status={download.status} />
         </div>
       </div>
@@ -690,7 +699,12 @@ function ConvertedFilesList({
           <div key={item.id} className="converted-item">
             <MediaThumbnail src={item.thumbnail} alt={`${kind} thumbnail`} />
             <div className="converted-main">
-              <span className="download-title">{item.title ?? `Converted ${kind.toLowerCase()}`}</span>
+              <span
+                className="download-title"
+                title={item.title ?? `Converted ${kind.toLowerCase()}`}
+              >
+                {item.title ?? `Converted ${kind.toLowerCase()}`}
+              </span>
               <span className="converted-metadata">
                 <span>{kind}</span>
                 {formatDuration(item.duration) && <span>{formatDuration(item.duration)}</span>}
@@ -699,12 +713,14 @@ function ConvertedFilesList({
                 {formatDate(item.createdAt) && <span>{formatDate(item.createdAt)}</span>}
               </span>
             </div>
-            <button type="button" className="btn" onClick={() => onOpen(item.output)}>
-              Open converted file
-            </button>
-            <button type="button" className="btn" onClick={() => onOpenLocation(item.output)}>
-              Open File Location
-            </button>
+            <div className="converted-actions">
+              <button type="button" className="btn" onClick={() => onOpen(item.output)}>
+                Open converted file
+              </button>
+              <button type="button" className="btn" onClick={() => onOpenLocation(item.output)}>
+                Open File Location
+              </button>
+            </div>
           </div>
         )
       })}

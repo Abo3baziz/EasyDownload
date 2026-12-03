@@ -81,9 +81,10 @@ export function Sidebar({ section, onNavigate }: SidebarProps) {
             aria-expanded={groupOpen}
             aria-controls="download-sections-group"
             aria-label="Download Sections"
+            title="Download Sections"
             onClick={() => setGroupOpen((current) => !current)}
           >
-            <DownloadIcon className="sidebar-icon" />
+            <QueueIcon className="sidebar-icon" />
             <span className="sidebar-label">Download Sections</span>
             <span className="sidebar-chevron">
               <ChevronDownIcon />

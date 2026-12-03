@@ -12,7 +12,7 @@ import { DownloadsStateProvider } from './state/downloadState'
 const DOWNLOAD_SECTIONS: DownloadSection[] = ['downloads', 'queue', 'completed', 'cancelled', 'failed']
 
 const SECTION_LABELS: Record<SidebarSection, string> = {
-  home: 'Capture',
+  home: 'Home',
   downloads: 'Downloads',
   queue: 'Queue',
   completed: 'Completed',
@@ -48,7 +48,7 @@ export default function App() {
                   <span className="console-header-dot" aria-hidden="true" />
                 </div>
               </header>
-              <main className="app-content">
+              <main className="app-content" aria-label="Workspace">
                 {section === 'home' && (
                   <HomePage onNavigateDownloads={() => setSection('downloads')} />
                 )}

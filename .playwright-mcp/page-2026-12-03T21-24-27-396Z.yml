@@ -1,0 +1,87 @@
+- generic [ref=f6e3]:
+  - navigation "Primary" [ref=f6e4]:
+    - generic [ref=f6e5]:
+      - generic [ref=f6e10]:
+        - generic [ref=f6e11]: EasyDownload
+        - generic [ref=f6e12]: Media console
+      - button "Hide sidebar" [ref=f6e13] [cursor=pointer]
+    - list [ref=f6e17]:
+      - listitem [ref=f6e18]: Console
+      - listitem [ref=f6e19]:
+        - button "Home" [ref=f6e20] [cursor=pointer]
+      - listitem [ref=f6e25]:
+        - button "Download Sections" [expanded] [ref=f6e26] [cursor=pointer]
+        - list [ref=f6e35]:
+          - listitem [ref=f6e36]:
+            - button "Downloads" [ref=f6e37] [cursor=pointer]
+          - listitem [ref=f6e42]:
+            - button "Queue" [ref=f6e43] [cursor=pointer]:
+              - generic [ref=f6e46]: "2"
+          - listitem [ref=f6e47]:
+            - button "Completed" [ref=f6e48] [cursor=pointer]:
+              - generic [ref=f6e53]: "1"
+          - listitem [ref=f6e54]:
+            - button "Cancelled" [ref=f6e55] [cursor=pointer]
+          - listitem [ref=f6e61]:
+            - button "Failed" [ref=f6e62] [cursor=pointer]:
+              - generic [ref=f6e66]: "1"
+      - listitem [ref=f6e67]: Library
+      - listitem [ref=f6e68]:
+        - button "History" [ref=f6e69] [cursor=pointer]
+      - listitem [ref=f6e75]:
+        - button "Settings" [ref=f6e76] [cursor=pointer]
+    - generic [ref=f6e81]:
+      - generic [ref=f6e82]: OUT
+      - generic [ref=f6e83]: Local files
+  - generic [ref=f6e84]:
+    - banner [ref=f6e85]:
+      - generic [ref=f6e86]:
+        - generic [ref=f6e87]: ED
+        - generic [ref=f6e88]: Console
+        - generic [ref=f6e89]: /
+        - generic [ref=f6e90]: Capture
+      - generic [ref=f6e91]: Local workspace
+    - main [ref=f6e94]:
+      - generic [ref=f6e95]:
+        - generic [ref=f6e97]:
+          - generic [ref=f6e98]: Media ingest / local
+          - heading "EasyDownload" [level=1] [ref=f6e99]
+          - paragraph [ref=f6e100]: Route a link into the console. Choose the signal. Keep the file.
+        - generic [ref=f6e118]:
+          - generic [ref=f6e119]:
+            - generic [ref=f6e120]: Input 01
+            - generic [ref=f6e121]: Source URL
+            - generic [ref=f6e122]: Awaiting signal
+          - generic [ref=f6e123]:
+            - generic [ref=f6e124]:
+              - generic [ref=f6e125]: Media URL
+              - textbox "Media URL" [ref=f6e126]:
+                - /placeholder: https://example.com/watch?v=...
+            - button "Inspect" [disabled] [ref=f6e127]
+            - button "Clear" [disabled] [ref=f6e128]
+          - paragraph [ref=f6e129]: Paste a video, playlist, or audio link. Formats are read before anything is written to disk.
+        - region "How EasyDownload works" [ref=f6e130]:
+          - generic [ref=f6e131]:
+            - generic [ref=f6e132]: "01"
+            - generic [ref=f6e133]:
+              - heading "Source" [level=2] [ref=f6e134]
+              - paragraph [ref=f6e135]: Paste a video, audio, or playlist URL into the input channel.
+          - generic [ref=f6e137]:
+            - generic [ref=f6e138]: "02"
+            - generic [ref=f6e139]:
+              - heading "Signal" [level=2] [ref=f6e140]
+              - paragraph [ref=f6e141]: Read the available formats, codecs, and file sizes before choosing.
+          - generic [ref=f6e143]:
+            - generic [ref=f6e144]: "03"
+            - generic [ref=f6e145]:
+              - heading "Archive" [level=2] [ref=f6e146]
+              - paragraph [ref=f6e147]: Transfer to your local folder, then convert or open it from the log.
+    - contentinfo "Console status" [ref=f6e148]:
+      - generic [ref=f6e149]: On air
+      - generic [ref=f6e152]:
+        - generic [ref=f6e153]: Northstar — A Field Guide to the Night Sky
+        - generic [ref=f6e154]: 64%
+      - generic [ref=f6e163]:
+        - generic [ref=f6e164]: 2 queue
+        - generic [ref=f6e165]: 1 done
+        - generic [ref=f6e166]: 1 failed

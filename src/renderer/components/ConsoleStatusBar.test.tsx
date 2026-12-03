@@ -83,6 +83,17 @@ describe('ConsoleStatusBar', () => {
     expect(screen.getByText('1').closest('span')).toHaveTextContent('1 done')
   })
 
+  it('falls back to the URL and zero percent when metadata is missing', async () => {
+    await renderBar([
+      download({ title: undefined, progress: {} }),
+      download({ id: 'dl-2', title: 'Broken', status: 'failed', progress: {} })
+    ])
+
+    expect(screen.getByText('https://example.com/watch?v=1')).toBeInTheDocument()
+    expect(screen.getByText('0%')).toBeInTheDocument()
+    expect(screen.getByText('failed').parentElement).toHaveTextContent('1 failed')
+  })
+
   it('shows standby when no transfer is active', async () => {
     window.mediaDownloader = createApiMock([])
     render(

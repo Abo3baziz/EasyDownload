@@ -59,7 +59,7 @@ No serif faces. Body text stays at comfortable reading sizes; metadata may run d
 - Sticky 264px left rail, collapsing to a 76px icon rail; labels and badges hide, icons remain.
 - 48px console strip with breadcrumb path and local-workspace indicator.
 - Work surface is a 1120px maximum column with 42px gutters.
-- 50px transport bar is always visible; the work surface scrolls between the strip and bar.
+- 50px transport bar is always visible; the document scrolls beneath the sticky console strip and transport bar, with bottom padding keeping the last actions clear.
 - Panels use 6px corners; controls and rows use 3px; status labels use 2px. Pills are reserved for
   counters.
 
@@ -72,7 +72,7 @@ No serif faces. Body text stays at comfortable reading sizes; metadata may run d
 - **Source panel:** "SOURCE / LOCKED" head, wide thumbnail, title, and a channel list of formats.
   Each format row has a two-digit channel number, kind, resolution, codecs, size, and a bordered
   Download action that fills orange on hover.
-- **Download row:** a rack strip with a status-colored left rail, thumbnail or status tile, title,
+- **Download row:** a rack strip with a status-colored top rail, thumbnail or status tile, title,
   status badge, segmented progress meter, metadata grid, and compact actions. Completed progress is
   green; failed is red; live is orange.
 - **Playlist rack:** a bordered group with "RACK", title, `X of Y videos · N%`, Cancel playlist, and
