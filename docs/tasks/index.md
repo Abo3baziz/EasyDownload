@@ -86,6 +86,8 @@ Each task has its own file. Update the Status column here when a task changes st
 | E-006 | Async file existence checks in list path              | Low      | Done   | [E-006-async-existence-checks.md](E-006-async-existence-checks.md) |
 | E-007 | Accessibility improvements (progressbar, badges)      | Low      | Done   | [E-007-accessibility.md](E-007-accessibility.md) |
 | E-008 | Bundle/detect a JS runtime for yt-dlp                 | Medium   | Open   | [E-008-ytdlp-js-runtime.md](E-008-ytdlp-js-runtime.md) |
+| E-009 | Surface completed video conversions with open/location actions | Medium | In Review | [E-009-surface-video-conversions.md](E-009-surface-video-conversions.md) |
+| E-010 | Throttle conversion progress IPC broadcasts           | Low      | In Review | [E-010-throttle-conversion-progress.md](E-010-throttle-conversion-progress.md) |
 | E-015 | Enforce a single application instance                 | Medium   | In Review | [E-015-single-instance-lock.md](E-015-single-instance-lock.md) |
 
 ## Features

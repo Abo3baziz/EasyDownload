@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Conversion } from '../../shared/types/conversion'
 import type { Download } from '../../shared/types/download'
@@ -747,17 +747,83 @@ describe('DownloadsPage', () => {
       })
     })
 
-    expect(screen.getByText('Converted audio')).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: 'Converted audio thumbnail' })).toHaveAttribute(
+    expect(screen.getByText('Converted files')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Audio thumbnail' })).toHaveAttribute(
       'src',
       'https://img.example.com/thumb.jpg'
     )
     expect(screen.getByText('MP3')).toBeInTheDocument()
     expect(screen.getByText('5 MB')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Open audio file' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Open converted file' }))
 
     expect(window.mediaDownloader.openFile).toHaveBeenCalledWith('C:\\Downloads\\video.mp3')
+  })
+
+  it('shows completed video conversions with an open action', async () => {
+    window.mediaDownloader.listDownloads = vi
+      .fn()
+      .mockResolvedValue({ ok: true, data: [completedDownload()] })
+    window.mediaDownloader.listConversions = vi.fn().mockResolvedValue({
+      ok: true,
+      data: [
+        {
+          id: 'cv-video',
+          type: 'convert',
+          input: 'C:\\Downloads\\video.mp4',
+          output: 'C:\\Downloads\\video [converted].mp4',
+          status: 'completed',
+          progress: { processedMs: 0 },
+          title: 'Finished Video',
+          thumbnail: 'https://img.example.com/thumb.jpg',
+          duration: 754,
+          fileSize: 5 * 1048576,
+          createdAt: 2,
+          updatedAt: 2
+        }
+      ]
+    })
+    window.mediaDownloader.openFile = vi.fn().mockResolvedValue({ ok: true, data: undefined })
+
+    renderSection('completed')
+
+    const convertedFiles = (await screen.findByText('Converted files')).closest('.converted-list')
+    expect(convertedFiles).not.toBeNull()
+    expect(within(convertedFiles as HTMLElement).getByText('Video')).toBeInTheDocument()
+    expect(within(convertedFiles as HTMLElement).getByText('MP4')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open converted file' }))
+
+    expect(window.mediaDownloader.openFile).toHaveBeenCalledWith(
+      'C:\\Downloads\\video [converted].mp4'
+    )
+  })
+
+  it('shows one entry when completed conversions share an output path', async () => {
+    const base = {
+      type: 'extractAudio' as const,
+      input: 'C:\\Downloads\\video.mp4',
+      output: 'C:\\Downloads\\video.mp3',
+      status: 'completed' as const,
+      progress: { processedMs: 0 },
+      createdAt: 1,
+      updatedAt: 1
+    }
+    window.mediaDownloader.listDownloads = vi
+      .fn()
+      .mockResolvedValue({ ok: true, data: [completedDownload()] })
+    window.mediaDownloader.listConversions = vi.fn().mockResolvedValue({
+      ok: true,
+      data: [
+        { ...base, id: 'cv-old' },
+        { ...base, id: 'cv-new', createdAt: 2, updatedAt: 2 }
+      ]
+    })
+
+    renderSection('completed')
+
+    expect(await screen.findByText('Converted files')).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'Open converted file' })).toHaveLength(1)
   })
 
   it('restores persisted converted audio under its source download', async () => {
@@ -787,15 +853,15 @@ describe('DownloadsPage', () => {
 
     renderSection('completed')
 
-    expect(await screen.findByText('Converted audio')).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: 'Converted audio thumbnail' })).toHaveAttribute(
+    expect(await screen.findByText('Converted files')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Audio thumbnail' })).toHaveAttribute(
       'src',
       'https://img.example.com/thumb.jpg'
     )
     expect(screen.getByText('MP3')).toBeInTheDocument()
     expect(screen.getAllByText('2026-08-12').length).toBeGreaterThanOrEqual(1)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Open audio file' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Open converted file' }))
 
     expect(window.mediaDownloader.openFile).toHaveBeenCalledWith('C:\\Downloads\\video.mp3')
   })
