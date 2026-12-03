@@ -110,9 +110,10 @@ describe('createSettingsManager', () => {
     })
   })
 
-  it('updates preferences without changing the download directory', async () => {
+  it('updates preferences without changing a custom download directory', async () => {
     await withTempDir(async (dir) => {
       const manager = createSettingsManager({ dir, defaults })
+      await manager.save({ ...defaults, downloadDirectory: 'C:\\Custom' })
 
       const updated = await manager.updatePreferences({
         notificationsEnabled: false,
@@ -120,11 +121,38 @@ describe('createSettingsManager', () => {
       })
 
       expect(updated).toEqual({
-        downloadDirectory: defaults.downloadDirectory,
+        downloadDirectory: 'C:\\Custom',
         notificationsEnabled: false,
         concurrencyLimit: 4
       })
       await expect(manager.load()).resolves.toEqual(updated)
+    })
+  })
+
+  it('falls back to the default directory when the persisted one is invalid', async () => {
+    await withTempDir(async (dir) => {
+      await writeFile(
+        join(dir, 'settings.json'),
+        JSON.stringify({
+          downloadDirectory: 'relative/path',
+          notificationsEnabled: false,
+          concurrencyLimit: 3
+        }),
+        'utf8'
+      )
+      const manager = createSettingsManager({
+        dir,
+        defaults,
+        resolveDirectory: async () => {
+          throw new Error('not a directory')
+        }
+      })
+
+      await expect(manager.load()).resolves.toEqual({
+        downloadDirectory: defaults.downloadDirectory,
+        notificationsEnabled: false,
+        concurrencyLimit: 3
+      })
     })
   })
 

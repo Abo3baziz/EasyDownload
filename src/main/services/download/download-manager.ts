@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { unlink } from 'node:fs/promises'
-import { basename, dirname, join } from 'node:path'
+import { basename, dirname, isAbsolute, join } from 'node:path'
 import type {
   Download,
   DownloadOptions,
@@ -13,6 +13,7 @@ import { normalizeUrl } from '../../../shared/utils/url'
 import { AppError, toAppError } from '../../utils/errors'
 import { sanitizeFilename } from '../../utils/filename'
 import type { HistoryManager } from '../history/history-manager'
+import { isPathWithin } from '../filesystem/file-manager'
 import { buildResolution, isRealCodec, resolvePlaylistFormat } from '../media/normalize'
 import type {
   DownloadMediaHandle,
@@ -877,10 +878,15 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       await ensureLoaded()
       const directories = new Set<string>()
       for (const download of jobs.values()) {
-        if (download.directory) {
-          directories.add(download.directory)
+        if (!download.directory || !isAbsolute(download.directory)) {
+          continue
         }
-        if (download.destination) {
+        directories.add(download.directory)
+        if (
+          download.destination &&
+          isAbsolute(download.destination) &&
+          isPathWithin(download.directory, download.destination)
+        ) {
           directories.add(dirname(download.destination))
         }
       }

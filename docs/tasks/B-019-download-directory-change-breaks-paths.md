@@ -41,10 +41,13 @@ Implemented with S-003 in `bugfix/download-root-trust`:
 
 - The path guard accepts the current download directory plus directories recorded by the download
   and conversion managers (old download folders and conversion outputs).
-- Paths are resolved with `realpath` (including the nearest existing ancestor for new download
-  targets), so relative paths and symlink escapes outside a trusted root are rejected.
+- Paths are canonicalized component-by-component (including symlinks, `..`, and forward-slash
+  variants), so relative paths and symlink escapes outside a trusted root are rejected. The guard
+  returns the canonical path used by the caller.
 - The guard is used by download creation, playlist downloads, file open/location, and conversion
-  start.
+  start; write channels only accept the current download directory.
+- Conversion roots are derived from regular input/output files, never from arbitrary directory
+  records.
 
 ## Acceptance Criteria
 

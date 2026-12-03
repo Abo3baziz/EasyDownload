@@ -18,6 +18,7 @@ export interface SettingsManagerOptions {
   dir: string
   fileName?: string
   defaults: AppSettings
+  resolveDirectory?: (path: string) => Promise<string>
 }
 
 const persistedFieldSchemas = {
@@ -45,6 +46,16 @@ export function createSettingsManager(options: SettingsManagerOptions): Settings
   const filePath = join(options.dir, options.fileName ?? 'settings.json')
   const backupPath = backupPathFor(filePath)
   let cache: AppSettings | undefined
+  let mutationChain: Promise<unknown> = Promise.resolve()
+
+  function enqueue<T>(task: () => Promise<T>): Promise<T> {
+    const run = mutationChain.then(task, task)
+    mutationChain = run.then(
+      () => undefined,
+      () => undefined
+    )
+    return run
+  }
 
   async function load(): Promise<AppSettings> {
     if (cache) {
@@ -63,7 +74,22 @@ export function createSettingsManager(options: SettingsManagerOptions): Settings
         }
       }
     }
+    cache = await validateDirectory(cache)
     return cache
+  }
+
+  async function validateDirectory(settings: AppSettings): Promise<AppSettings> {
+    if (!options.resolveDirectory) {
+      return settings
+    }
+    try {
+      return {
+        ...settings,
+        downloadDirectory: await options.resolveDirectory(settings.downloadDirectory)
+      }
+    } catch {
+      return { ...settings, downloadDirectory: options.defaults.downloadDirectory }
+    }
   }
 
   async function readSettings(path: string): Promise<AppSettings> {
@@ -71,7 +97,7 @@ export function createSettingsManager(options: SettingsManagerOptions): Settings
     return { ...options.defaults, ...sanitizePersistedSettings(JSON.parse(raw)) }
   }
 
-  async function save(settings: AppSettings): Promise<AppSettings> {
+  async function write(settings: AppSettings): Promise<AppSettings> {
     try {
       await writeFileAtomic(filePath, JSON.stringify(settings, null, 2))
       cache = settings
@@ -81,18 +107,29 @@ export function createSettingsManager(options: SettingsManagerOptions): Settings
     }
   }
 
-  async function updatePreferences(preferences: SettingsPreferences): Promise<AppSettings> {
-    const current = await load()
-    return save({
-      ...current,
-      notificationsEnabled: preferences.notificationsEnabled,
-      concurrencyLimit: preferences.concurrencyLimit
+  function save(settings: AppSettings): Promise<AppSettings> {
+    return enqueue(() => write(settings))
+  }
+
+  function updatePreferences(preferences: SettingsPreferences): Promise<AppSettings> {
+    return enqueue(async () => {
+      const current = await load()
+      return write({
+        ...current,
+        notificationsEnabled: preferences.notificationsEnabled,
+        concurrencyLimit: preferences.concurrencyLimit
+      })
     })
   }
 
-  async function setDownloadDirectory(directory: string): Promise<AppSettings> {
-    const current = await load()
-    return save({ ...current, downloadDirectory: directory })
+  function setDownloadDirectory(directory: string): Promise<AppSettings> {
+    return enqueue(async () => {
+      const current = await load()
+      const resolved = options.resolveDirectory
+        ? await options.resolveDirectory(directory)
+        : directory
+      return write({ ...current, downloadDirectory: resolved })
+    })
   }
 
   return { load, save, updatePreferences, setDownloadDirectory }

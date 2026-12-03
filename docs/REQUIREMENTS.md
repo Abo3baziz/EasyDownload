@@ -489,7 +489,7 @@ Example conceptual API:
 window.mediaDownloader.inspectUrl()
 window.mediaDownloader.startDownload()
 window.mediaDownloader.cancelDownload()
-window.mediaDownloader.selectDirectory()
+window.mediaDownloader.selectDownloadDirectory()
 window.mediaDownloader.openFile()
 window.mediaDownloader.openDirectory()
 ```

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { basename, dirname, extname, join } from 'node:path'
+import { basename, dirname, extname, isAbsolute, join } from 'node:path'
 import type { Conversion, ConversionStartOptions } from '../../../shared/types/conversion'
 import { AppError, toAppError } from '../../utils/errors'
 import type { FfmpegHandle, FfmpegService } from '../ffmpeg/ffmpeg-service'
@@ -18,7 +18,7 @@ export interface ConversionManager {
 
 export interface ConversionManagerOptions {
   ffmpeg: FfmpegService
-  statFile?: (path: string) => Promise<{ size: number } | undefined>
+  statFile?: (path: string) => Promise<{ size: number; isFile?: boolean } | undefined>
   history?: JsonStore<Conversion>
   now?: () => number
   generateId?: () => string
@@ -248,6 +248,9 @@ export function createConversionManager(options: ConversionManagerOptions): Conv
         if (!info) {
           throw new AppError('FilesystemError', 'The source file does not exist.')
         }
+        if (info.isFile === false) {
+          throw new AppError('FilesystemError', 'The source path is not a regular file.')
+        }
       }
       const output = await resolveConversionOutputPath(startOptions.input, startOptions)
       const limit = resolveMaxConcurrent()
@@ -341,8 +344,21 @@ export function createConversionManager(options: ConversionManagerOptions): Conv
       await ensureLoaded()
       const directories = new Set<string>()
       for (const conversion of conversions.values()) {
-        directories.add(dirname(conversion.input))
-        directories.add(dirname(conversion.output))
+        if (!isAbsolute(conversion.input) || !isAbsolute(conversion.output)) {
+          continue
+        }
+        if (!options.statFile) {
+          directories.add(dirname(conversion.input))
+          continue
+        }
+        const inputInfo = await options.statFile(conversion.input).catch(() => undefined)
+        if (inputInfo?.isFile) {
+          directories.add(dirname(conversion.input))
+        }
+        const outputInfo = await options.statFile(conversion.output).catch(() => undefined)
+        if (outputInfo?.isFile) {
+          directories.add(dirname(conversion.output))
+        }
       }
       return [...directories]
     },

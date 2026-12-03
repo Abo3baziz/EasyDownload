@@ -1,10 +1,13 @@
 import { realpath } from 'node:fs/promises'
-import { dirname, isAbsolute, resolve } from 'node:path'
+import { dirname, isAbsolute, join, parse, resolve, sep } from 'node:path'
 import { AppError } from '../utils/errors'
 import { isPathWithin } from '../services/filesystem/file-manager'
 
 export interface PathGuard {
-  assertAllowedPath(path: string): Promise<void>
+  /** Validate a write target against the current download directory only. */
+  assertWithinDownloadDirectory(path: string): Promise<string>
+  /** Validate a read/action path against the current and historical roots. */
+  assertAllowedPath(path: string): Promise<string>
 }
 
 export interface PathGuardDeps {
@@ -15,58 +18,120 @@ export interface PathGuardDeps {
 }
 
 export function createPathGuard(deps: PathGuardDeps): PathGuard {
-  async function assertAllowedPath(path: string): Promise<void> {
-    if (!path || !isAbsolute(path)) {
-      throw reject(path)
-    }
+  async function assertWithinDownloadDirectory(path: string): Promise<string> {
+    return assertPath(path, [await deps.getDownloadDirectory()])
+  }
 
+  async function assertAllowedPath(path: string): Promise<string> {
     const roots = new Set<string>([await deps.getDownloadDirectory()])
-    for (const root of (await deps.getAllowedRoots?.()) ?? []) {
-      roots.add(root)
-    }
-
-    const candidate = resolve(path)
-
-    // Resolve symlinks for the existing part of the path so a link inside a
-    // trusted root cannot be used to reach a path outside it. Download targets
-    // may not exist yet, so use their nearest existing ancestor.
-    const realCandidate = await realpathNearestExisting(candidate)
-    if (realCandidate) {
-      for (const root of roots) {
-        const realRoot = await realpath(resolve(root)).catch(() => resolve(root))
-        if (isPathWithin(realRoot, realCandidate)) {
-          return
-        }
+    try {
+      for (const root of (await deps.getAllowedRoots?.()) ?? []) {
+        roots.add(root)
       }
-      throw reject(path)
+    } catch (err) {
+      console.error('[pathGuard] Failed to collect historical roots.', err)
     }
+    return assertPath(path, [...roots])
+  }
 
-    // Nothing on the path exists yet; validate lexically against the roots.
-    for (const root of roots) {
-      if (isPathWithin(resolve(root), candidate)) {
-        return
-      }
-    }
+  return { assertWithinDownloadDirectory, assertAllowedPath }
+}
 
+async function assertPath(path: string, roots: string[]): Promise<string> {
+  if (!path || !isAbsolute(path)) {
     throw reject(path)
   }
 
-  return { assertAllowedPath }
-}
+  let candidate: string
+  try {
+    candidate = await canonicalize(path)
+  } catch {
+    throw reject(path)
+  }
 
-async function realpathNearestExisting(path: string): Promise<string | undefined> {
-  let current = path
-  while (true) {
+  for (const root of roots) {
+    if (!root || !isAbsolute(root)) {
+      continue
+    }
+    let canonicalRoot: string
     try {
-      return await realpath(current)
-    } catch {
-      const parent = dirname(current)
-      if (parent === current) {
-        return undefined
+      canonicalRoot = await realpath(resolve(root))
+    } catch (err) {
+      if (!isMissingPathError(err)) {
+        continue
       }
-      current = parent
+      // A missing root cannot contain existing files; allow the lexically
+      // resolved target so a deleted/renamed download folder still works.
+      canonicalRoot = resolve(root)
+      if (isPathWithin(canonicalRoot, resolve(path))) {
+        return candidate
+      }
+      continue
+    }
+    if (isPathWithin(canonicalRoot, candidate)) {
+      return candidate
     }
   }
+
+  throw reject(path)
+}
+
+/**
+ * Resolves symlinks component by component without collapsing `..` before the
+ * symlink is resolved. The non-existent tail is appended lexically and then
+ * re-canonicalized if it exists.
+ */
+async function canonicalize(path: string): Promise<string> {
+  const { root } = parse(path)
+  if (!root) {
+    return resolve(path)
+  }
+
+  const separatorPattern = sep === '\\' ? /[\\/]+/ : /\//g
+  let current = root
+  const parts = path
+    .slice(root.length)
+    .split(separatorPattern)
+    .filter((part) => part !== '' && part !== '.')
+  for (let index = 0; index < parts.length; index += 1) {
+    const part = parts[index]!
+    if (part === '..') {
+      current = dirname(current)
+      continue
+    }
+
+    const candidate = join(current, part)
+    let resolvedComponent: string | undefined
+    try {
+      resolvedComponent = await realpath(candidate)
+    } catch (err) {
+      if (!isMissingPathError(err)) {
+        throw err
+      }
+    }
+
+    if (resolvedComponent) {
+      current = resolvedComponent
+      continue
+    }
+
+    let unresolved = candidate
+    for (const rest of parts.slice(index + 1)) {
+      if (rest === '..') {
+        unresolved = dirname(unresolved)
+      } else if (rest !== '.') {
+        unresolved = join(unresolved, rest)
+      }
+    }
+    return (await realpath(unresolved).catch(() => undefined)) ?? unresolved
+  }
+
+  return current
+}
+
+function isMissingPathError(err: unknown): boolean {
+  const code = (err as NodeJS.ErrnoException | undefined)?.code
+  return code === 'ENOENT' || code === 'ENOTDIR'
 }
 
 function reject(path: string): AppError {

@@ -196,7 +196,7 @@ window.mediaDownloader.startDownload()
 window.mediaDownloader.downloadPlaylist()
 window.mediaDownloader.cancelPlaylist()
 window.mediaDownloader.cancelDownload()
-window.mediaDownloader.selectDirectory()
+window.mediaDownloader.selectDownloadDirectory()
 window.mediaDownloader.openFile()
 window.mediaDownloader.openDirectory()
 window.mediaDownloader.clearHistory()
@@ -665,7 +665,7 @@ inspectionHistory:list
 inspectionHistory:delete
 inspectionHistory:state
 inspectionHistory:deleted
-dialog:select-directory
+settings:select-download-directory
 file:open
 file:open-directory
 conversion:start

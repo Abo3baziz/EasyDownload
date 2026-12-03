@@ -32,12 +32,12 @@ export function registerIpc(services: Services): void {
     return result
   })
   registerIpcHandler(ipcMain, IPC_CHANNELS.downloadCreate, downloadOptionsSchema, async (options) => {
-    await pathGuard.assertAllowedPath(options.directory)
-    return services.downloads.create(options)
+    const directory = await pathGuard.assertWithinDownloadDirectory(options.directory)
+    return services.downloads.create({ ...options, directory })
   })
   registerIpcHandler(ipcMain, IPC_CHANNELS.playlistDownload, playlistDownloadSchema, async (options) => {
-    await pathGuard.assertAllowedPath(options.directory)
-    return services.downloads.downloadPlaylist(options)
+    const directory = await pathGuard.assertWithinDownloadDirectory(options.directory)
+    return services.downloads.downloadPlaylist({ ...options, directory })
   })
   registerIpcHandler(ipcMain, IPC_CHANNELS.playlistCancel, idSchema, ({ id }) =>
     services.downloads.cancelPlaylist(id)
@@ -85,16 +85,16 @@ export function registerIpc(services: Services): void {
     return services.settings.setDownloadDirectory(directory)
   })
   registerIpcHandler(ipcMain, IPC_CHANNELS.fileOpen, pathSchema, async ({ path }) => {
-    await pathGuard.assertAllowedPath(path)
-    return services.files.openFile(path)
+    const safePath = await pathGuard.assertAllowedPath(path)
+    return services.files.openFile(safePath)
   })
   registerIpcHandler(ipcMain, IPC_CHANNELS.fileOpenDirectory, pathSchema, async ({ path }) => {
-    await pathGuard.assertAllowedPath(path)
-    return services.files.openDirectory(path)
+    const safePath = await pathGuard.assertAllowedPath(path)
+    return services.files.openDirectory(safePath)
   })
   registerIpcHandler(ipcMain, IPC_CHANNELS.fileOpenLocation, pathSchema, async ({ path }) => {
-    await pathGuard.assertAllowedPath(path)
-    return services.files.openFileLocation(path)
+    const safePath = await pathGuard.assertAllowedPath(path)
+    return services.files.openFileLocation(safePath)
   })
   registerIpcHandler(ipcMain, IPC_CHANNELS.settingsGet, undefined, () => services.settings.load())
   registerIpcHandler(
@@ -107,8 +107,8 @@ export function registerIpc(services: Services): void {
     services.dependencies.checkAll()
   )
   registerIpcHandler(ipcMain, IPC_CHANNELS.conversionStart, conversionStartSchema, async (options) => {
-    await pathGuard.assertAllowedPath(options.input)
-    return services.conversions.start(options)
+    const input = await pathGuard.assertAllowedPath(options.input)
+    return services.conversions.start({ ...options, input })
   })
   registerIpcHandler(ipcMain, IPC_CHANNELS.conversionCancel, idSchema, ({ id }) =>
     services.conversions.cancel(id)

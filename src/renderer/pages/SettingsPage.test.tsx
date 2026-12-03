@@ -115,6 +115,26 @@ describe('SettingsPage', () => {
     expect(api.selectDownloadDirectory).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps unsaved preference edits when choosing a directory', async () => {
+    api.selectDownloadDirectory = vi.fn().mockResolvedValue({
+      ok: true,
+      data: { ...defaultSettings(), downloadDirectory: 'D:\\Media' }
+    })
+    render(<SettingsPage />)
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('Download directory')).toHaveValue('C:\\Downloads')
+    })
+
+    fireEvent.click(screen.getByLabelText('Enable desktop notifications'))
+    fireEvent.click(screen.getByRole('button', { name: 'Choose…' }))
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('Download directory')).toHaveValue('D:\\Media')
+    })
+    expect(screen.getByLabelText('Enable desktop notifications')).not.toBeChecked()
+  })
+
   it('shows an inline error when directory selection fails', async () => {
     api.selectDownloadDirectory = vi.fn().mockResolvedValue({
       ok: false,

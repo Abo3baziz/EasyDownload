@@ -48,7 +48,14 @@ Implemented in `bugfix/download-root-trust`:
   chosen path with `realpath`, verifies it is a directory, and saves it in the main process.
 - The Settings page updates its directory only from that channel's response.
 - The path guard trusts the current setting plus main-owned historical roots; it canonicalizes paths
-  and rejects relative paths and symlink escapes.
+  component-by-component (including symlinks and forward-slash variants), rejects relative paths and
+  symlink escapes, and returns the canonical path used by handlers.
+- Write channels validate only against the current download directory; historical roots are used only
+  for read/action paths (open, location, conversion input).
+- Conversion inputs must be regular files; conversion records no longer promote a directory (or a
+  parent via `dirname`) into the trusted roots.
+- Settings mutations are serialized, persisted directories are re-validated on load, and
+  invalid/relative persistent roots fall back to the default.
 
 ## Acceptance Criteria
 
