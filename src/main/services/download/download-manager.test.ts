@@ -2197,6 +2197,75 @@ describe('createDownloadManager', () => {
     ])
   })
 
+  it('shutdown cancels a pause requested during inspection before downloading starts', async () => {
+    const ytDlp = createMockYtDlp()
+    const inspection = deferred<YtDlpMedia>()
+    ytDlp.inspect.mockReturnValue(inspection.promise)
+    const manager = createDownloadManager({ ytDlp, generateId: () => 'dl-1' })
+    await manager.create(OPTIONS)
+    await manager.start('dl-1')
+    await flush()
+    expect((await manager.get('dl-1')).status).toBe('inspecting')
+
+    await manager.pause('dl-1')
+    const shutdown = manager.shutdown()
+    inspection.resolve({ id: 'abc', title: 'Example Video' })
+    await shutdown
+
+    expect(ytDlp.startDownload).not.toHaveBeenCalled()
+    expect((await manager.get('dl-1')).status).toBe('cancelled')
+  })
+
+  it('ignores late progress after shutdown marks a paused download cancelled', async () => {
+    const ytDlp = createMockYtDlp()
+    ytDlp.inspect.mockResolvedValue({ id: 'abc', title: 'Example Video' })
+    const { handle, completion } = downloadHandle()
+    ytDlp.startDownload.mockReturnValue(handle)
+    const { history } = createMockHistory()
+    const manager = createDownloadManager({ ytDlp, history, generateId: () => 'dl-1' })
+    await manager.create(OPTIONS)
+    await manager.start('dl-1')
+    await flush()
+    const callbacks = ytDlp.startDownload.mock.calls[0]?.[1]
+
+    await manager.pause('dl-1')
+    const shutdown = manager.shutdown()
+    await flush()
+    callbacks?.onProgress?.({ percent: 50 })
+    completion.resolve({ exitCode: null, stdout: '', stderr: '', cancelled: false, paused: true })
+    await shutdown
+
+    expect((await manager.get('dl-1')).status).toBe('cancelled')
+    expect(history.save).toHaveBeenLastCalledWith([
+      expect.objectContaining({ id: 'dl-1', status: 'cancelled' })
+    ])
+  })
+
+  it('shutdown persists a paused download as cancelled', async () => {
+    const ytDlp = createMockYtDlp()
+    ytDlp.inspect.mockResolvedValue({ id: 'abc', title: 'Example Video' })
+    const { handle, completion } = downloadHandle()
+    ytDlp.startDownload.mockReturnValue(handle)
+    const { history, save } = createMockHistory()
+    const manager = createDownloadManager({ ytDlp, history, generateId: () => 'dl-1' })
+    await manager.create(OPTIONS)
+    await manager.start('dl-1')
+    await flush()
+
+    await manager.pause('dl-1')
+    await flush()
+    expect((await manager.get('dl-1')).status).toBe('paused')
+
+    const shutdown = manager.shutdown()
+    completion.resolve({ exitCode: null, stdout: '', stderr: '', cancelled: false, paused: true })
+    await shutdown
+
+    expect((await manager.get('dl-1')).status).toBe('cancelled')
+    expect(save).toHaveBeenLastCalledWith([
+      expect.objectContaining({ id: 'dl-1', status: 'cancelled' })
+    ])
+  })
+
   it('derives the destination from the sanitized title when yt-dlp replaced illegal characters', async () => {
     const ytDlp = createMockYtDlp()
     const sanitizedTitle = 'What is this\uFF1F'

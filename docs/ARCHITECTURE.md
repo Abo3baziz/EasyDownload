@@ -545,8 +545,10 @@ Terminal downloads (completed, failed, cancelled) are persisted locally by a His
 * Exposes `clearHistory()` to remove only terminal records.
 * Captures the final file size of completed downloads for display.
 * Retries history-loaded downloads by reconstructing the download configuration from the persisted record (format ID and directory).
+* On quit, converts queued, paused, and active downloads to `cancelled` and persists them; paused partial files are kept so Retry can resume them.
+* Creates and starts downloads as one IPC operation; if starting fails, the new record is cancelled and removed instead of being left queued.
 
-The renderer never reads or writes the history file directly; it uses the `history:clear` and `download:delete` IPC channels. Active, queued, and paused downloads cannot be deleted.
+The renderer never reads or writes the history file directly; it uses the `history:clear` and `download:delete` IPC channels. Active, queued, and paused downloads cannot be deleted. Deletion removes the download record first and then its linked conversion metadata, so a failed download-record write cannot lose conversion history.
 
 ---
 

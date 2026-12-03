@@ -11,6 +11,10 @@
 - Disk/permission failures are reported as `FilesystemError` instead of `NetworkError` and are not auto-retried (B-022).
 - Destination recovery now matches yt-dlp's full-width filename sanitization and falls back to a unique `[mediaId] [formatId]` suffix match (B-023).
 - Nullable yt-dlp metadata (`duration`, `fps`, playlist entries) is normalized instead of rendering `00:00`/`null` or crashing on null entries (B-035).
+- Paused downloads are persisted as cancelled on quit instead of disappearing; pending transient-retry timers are cleared (B-024).
+- Inspection-history snapshots no longer revert a refresh received during initial load, and entries deleted during load are not resurrected (B-028).
+- Download deletion removes the record before linked conversion metadata, so a failed removal cannot lose conversion history (B-033).
+- Download creation and start are one IPC operation; a failed start now rolls back the created queued record (B-034).
 
 ## 2026-08-26 (v1.3.1)
 

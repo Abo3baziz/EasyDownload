@@ -4,13 +4,8 @@ import type { PreloadApi } from '../shared/types/preload'
 
 const api: PreloadApi = {
   inspectUrl: (url) => ipcRenderer.invoke(IPC_CHANNELS.mediaInspect, { url }),
-  startDownload: async (options) => {
-    const created = await ipcRenderer.invoke(IPC_CHANNELS.downloadCreate, options)
-    if (!created.ok) {
-      return created
-    }
-    return ipcRenderer.invoke(IPC_CHANNELS.downloadStart, { id: created.data.id })
-  },
+  startDownload: (options) =>
+    ipcRenderer.invoke(IPC_CHANNELS.downloadCreateAndStart, options),
   downloadPlaylist: (options) => ipcRenderer.invoke(IPC_CHANNELS.playlistDownload, options),
   cancelPlaylist: (playlistId) => ipcRenderer.invoke(IPC_CHANNELS.playlistCancel, { id: playlistId }),
   pauseDownload: (id) => ipcRenderer.invoke(IPC_CHANNELS.downloadPause, { id }),

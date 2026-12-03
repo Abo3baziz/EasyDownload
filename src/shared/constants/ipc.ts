@@ -1,6 +1,7 @@
 export const IPC_CHANNELS = {
   mediaInspect: 'media:inspect',
   downloadCreate: 'download:create',
+  downloadCreateAndStart: 'download:create-and-start',
   downloadStart: 'download:start',
   downloadPause: 'download:pause',
   downloadResume: 'download:resume',
