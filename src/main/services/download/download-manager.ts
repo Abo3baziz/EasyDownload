@@ -34,6 +34,7 @@ export interface DownloadManager {
   get(id: string): Promise<Download>
   list(): Promise<Download[]>
   getKnownDirectories(): Promise<string[]>
+  clearQueue(): Promise<Download[]>
   clearHistory(): Promise<Download[]>
   downloadPlaylist(options: PlaylistDownloadOptions): Promise<PlaylistStartResult>
   cancelPlaylist(playlistId: string): Promise<void>
@@ -90,6 +91,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
   let historyLoaded = false
   let loadingHistory: Promise<void> | undefined
   let persistChain: Promise<boolean> = Promise.resolve(true)
+  let suppressPersist = false
 
   function getOrThrow(id: string): Download {
     const download = jobs.get(id)
@@ -174,7 +176,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
     const updated: Download = { ...download, ...changes, updatedAt: now() }
     jobs.set(id, updated)
     emit(updated)
-    if (isTerminal(updated.status)) {
+    if (isTerminal(updated.status) && !suppressPersist) {
       void persistHistory()
     }
     return updated
@@ -994,6 +996,24 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
         directories.add(dirname(download.destination))
       }
       return [...directories]
+    },
+
+    async clearQueue(): Promise<Download[]> {
+      await ensureLoaded()
+      const targets = [...jobs.values()]
+        .filter((download) => download.status === 'queued')
+        .map((download) => download.id)
+      if (targets.length === 0) {
+        return [...jobs.values()]
+      }
+      suppressPersist = true
+      try {
+        await Promise.allSettled(targets.map((id) => doCancel(id)))
+      } finally {
+        suppressPersist = false
+      }
+      await persistHistory()
+      return [...jobs.values()]
     },
 
     async clearHistory(): Promise<Download[]> {

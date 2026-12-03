@@ -613,6 +613,10 @@ button:disabled {
   font-weight: 500;
 }
 
+.download-location {
+  overflow-wrap: anywhere;
+}
+
 .converted-list {
   margin-top: 10px;
   padding-top: 8px;

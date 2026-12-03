@@ -19,6 +19,7 @@ export interface PreloadApi {
   retryDownload(id: string): Promise<IpcResult<Download>>
   getDownload(id: string): Promise<IpcResult<Download>>
   listDownloads(): Promise<IpcResult<Download[]>>
+  clearQueue(): Promise<IpcResult<Download[]>>
   clearHistory(): Promise<IpcResult<Download[]>>
   onDownloadDeleted(listener: (download: Download) => void): () => void
   selectDownloadDirectory(): Promise<IpcResult<AppSettings | null>>

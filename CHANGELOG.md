@@ -2,6 +2,11 @@
 
 ## 2026-12-03
 
+### Added
+
+- Queue section now has a Clear queue action that cancels queued/paused downloads while leaving active ones running (E-011).
+- Completed download metadata now shows the destination location (E-012).
+
 ### Changed
 
 - Completed video conversions are now shown and persisted like audio extractions, with open-file/location actions (E-009).

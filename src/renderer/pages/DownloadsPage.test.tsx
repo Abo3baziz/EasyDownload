@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Conversion } from '../../shared/types/conversion'
 import type { Download } from '../../shared/types/download'
@@ -22,6 +22,7 @@ function createApiMock(): PreloadApi {
     getDownload: vi.fn(),
     listDownloads: vi.fn(),
     clearHistory: vi.fn(),
+    clearQueue: vi.fn(),
     selectDownloadDirectory: vi.fn(),
     openFile: vi.fn(),
     openDirectory: vi.fn(),
@@ -550,6 +551,44 @@ describe('DownloadsPage', () => {
     expect(screen.getByText('30')).toBeInTheDocument()
     expect(screen.getByText('Downloaded')).toBeInTheDocument()
     expect(screen.getByText('2026-08-12')).toBeInTheDocument()
+    expect(screen.getByText('Location')).toBeInTheDocument()
+    expect(screen.getByText('C:\\Downloads\\video.mp4')).toBeInTheDocument()
+  })
+
+  it('falls back to the download directory when no destination is stored', async () => {
+    window.mediaDownloader.listDownloads = vi.fn().mockResolvedValue({
+      ok: true,
+      data: [
+        {
+          ...completedDownload(),
+          destination: undefined,
+          directory: 'C:\\Downloads'
+        }
+      ]
+    })
+
+    renderSection('completed')
+
+    expect(await screen.findByText('Location')).toBeInTheDocument()
+    expect(screen.getByText('C:\\Downloads')).toBeInTheDocument()
+  })
+
+  it('omits Location when the record has no path', async () => {
+    window.mediaDownloader.listDownloads = vi.fn().mockResolvedValue({
+      ok: true,
+      data: [
+        {
+          ...completedDownload(),
+          destination: undefined,
+          directory: undefined
+        }
+      ]
+    })
+
+    renderSection('completed')
+
+    expect(await screen.findByText('Finished Video')).toBeInTheDocument()
+    expect(screen.queryByText('Location')).not.toBeInTheDocument()
   })
 
   it('shows a fallback when a completed download has no thumbnail', async () => {
@@ -897,6 +936,46 @@ describe('DownloadsPage', () => {
     expect(screen.getByText('Video 1')).toBeInTheDocument()
     expect(screen.getByText('Video 2')).toBeInTheDocument()
     expect(screen.getByText('Example Video')).toBeInTheDocument()
+  })
+
+  it('clears only queued downloads through the queue action', async () => {
+    const queued = {
+      ...downloadingDownload(),
+      id: 'dl-2',
+      title: 'Queued Video',
+      status: 'queued' as const,
+      progress: {}
+    }
+    window.mediaDownloader.listDownloads = vi.fn().mockResolvedValue({
+      ok: true,
+      data: [downloadingDownload(), queued]
+    })
+    window.mediaDownloader.clearQueue = vi
+      .fn()
+      .mockResolvedValue({ ok: true, data: [downloadingDownload()] })
+
+    renderSection('queue')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Clear queue' }))
+
+    await waitFor(() => {
+      expect(window.mediaDownloader.clearQueue).toHaveBeenCalledTimes(1)
+      expect(screen.getByText('Example Video')).toBeInTheDocument()
+      expect(screen.queryByText('Queued Video')).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Clear queue' })).not.toBeInTheDocument()
+    })
+  })
+
+  it('does not show Clear queue when only active downloads exist', async () => {
+    window.mediaDownloader.listDownloads = vi.fn().mockResolvedValue({
+      ok: true,
+      data: [downloadingDownload()]
+    })
+
+    renderSection('queue')
+
+    expect(await screen.findByText('Example Video')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Clear queue' })).not.toBeInTheDocument()
   })
 
   it('shows the aggregate playlist progress while entries download', async () => {

@@ -542,13 +542,14 @@ Terminal downloads (completed, failed, cancelled) are persisted locally by a His
 * Persists terminal downloads after each terminal state transition.
 * Exposes `remove(id)` for completed, failed, and cancelled records; removal is persisted with rollback on failure and broadcasts the removed record to all renderer windows.
 * Removes linked conversion history metadata when a completed download is deleted, while leaving the source and converted files on disk.
+* Exposes `clearQueue()` to cancel all queued downloads in one operation, leaving active and paused downloads untouched (the cancellations are persisted once at the end).
 * Exposes `clearHistory()` to remove only terminal records.
 * Captures the final file size of completed downloads for display.
 * Retries history-loaded downloads by reconstructing the download configuration from the persisted record (format ID and directory).
 * On quit, converts queued, paused, and active downloads to `cancelled` and persists them; paused partial files are kept so Retry can resume them.
 * Creates and starts downloads as one IPC operation; if starting fails, the new record is cancelled and removed instead of being left queued.
 
-The renderer never reads or writes the history file directly; it uses the `history:clear` and `download:delete` IPC channels. Active, queued, and paused downloads cannot be deleted. Deletion removes the download record first and then its linked conversion metadata, so a failed download-record write cannot lose conversion history.
+The renderer never reads or writes the history file directly; it uses the `history:clear`, `download:clear-queue`, and `download:delete` IPC channels. Active, queued, and paused downloads cannot be deleted. Deletion removes the download record first and then its linked conversion metadata, so a failed download-record write cannot lose conversion history.
 
 ---
 
@@ -659,6 +660,7 @@ download:delete
 download:retry
 download:get
 download:list
+download:clear-queue
 download:deleted
 playlist:download
 playlist:cancel
