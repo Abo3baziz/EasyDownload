@@ -13,6 +13,7 @@ describe('formatDuration', () => {
 
   it('returns an empty string for missing or invalid values', () => {
     expect(formatDuration()).toBe('')
+    expect(formatDuration(null)).toBe('')
     expect(formatDuration(Number.NaN)).toBe('')
     expect(formatDuration(-1)).toBe('')
   })
@@ -29,6 +30,7 @@ describe('formatBytes', () => {
 
   it('returns an empty string for missing or invalid values', () => {
     expect(formatBytes()).toBe('')
+    expect(formatBytes(null)).toBe('')
     expect(formatBytes(Number.NaN)).toBe('')
     expect(formatBytes(-5)).toBe('')
   })
@@ -41,6 +43,7 @@ describe('formatDate', () => {
 
   it('returns an empty string for missing or invalid values', () => {
     expect(formatDate()).toBe('')
+    expect(formatDate(null)).toBe('')
     expect(formatDate(Number.NaN)).toBe('')
     expect(formatDate(-1)).toBe('')
   })

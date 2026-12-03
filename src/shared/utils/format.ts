@@ -1,5 +1,5 @@
-export function formatDuration(seconds?: number): string {
-  if (seconds === undefined || Number.isNaN(seconds) || seconds < 0) {
+export function formatDuration(seconds?: number | null): string {
+  if (seconds == null || Number.isNaN(seconds) || seconds < 0) {
     return ''
   }
   const total = Math.floor(seconds)
@@ -11,8 +11,8 @@ export function formatDuration(seconds?: number): string {
   return hours > 0 ? `${hours}:${mm}:${ss}` : `${mm}:${ss}`
 }
 
-export function formatBytes(bytes?: number): string {
-  if (bytes === undefined || Number.isNaN(bytes) || bytes < 0) {
+export function formatBytes(bytes?: number | null): string {
+  if (bytes == null || Number.isNaN(bytes) || bytes < 0) {
     return ''
   }
   if (bytes < 1024) {
@@ -29,8 +29,8 @@ export function formatBytes(bytes?: number): string {
   return `${rounded} ${units[unitIndex]}`
 }
 
-export function formatDate(timestamp?: number): string {
-  if (timestamp === undefined || Number.isNaN(timestamp) || timestamp < 0) {
+export function formatDate(timestamp?: number | null): string {
+  if (timestamp == null || Number.isNaN(timestamp) || timestamp < 0) {
     return ''
   }
   return new Date(timestamp).toISOString().slice(0, 10)

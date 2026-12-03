@@ -6,9 +6,9 @@ export function normalizeMediaInfo(raw: YtDlpMedia): MediaInfo {
   return {
     id: raw.id,
     title: raw.title,
-    thumbnail: raw.thumbnail ?? raw.thumbnails?.find((t) => t.url)?.url,
-    duration: raw.duration,
-    uploader: raw.uploader ?? raw.channel,
+    thumbnail: raw.thumbnail ?? raw.thumbnails?.find((t) => t.url)?.url ?? undefined,
+    duration: raw.duration ?? undefined,
+    uploader: raw.uploader ?? raw.channel ?? undefined,
     website: normalizeWebsite(raw),
     formats: normalizeFormats(raw.formats ?? [])
   }
@@ -28,10 +28,13 @@ function normalizeWebsite(raw: YtDlpMedia): string {
   return raw.extractor_key ?? raw.extractor ?? 'Unknown'
 }
 
-export function normalizeFormats(formats: YtDlpFormat[]): MediaFormat[] {
+export function normalizeFormats(formats: Array<YtDlpFormat | null>): MediaFormat[] {
   const seen = new Set<string>()
   const result: MediaFormat[] = []
-  const usable = formats.filter(isUsableFormat).sort(compareFormats)
+  const usable = formats
+    .filter((format): format is YtDlpFormat => format !== null)
+    .filter(isUsableFormat)
+    .sort(compareFormats)
   for (const format of usable) {
     const mediaFormat = toMediaFormat(format)
     if (seen.has(mediaFormat.label)) {
@@ -53,8 +56,8 @@ function isUsableFormat(format: YtDlpFormat): boolean {
   return isRealCodec(format.vcodec) || isRealCodec(format.acodec)
 }
 
-export function isRealCodec(codec: string | undefined): boolean {
-  return codec !== undefined && codec !== 'none'
+export function isRealCodec(codec: string | null | undefined): codec is string {
+  return typeof codec === 'string' && codec !== 'none'
 }
 
 function toMediaFormat(format: YtDlpFormat): MediaFormat {
@@ -66,8 +69,8 @@ function toMediaFormat(format: YtDlpFormat): MediaFormat {
     label: buildFormatLabel(format, hasVideo, hasAudio),
     extension: ext,
     resolution: buildResolution(format),
-    videoCodec: hasVideo ? format.vcodec : undefined,
-    audioCodec: hasAudio ? format.acodec : undefined,
+    videoCodec: isRealCodec(format.vcodec) ? format.vcodec : undefined,
+    audioCodec: isRealCodec(format.acodec) ? format.acodec : undefined,
     filesize: format.filesize ?? format.filesize_approx ?? undefined,
     hasVideo,
     hasAudio
@@ -134,7 +137,9 @@ export function resolvePlaylistFormat(
   media: YtDlpMedia,
   preset: PlaylistFormat
 ): YtDlpFormat | undefined {
-  const usable = (media.formats ?? []).filter(isUsableFormat)
+  const usable = (media.formats ?? [])
+    .filter((format): format is YtDlpFormat => format !== null)
+    .filter(isUsableFormat)
   if (preset === 'audio') {
     const audioOnly = usable.filter(
       (format) => isRealCodec(format.acodec) && !isRealCodec(format.vcodec)

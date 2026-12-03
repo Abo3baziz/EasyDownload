@@ -64,12 +64,47 @@ describe('normalizeMediaInfo', () => {
     }
     expect(normalizeMediaInfo(raw).website).toBe('vimeo.com')
   })
+
+  it('normalizes null metadata fields to undefined', () => {
+    const raw: YtDlpMedia = {
+      ...SAMPLE_RAW,
+      thumbnail: null,
+      thumbnails: null,
+      duration: null,
+      uploader: null,
+      channel: null
+    }
+
+    const media = normalizeMediaInfo(raw)
+    expect(media.thumbnail).toBeUndefined()
+    expect(media.duration).toBeUndefined()
+    expect(media.uploader).toBeUndefined()
+  })
 })
 
 describe('normalizeFormats', () => {
   it('sorts video formats by height descending and audio formats last', () => {
     const formats = normalizeFormats(SAMPLE_RAW.formats ?? [])
     expect(formats.map((f) => f.label)).toEqual(['1080p MP4', '360p MP4', 'Audio M4A'])
+  })
+
+  it('treats null codecs as absent', () => {
+    const format = normalizeFormats([
+      {
+        format_id: 'aud',
+        ext: 'm4a',
+        vcodec: null,
+        acodec: 'mp4a.40.2',
+        url: 'https://example.com/audio.m4a'
+      }
+    ])[0]
+    expect(format?.hasVideo).toBe(false)
+    expect(format?.hasAudio).toBe(true)
+  })
+
+  it('ignores null format records', () => {
+    const formats = normalizeFormats([null, ...(SAMPLE_RAW.formats ?? [])])
+    expect(formats.map((format) => format.label)).toEqual(['1080p MP4', '360p MP4', 'Audio M4A'])
   })
 
   it('labels combined audio+video formats by resolution', () => {

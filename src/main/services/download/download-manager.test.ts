@@ -730,6 +730,52 @@ describe('createDownloadManager', () => {
     ])
   })
 
+  it('backfills the title-matching file when several same-format files exist', async () => {
+    const record = terminalRecord({
+      id: 'dl-old',
+      status: 'completed',
+      title: 'Example Video',
+      formatId: '18',
+      directory: 'D:\\Downloads',
+      extension: 'mp4'
+    })
+    const { history } = createMockHistory([record])
+    const manager = createDownloadManager({
+      ytDlp: createMockYtDlp(),
+      history,
+      listDirectory: async () => [
+        'Example Video [abc123] [18].mp4',
+        'Other Video [def456] [18].mp4'
+      ],
+      fileExists: () => true
+    })
+
+    await expect(manager.get(record.id)).resolves.toMatchObject({
+      destination: 'D:\\Downloads\\Example Video [abc123] [18].mp4'
+    })
+  })
+
+  it('does not attach another file when the title has no match', async () => {
+    const record = terminalRecord({
+      id: 'dl-old',
+      status: 'completed',
+      title: 'Missing Video',
+      formatId: '18',
+      directory: 'D:\\Downloads',
+      extension: 'mp4'
+    })
+    const { history } = createMockHistory([record])
+    const manager = createDownloadManager({
+      ytDlp: createMockYtDlp(),
+      history,
+      listDirectory: async () => ['Other Video [def456] [18].mp4'],
+      fileExists: () => true
+    })
+
+    const download = await manager.get(record.id)
+    expect(download).not.toHaveProperty('destination')
+  })
+
   it('leaves a stored completed download untouched when multiple files match', async () => {
     const record = terminalRecord({
       id: 'dl-old',
@@ -1657,7 +1703,9 @@ describe('createDownloadManager', () => {
       }
     ]
 
-    function playlist(...entries: Array<{ id: string; title: string; url?: string }>) {
+    function playlist(
+      ...entries: Array<{ id: string; title: string; url?: string } | null>
+    ) {
       return {
         id: 'PL123',
         title: 'My Playlist',
@@ -1720,6 +1768,30 @@ describe('createDownloadManager', () => {
 
       completion.resolve({ exitCode: 0, stdout: '', stderr: '', cancelled: false })
       await flush()
+    })
+
+    it('ignores null playlist entries', async () => {
+      const ytDlp = createMockYtDlp()
+      ytDlp.inspectFlat.mockResolvedValue(
+        playlist(null, {
+          id: 'v1',
+          title: 'Video One',
+          url: 'https://example.com/watch?v=1'
+        })
+      )
+      ytDlp.inspect.mockResolvedValue({ id: 'v1', title: 'Video One', formats: MEDIA_FORMATS })
+      ytDlp.startDownload.mockReturnValue(downloadHandle().handle)
+      const manager = createDownloadManager({ ytDlp, generateId: () => 'dl-1' })
+
+      const result = await manager.downloadPlaylist({
+        url: PLAYLIST_URL,
+        preset: '720',
+        directory: 'D:\\Downloads'
+      })
+
+      expect(result).toEqual({ playlistId: 'PL123', created: 1, skipped: 0 })
+      const downloads = await manager.list()
+      expect(downloads.filter((download) => download.playlistId === 'PL123')).toHaveLength(1)
     })
 
     it('skips already-completed entries and duplicate URLs', async () => {
@@ -2127,7 +2199,7 @@ describe('createDownloadManager', () => {
 
   it('derives the destination from the sanitized title when yt-dlp replaced illegal characters', async () => {
     const ytDlp = createMockYtDlp()
-    const sanitizedTitle = 'What is this_'
+    const sanitizedTitle = 'What is this\uFF1F'
     ytDlp.inspect.mockResolvedValue({
       id: 'abc123',
       title: 'What is this?',
@@ -2150,6 +2222,34 @@ describe('createDownloadManager', () => {
     await expect(manager.get('dl-1')).resolves.toMatchObject({
       status: 'completed',
       destination: sanitizedDestination
+    })
+  })
+
+  it('derives the destination by unique suffix when the title cannot be predicted', async () => {
+    const ytDlp = createMockYtDlp()
+    ytDlp.inspect.mockResolvedValue({
+      id: 'abc123',
+      title: 'A: B/C * D?',
+      formats: [{ format_id: '137', vcodec: 'avc1.42001E', acodec: 'mp4a.40.2', ext: 'mp4' }]
+    })
+    const { handle, completion } = downloadHandle()
+    ytDlp.startDownload.mockReturnValue(handle)
+    const expected = 'D:\\Downloads\\A transformed title [abc123] [137].mp4'
+    const manager = createDownloadManager({
+      ytDlp,
+      generateId: () => 'dl-1',
+      fileExists: (path) => path === expected,
+      listDirectory: async () => ['A transformed title [abc123] [137].mp4', 'Unrelated.mp4']
+    })
+    await manager.create(OPTIONS)
+    await manager.start('dl-1')
+    await flush()
+    completion.resolve({ exitCode: 0, stdout: '', stderr: '', cancelled: false })
+    await flush()
+
+    await expect(manager.get('dl-1')).resolves.toMatchObject({
+      status: 'completed',
+      destination: expected
     })
   })
 

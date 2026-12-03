@@ -169,7 +169,7 @@ export function DownloadsPage({ section }: { section: DownloadSection }) {
           input,
           title: download.title,
           thumbnail: download.thumbnail,
-          duration: download.duration
+          duration: download.duration ?? undefined
         })
       )
     } finally {
@@ -599,7 +599,7 @@ function ConvertedAudioList({
             <span className="converted-metadata">
               {formatDuration(item.duration) && <span>{formatDuration(item.duration)}</span>}
               {outputFormat(item.output) && <span>{outputFormat(item.output)}</span>}
-              {item.fileSize !== undefined && <span>{formatBytes(item.fileSize)}</span>}
+              {item.fileSize != null && <span>{formatBytes(item.fileSize)}</span>}
               {formatDate(item.createdAt) && <span>{formatDate(item.createdAt)}</span>}
             </span>
           </div>
@@ -648,7 +648,7 @@ function DownloadMetadata({ download }: { download: Download }) {
   if (download.audioCodec) {
     items.push({ label: 'Audio codec', value: download.audioCodec })
   }
-  if (download.fps !== undefined) {
+  if (download.fps != null) {
     items.push({ label: 'FPS', value: String(download.fps) })
   }
   const downloaded = formatDate(download.createdAt)

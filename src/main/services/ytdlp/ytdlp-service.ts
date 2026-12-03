@@ -136,7 +136,7 @@ export function createYtDlpService(options: YtDlpServiceOptions): YtDlpService {
     }
 
     if (result.timedOut) {
-      throw new AppError('ProcessError', 'yt-dlp inspection timed out.')
+      throw new AppError('NetworkError', 'yt-dlp inspection timed out.')
     }
     if (result.exitCode !== 0) {
       throw toInspectionError(result)
@@ -238,7 +238,7 @@ export function createYtDlpService(options: YtDlpServiceOptions): YtDlpService {
 }
 
 export function toInspectionError(result: ProcessResult): AppError {
-  const output = `${result.stdout}\n${result.stderr}`
+  const output = errorOutput(result)
   const detail = extractErrorLine(result.stderr)
   if (/unsupported url/i.test(output)) {
     return new AppError('UnsupportedMediaError', 'The provided URL is not supported by yt-dlp.')
@@ -250,14 +250,28 @@ export function toInspectionError(result: ProcessResult): AppError {
       detail
     )
   }
+  if (PERMANENT_FAILURE_PATTERNS.test(output)) {
+    return new AppError(
+      'DownloadError',
+      'The media is unavailable, private, geo-restricted, or requires authentication.',
+      detail
+    )
+  }
+  if (TRANSIENT_FAILURE_PATTERNS.test(output)) {
+    return new AppError(
+      'NetworkError',
+      'yt-dlp could not fetch media information. The network request failed.',
+      detail
+    )
+  }
   if (
-    /unable to (download|fetch|extract)|network|connection|timed out|http error|\b403\b|\b404\b|geo[- ]?restricted|video (is )?unavailable/i.test(
+    /unable to (download|fetch|extract)|network|connection|timed out|http error|\b403\b|\b404\b/i.test(
       output
     )
   ) {
     return new AppError(
-      'NetworkError',
-      'yt-dlp could not fetch media information. The video may be unavailable or the network request failed.',
+      'DownloadError',
+      'yt-dlp could not fetch media information. The video may be unavailable.',
       detail
     )
   }
@@ -267,7 +281,7 @@ export function toInspectionError(result: ProcessResult): AppError {
 export function toDownloadError(
   result: Pick<ProcessResult, 'exitCode' | 'stdout' | 'stderr'>
 ): AppError {
-  const output = `${result.stdout}\n${result.stderr}`
+  const output = errorOutput(result)
   const detail = extractErrorLine(result.stderr)
   if (/unsupported url/i.test(output)) {
     return new AppError('UnsupportedMediaError', 'The provided URL is not supported by yt-dlp.')
@@ -276,6 +290,16 @@ export function toDownloadError(
     return new AppError(
       'DownloadError',
       'The selected format is no longer available for this video. Inspect the URL again and choose another format.',
+      detail
+    )
+  }
+  if (FILESYSTEM_FAILURE_PATTERNS.test(output)) {
+    return new AppError('FilesystemError', 'yt-dlp could not write the downloaded file.', detail)
+  }
+  if (PERMANENT_FAILURE_PATTERNS.test(output)) {
+    return new AppError(
+      'DownloadError',
+      'The media is unavailable, private, geo-restricted, or requires authentication.',
       detail
     )
   }
@@ -290,9 +314,6 @@ export function toDownloadError(
       detail
     )
   }
-  if (/no space|disk|permission|access denied|destination|unable to write/i.test(output)) {
-    return new AppError('FilesystemError', 'yt-dlp could not write the downloaded file.', detail)
-  }
   if (/ffmpeg|postprocess|merger|video conver|extract audio|unable to fix/i.test(output)) {
     return new AppError(
       'ProcessingError',
@@ -304,19 +325,44 @@ export function toDownloadError(
 }
 
 const PERMANENT_FAILURE_PATTERNS =
-  /geo[- ]?restricted|not available in (your|this) country|copyright claim|video (is )?unavailable|this video is not available|private video|sign in to confirm|confirm you'?re not a bot|removed by the uploader|no longer available|took down|members only|premium only/i
+  /geo[- ]?restricted|not available in (your|this) country|copyright claim|video (is )?unavailable|this video is not available|private video|sign in to confirm|confirm you'?re not a bot|removed by the uploader|no longer available|took down|members only|premium only|\b404\b|\b410\b/i
 
 const TRANSIENT_FAILURE_PATTERNS =
-  /HTTP Error (403|429|5\d\d)|\b429\b|too many requests|rate[- ]?limit|connection (reset|closed|refused|aborted|timed out)|timed out|read timed out|unable to download video data|unable to (fetch|extract) (data|media|webpage): (HTTP )?error/i
+  /HTTP Error (403|429|5\d\d)|\b429\b|too many requests|rate[- ]?limit|connection (reset|closed|refused|aborted|timed out)|timed out|read timed out|unable to download video data|unable to (fetch|extract) (data|media|webpage): (HTTP )?error|network is unreachable|getaddrinfo|name resolution|temporary failure in name resolution|name or service not known|eof occurred|tls handshake|handshake|ssl.*(reset|eof)|errno (11001|10054|10060)\b/i
+
+const FILESYSTEM_FAILURE_PATTERNS =
+  /no space|disk full|no disk|permission|access denied|read-only file system|unable to write|error writing|destination (directory|folder|path)|invalid destination|no such file or directory|filename too long|errno (2|13|22|28|36)\b|winerror (3|5|112|123|206)\b/i
 
 export function isTransientDownloadFailure(
   result: Pick<ProcessResult, 'stdout' | 'stderr'>
 ): boolean {
-  const output = `${result.stdout}\n${result.stderr}`
-  if (PERMANENT_FAILURE_PATTERNS.test(output)) {
+  const output = errorOutput(result)
+  if (PERMANENT_FAILURE_PATTERNS.test(output) || FILESYSTEM_FAILURE_PATTERNS.test(output)) {
     return false
   }
   return TRANSIENT_FAILURE_PATTERNS.test(output)
+}
+
+/**
+ * Error diagnostics from yt-dlp are on stderr. Use stderr when it contains an
+ * ERROR line; otherwise fall back to stdout with progress/post-processing lines
+ * removed, so a video title in a Destination line cannot be mistaken for an
+ * error.
+ */
+function errorOutput(result: Pick<ProcessResult, 'stdout' | 'stderr'>): string {
+  if (/^ERROR:/im.test(result.stderr)) {
+    return result.stderr
+  }
+  const stdout = result.stdout
+    .split(/\r?\n/)
+    .filter(
+      (line) =>
+        !/^\s*\[(download|merger|videoconvertor|extractaudio|embedthumbnail|fixup|metadata|sponsorblock)\]/i.test(
+          line
+        )
+    )
+    .join('\n')
+  return `${stdout}\n${result.stderr}`
 }
 
 const SIZE_UNITS: Record<string, number> = {
