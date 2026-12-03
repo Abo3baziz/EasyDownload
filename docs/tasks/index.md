@@ -36,20 +36,20 @@ Each task has its own file. Update the Status column here when a task changes st
 | B-017 | Downloads fail with generic NetworkError (stale yt-dlp, hidden detail) | Critical | Done | [B-017-ytdlp-error-reporting.md](B-017-ytdlp-error-reporting.md) |
 | B-018 | Progress bar not showing (--print implies quiet mode)            | High     | Done   | [B-018-download-progress-suppressed.md](B-018-download-progress-suppressed.md) |
 | B-016 | Renderer downloads state never reconciles (deletedIds, merge)     | Medium   | Done   | [B-016-downloads-state-reconciliation.md](B-016-downloads-state-reconciliation.md) |
-| B-019 | Changing the download directory breaks file actions for existing downloads | High | In Review | [B-019-download-directory-change-breaks-paths.md](B-019-download-directory-change-breaks-paths.md) |
-| B-021 | Permanent inspection failures are auto-retried as transient       | Medium   | In Review | [B-021-permanent-inspection-failures-retried.md](B-021-permanent-inspection-failures-retried.md) |
-| B-022 | Disk and permission failures are misclassified as network errors  | Medium   | In Review | [B-022-filesystem-errors-misclassified-as-network.md](B-022-filesystem-errors-misclassified-as-network.md) |
-| B-023 | Destination-fallback filenames do not match yt-dlp sanitization   | Medium   | In Review | [B-023-destination-fallback-filename-sanitization.md](B-023-destination-fallback-filename-sanitization.md) |
-| B-035 | Nullable yt-dlp fields are not normalized                        | Low      | In Review | [B-035-ytdlp-nullable-fields.md](B-035-ytdlp-nullable-fields.md) |
-| B-024 | Paused downloads are silently discarded on quit                   | Medium   | In Review | [B-024-paused-downloads-lost-on-quit.md](B-024-paused-downloads-lost-on-quit.md) |
-| B-028 | History snapshot merge can overwrite pending refreshes            | Low      | In Review | [B-028-history-snapshot-merge-regressions.md](B-028-history-snapshot-merge-regressions.md) |
-| B-033 | Download deletion removes conversion metadata before the download | Low      | In Review | [B-033-download-delete-conversion-metadata-order.md](B-033-download-delete-conversion-metadata-order.md) |
-| B-034 | Create + start is not atomic; a failed start leaves an orphan queued job | Low | In Review | [B-034-create-start-not-atomic.md](B-034-create-start-not-atomic.md) |
-| B-020 | Playlist run with no new entries leaves the Home card permanently active | Medium | In Review | [B-020-playlist-all-skipped-stuck.md](B-020-playlist-all-skipped-stuck.md) |
-| B-025 | Renderer reload loses in-progress state and allows duplicate downloads | Medium | In Review | [B-025-renderer-reload-duplicate-downloads.md](B-025-renderer-reload-duplicate-downloads.md) |
-| B-027 | Playlist aggregate counts include skipped entries and stale run totals | Medium | In Review | [B-027-playlist-aggregate-counts-skipped-entries.md](B-027-playlist-aggregate-counts-skipped-entries.md) |
-| B-029 | Playlist skip check relies on stale completed records             | Low      | In Review | [B-029-playlist-skip-stale-completed-files.md](B-029-playlist-skip-stale-completed-files.md) |
-| B-026 | Conversion output race can hang FFmpeg and delete another file    | High     | In Review | [B-026-conversion-output-race-and-overwrite-prompt.md](B-026-conversion-output-race-and-overwrite-prompt.md) |
+| B-019 | Changing the download directory breaks file actions for existing downloads | High | Done   | [B-019-download-directory-change-breaks-paths.md](B-019-download-directory-change-breaks-paths.md) |
+| B-021 | Permanent inspection failures are auto-retried as transient       | Medium   | Done   | [B-021-permanent-inspection-failures-retried.md](B-021-permanent-inspection-failures-retried.md) |
+| B-022 | Disk and permission failures are misclassified as network errors  | Medium   | Done   | [B-022-filesystem-errors-misclassified-as-network.md](B-022-filesystem-errors-misclassified-as-network.md) |
+| B-023 | Destination-fallback filenames do not match yt-dlp sanitization   | Medium   | Done   | [B-023-destination-fallback-filename-sanitization.md](B-023-destination-fallback-filename-sanitization.md) |
+| B-035 | Nullable yt-dlp fields are not normalized                        | Low      | Done   | [B-035-ytdlp-nullable-fields.md](B-035-ytdlp-nullable-fields.md) |
+| B-024 | Paused downloads are silently discarded on quit                   | Medium   | Done   | [B-024-paused-downloads-lost-on-quit.md](B-024-paused-downloads-lost-on-quit.md) |
+| B-028 | History snapshot merge can overwrite pending refreshes            | Low      | Done   | [B-028-history-snapshot-merge-regressions.md](B-028-history-snapshot-merge-regressions.md) |
+| B-033 | Download deletion removes conversion metadata before the download | Low      | Done   | [B-033-download-delete-conversion-metadata-order.md](B-033-download-delete-conversion-metadata-order.md) |
+| B-034 | Create + start is not atomic; a failed start leaves an orphan queued job | Low | Done   | [B-034-create-start-not-atomic.md](B-034-create-start-not-atomic.md) |
+| B-020 | Playlist run with no new entries leaves the Home card permanently active | Medium | Done   | [B-020-playlist-all-skipped-stuck.md](B-020-playlist-all-skipped-stuck.md) |
+| B-025 | Renderer reload loses in-progress state and allows duplicate downloads | Medium | Done   | [B-025-renderer-reload-duplicate-downloads.md](B-025-renderer-reload-duplicate-downloads.md) |
+| B-027 | Playlist aggregate counts include skipped entries and stale run totals | Medium | Done   | [B-027-playlist-aggregate-counts-skipped-entries.md](B-027-playlist-aggregate-counts-skipped-entries.md) |
+| B-029 | Playlist skip check relies on stale completed records             | Low      | Done   | [B-029-playlist-skip-stale-completed-files.md](B-029-playlist-skip-stale-completed-files.md) |
+| B-026 | Conversion output race can hang FFmpeg and delete another file    | High     | Done   | [B-026-conversion-output-race-and-overwrite-prompt.md](B-026-conversion-output-race-and-overwrite-prompt.md) |
 
 ## Security Hardening
 
@@ -57,7 +57,8 @@ Each task has its own file. Update the Status column here when a task changes st
 | ----- | --------------------------------------------------------- | -------- | ------ | ------------------------------------------------------ |
 | S-001 | Validate URL scheme before `shell.openExternal`            | Low      | Done   | [S-001-open-external-scheme-check.md](S-001-open-external-scheme-check.md) |
 | S-002 | Sanitize unknown error messages crossing IPC boundary      | Low      | Done   | [S-002-ipc-error-sanitization.md](S-002-ipc-error-sanitization.md) |
-| S-003 | Settings update lets the renderer redefine the trusted download root | High | In Review | [S-003-settings-update-download-root-trust.md](S-003-settings-update-download-root-trust.md) |
+| S-003 | Settings update lets the renderer redefine the trusted download root | High | Done   | [S-003-settings-update-download-root-trust.md](S-003-settings-update-download-root-trust.md) |
+| S-004 | Harden navigation, Chromium sandbox, and CSP (ADR-007 follow-up) | High | In Review | [S-004-navigation-sandbox-csp-hardening.md](S-004-navigation-sandbox-csp-hardening.md) |
 
 ## Refactoring
 
@@ -82,6 +83,7 @@ Each task has its own file. Update the Status column here when a task changes st
 | E-006 | Async file existence checks in list path              | Low      | Done   | [E-006-async-existence-checks.md](E-006-async-existence-checks.md) |
 | E-007 | Accessibility improvements (progressbar, badges)      | Low      | Done   | [E-007-accessibility.md](E-007-accessibility.md) |
 | E-008 | Bundle/detect a JS runtime for yt-dlp                 | Medium   | Open   | [E-008-ytdlp-js-runtime.md](E-008-ytdlp-js-runtime.md) |
+| E-015 | Enforce a single application instance                 | Medium   | In Review | [E-015-single-instance-lock.md](E-015-single-instance-lock.md) |
 
 ## Features
 

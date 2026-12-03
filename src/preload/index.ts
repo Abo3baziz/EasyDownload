@@ -48,10 +48,4 @@ function subscribe<T>(channel: string, listener: (data: T) => void): () => void 
   }
 }
 
-if (process.contextIsolated) {
-  contextBridge.exposeInMainWorld('mediaDownloader', api)
-} else {
-  // Fallback for development environments without context isolation.
-  // @ts-expect-error -- window typing is declared in the renderer.
-  window.mediaDownloader = api
-}
+contextBridge.exposeInMainWorld('mediaDownloader', api)
