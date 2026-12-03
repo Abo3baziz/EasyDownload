@@ -547,6 +547,8 @@ export async function publishWithoutOverwrite(from: string, to: string): Promise
       if ((copyErr as NodeJS.ErrnoException).code === 'EEXIST') {
         throw outputExistsError()
       }
+      // COPYFILE_EXCL created the destination; remove any partial copy.
+      await unlink(to).catch(() => undefined)
       throw new AppError(
         'FilesystemError',
         'Failed to publish the converted file.',
