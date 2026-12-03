@@ -690,7 +690,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       if (alreadyActive) {
         throw new AppError(
           'DownloadError',
-          'This video is already queued or downloading in this format.'
+          'This video is already queued or downloading.'
         )
       }
       const download: Download = {
@@ -811,23 +811,25 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       )
 
       let skipped = 0
+      let skippedActive = 0
       const seenUrls = new Set<string>()
       const candidates: Array<{ entry: (typeof entries)[number]; index: number }> = []
       for (const [index, entry] of entries.entries()) {
         const normalizedUrl = normalizeUrl(entry.url)
-        if (
-          seenUrls.has(normalizedUrl) ||
-          hasCompletedUrl(entry.url) ||
-          hasActiveUrl(entry.url)
-        ) {
+        if (seenUrls.has(normalizedUrl) || hasCompletedUrl(entry.url)) {
           skipped += 1
           continue
         }
         seenUrls.add(normalizedUrl)
+        if (hasActiveUrl(entry.url)) {
+          skippedActive += 1
+          continue
+        }
         candidates.push({ entry, index })
       }
 
       const playlistRunId = randomUUID()
+      const playlistCount = entries.length - skippedActive
       for (const { entry, index } of candidates) {
         const playlistIndex = index + 1
         const download: Download = {
@@ -843,7 +845,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
           playlistTitle,
           playlistRunId,
           playlistIndex,
-          playlistCount: entries.length,
+          playlistCount,
           playlistSkipped: skipped,
           preset: playlistOptions.preset,
           createdAt: now(),
@@ -857,7 +859,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
           playlistTitle,
           playlistRunId,
           playlistIndex,
-          playlistCount: entries.length,
+          playlistCount,
           playlistSkipped: skipped,
           preset: playlistOptions.preset
         })
@@ -865,7 +867,12 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
         queue.push(download.id)
       }
       schedule()
-      return { playlistId, created: candidates.length, skipped }
+      return {
+        playlistId,
+        created: candidates.length,
+        skipped,
+        ...(skippedActive > 0 ? { skippedActive } : {})
+      }
     },
 
     async cancelPlaylist(playlistId: string): Promise<void> {

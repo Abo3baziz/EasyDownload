@@ -74,4 +74,5 @@ export interface PlaylistStartResult {
   playlistId: string
   created: number
   skipped: number
+  skippedActive?: number
 }

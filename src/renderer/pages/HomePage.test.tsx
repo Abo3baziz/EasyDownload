@@ -275,7 +275,7 @@ describe('HomePage', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Download playlist' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('1 already downloaded and skipped')
+    expect(await screen.findByRole('status')).toHaveTextContent('1 already downloaded')
     expect(await screen.findByRole('button', { name: 'Download playlist' })).toBeInTheDocument()
     expect(screen.queryByText(/0 of 1 videos/)).not.toBeInTheDocument()
   })

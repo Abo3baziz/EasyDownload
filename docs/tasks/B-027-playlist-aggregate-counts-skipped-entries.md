@@ -46,6 +46,9 @@ entries can appear in reverse/inconsistent playlist order.
 - Day/section groups choose the aggregate for the run represented by their own entries, so an older
   day group no longer shows the newest run's counters.
 - Playlist entries are sorted by `playlistIndex` for stable display.
+- Entries skipped because they are already active elsewhere are tracked separately
+  (`skippedActive`), excluded from the run total, and reported as "already in progress" instead of
+  being counted as completed.
 - Backfill/retry config reconstruction preserves the run id and skip count.
 - Added renderer tests for skipped entries, mixed runs, and per-day group aggregates.
 

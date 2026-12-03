@@ -1482,7 +1482,7 @@ describe('createDownloadManager', () => {
     await flush()
 
     await expect(manager.create(OPTIONS)).rejects.toThrow(
-      'This video is already queued or downloading in this format.'
+      'This video is already queued or downloading.'
     )
   })
 
@@ -1513,7 +1513,7 @@ describe('createDownloadManager', () => {
         formatId: '18',
         directory: 'D:\\Downloads'
       })
-    ).rejects.toThrow('This video is already queued or downloading in this format.')
+    ).rejects.toThrow('This video is already queued or downloading.')
 
     playlistInspection.resolve({
       id: 'v1',
@@ -1925,7 +1925,12 @@ describe('createDownloadManager', () => {
         directory: 'D:\\Downloads'
       })
 
-      expect(result).toEqual({ playlistId: 'PL123', created: 0, skipped: 1 })
+      expect(result).toEqual({
+        playlistId: 'PL123',
+        created: 0,
+        skipped: 0,
+        skippedActive: 1
+      })
       singleInspection.resolve({ id: 'v1', title: 'Video One', formats: MEDIA_FORMATS })
     })
 

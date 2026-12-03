@@ -111,15 +111,19 @@ export function HomePage({ onNavigateDownloads }: { onNavigateDownloads?: () => 
         if (result.data.created === 0) {
           unmarkPlaylistDownloading(playlist.id)
         }
-        const skipped =
-          result.data.skipped > 0
-            ? ` (${result.data.skipped} already downloaded and skipped)`
-            : ''
+        const details: string[] = []
+        if (result.data.skipped > 0) {
+          details.push(`${result.data.skipped} already downloaded`)
+        }
+        if ((result.data.skippedActive ?? 0) > 0) {
+          details.push(`${result.data.skippedActive} already in progress`)
+        }
+        const detailText = details.length > 0 ? ` (${details.join('; ')})` : ''
         const queued =
           result.data.created === 0
             ? 'nothing new to download'
             : `${result.data.created} videos queued`
-        setNotice(`Playlist download started: ${queued}${skipped}. Track progress on the Downloads page.`)
+        setNotice(`Playlist download started: ${queued}${detailText}. Track progress on the Downloads page.`)
       } else {
         unmarkPlaylistDownloading(playlist.id)
         setError(result.error)

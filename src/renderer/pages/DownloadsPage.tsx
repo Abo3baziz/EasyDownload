@@ -393,10 +393,7 @@ function DownloadList({
             .filter((runId): runId is string => runId !== undefined)
         )
         const progress =
-          global &&
-          (runIds.size === 0 || !global.runId || runIds.has(global.runId))
-            ? global
-            : own
+          global && (!global.runId || runIds.has(global.runId)) ? global : own
         return group.playlistId ? (
           <PlaylistGroup
             key={group.key}
