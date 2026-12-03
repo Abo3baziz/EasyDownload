@@ -36,10 +36,13 @@ help and delays useful feedback.
 
 ## Resolution
 
-- `toDownloadError` checks filesystem/disk/permission patterns before network patterns.
+- `toDownloadError` checks filesystem/disk/permission patterns before permanent/network patterns.
 - `isTransientDownloadFailure` returns false for filesystem failures, so no auto-retry is scheduled.
-- Added regression tests for `[Errno 28] No space left on device` and `[Errno 13] Permission denied`
-  embedded in "unable to download video data" messages.
+- Filesystem patterns cover ENOSPC/EACCES, missing paths, invalid/long names, and common Windows error
+  codes. Error text is taken from stderr (or stdout with progress lines removed), so a title such as
+  "Permission to Dance" in a `Destination:` line cannot trigger a filesystem classification.
+- Added regression tests for ENOSPC/EACCES, `No such file or directory`, over-long filenames, and a
+  Destination line containing a filesystem keyword.
 
 ## Acceptance Criteria
 

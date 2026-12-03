@@ -212,8 +212,11 @@ function MediaDetails({
   if (media.uploader) {
     meta.push(media.uploader)
   }
-  if (media.duration !== undefined) {
-    meta.push(formatDuration(media.duration))
+  if (media.duration != null) {
+    const duration = formatDuration(media.duration)
+    if (duration) {
+      meta.push(duration)
+    }
   }
   if (media.website) {
     meta.push(media.website)

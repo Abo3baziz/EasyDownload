@@ -41,4 +41,8 @@ describe('sanitizeYtDlpFilename', () => {
   it('replaces newlines with spaces and strips control characters', () => {
     expect(sanitizeYtDlpFilename('line\none\u0007two')).toBe('line onetwo')
   })
+
+  it('turns timestamp colons into underscores like yt-dlp', () => {
+    expect(sanitizeYtDlpFilename('Live at 12:34')).toBe('Live at 12_34')
+  })
 })

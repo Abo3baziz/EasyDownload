@@ -50,13 +50,15 @@ for paused/cancelled captures and legacy history records, where it now silently 
 
 ## Resolution
 
-- Added `sanitizeYtDlpFilename`, mirroring yt-dlp's full-width replacements, and use it for the fast
-  destination candidate.
-- Destination derivation now falls back to a unique suffix match on `[<mediaId>] [<formatId>].<ext>`
-  via the download directory listing, so the title transformation no longer matters.
-- History backfill uses the same suffix match (without requiring a stored title).
-- Added tests for the full-width title, an unpredictable title recovered by suffix, and updated the
-  existing sanitization/backfill tests.
+- Added `sanitizeYtDlpFilename`, mirroring yt-dlp's full-width replacements and timestamp handling,
+  and use it for the fast destination candidate.
+- Destination derivation uses an exact `[<mediaId>] [<formatId>].<ext>` suffix match via the directory
+  listing, so the title transformation does not matter.
+- History backfill tries a title-anchored match first (raw, yt-dlp-sanitized, and underscore variants)
+  and only falls back to a wildcard suffix for records without a title. This keeps multi-file
+  folders working and avoids attaching a different file when the record's own file is gone.
+- Added tests for full-width titles, unpredictable titles recovered by media id, multi-file title
+  selection, missing-title non-attachment, and the existing sanitization/backfill cases.
 
 ## Acceptance Criteria
 

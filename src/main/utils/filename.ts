@@ -25,6 +25,7 @@ const YTDLP_FILENAME_REPLACEMENTS: Record<string, string> = {
 export function sanitizeYtDlpFilename(value: string): string {
   return value
     .replace(/\r?\n/g, ' ')
+    .replace(/\d+(?::\d+)+/g, (timestamp) => timestamp.replace(/:/g, '_'))
     .replace(/["*:<>?|/\\]/g, (character) => YTDLP_FILENAME_REPLACEMENTS[character] ?? character)
     .replace(/[\u0000-\u001f\u007f]/g, '')
     .replace(WINDOWS_TRAILING_CHARACTERS, '')

@@ -119,7 +119,7 @@ describe('createYtDlpService.inspect', () => {
     })
   })
 
-  it('maps a timed-out process to ProcessError', async () => {
+  it('maps a timed-out process to a retryable NetworkError', async () => {
     const processes = createMockProcesses({
       stdout: '',
       stderr: '',
@@ -129,7 +129,7 @@ describe('createYtDlpService.inspect', () => {
     const service = createYtDlpService({ processes })
 
     await expect(service.inspect('https://example.com/slow')).rejects.toMatchObject({
-      code: 'ProcessError'
+      code: 'NetworkError'
     })
   })
 
@@ -428,10 +428,20 @@ describe('toDownloadError', () => {
     return { stdout: '', stderr, exitCode: 1, timedOut: false }
   }
 
-  it('maps network failures to NetworkError', () => {
+  it('maps a 404 to a non-retryable DownloadError', () => {
     expect(toDownloadError(result('ERROR: Unable to download webpage: HTTP Error 404')).code).toBe(
-      'NetworkError'
+      'DownloadError'
     )
+  })
+
+  it('does not let a title in the Destination line override the real error', () => {
+    expect(
+      toDownloadError({
+        stdout: '[download] Destination: D:\\Downloads\\Permission to Dance [abc] [137].mp4',
+        stderr: 'ERROR: unable to download video data: HTTP Error 503: Service Unavailable',
+        exitCode: 1
+      })
+    ).toMatchObject({ code: 'NetworkError' })
   })
 
   it('attaches the yt-dlp error line as details for network failures', () => {
@@ -465,6 +475,14 @@ describe('toDownloadError', () => {
     ).toBe('FilesystemError')
     expect(
       toDownloadError(result('ERROR: unable to download video data: [Errno 13] Permission denied')).code
+    ).toBe('FilesystemError')
+    expect(
+      toDownloadError(result('ERROR: unable to download video data: [Errno 2] No such file or directory'))
+        .code
+    ).toBe('FilesystemError')
+    expect(
+      toDownloadError(result('ERROR: unable to write file: [WinError 206] The filename or extension is too long'))
+        .code
     ).toBe('FilesystemError')
   })
 
@@ -528,9 +546,20 @@ describe('isTransientDownloadFailure', () => {
   it('does not treat a progress Destination line as a filesystem failure', () => {
     expect(
       isTransientDownloadFailure({
-        stdout: '[download] Destination: D:\\Downloads\\video.mp4',
+        stdout: '[download] Destination: D:\\Downloads\\Permission to Dance [id] [18].mp4',
         stderr: 'ERROR: unable to download video data: HTTP Error 503'
       })
+    ).toBe(true)
+  })
+
+  it('classifies DNS and unreachable-network failures as transient', () => {
+    expect(
+      isTransientDownloadFailure(
+        result('ERROR: unable to download webpage: <urlopen error [Errno 11001] getaddrinfo failed>')
+      )
+    ).toBe(true)
+    expect(
+      isTransientDownloadFailure(result('ERROR: unable to download webpage: Network is unreachable'))
     ).toBe(true)
   })
 
@@ -572,6 +601,14 @@ describe('toInspectionError', () => {
     ).toBe('NetworkError')
     expect(
       toInspectionError(result('ERROR: unable to download webpage: Read timed out')).code
+    ).toBe('NetworkError')
+    expect(
+      toInspectionError(
+        result('ERROR: unable to download webpage: <urlopen error [Errno 11001] getaddrinfo failed>')
+      ).code
+    ).toBe('NetworkError')
+    expect(
+      toInspectionError(result('ERROR: unable to download webpage: Network is unreachable')).code
     ).toBe('NetworkError')
   })
 

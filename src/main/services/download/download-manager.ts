@@ -11,7 +11,7 @@ import type {
 import type { DependencyStatus } from '../../../shared/types/dependencies'
 import { normalizeUrl } from '../../../shared/utils/url'
 import { AppError, toAppError } from '../../utils/errors'
-import { sanitizeYtDlpFilename } from '../../utils/filename'
+import { sanitizeFilename, sanitizeYtDlpFilename } from '../../utils/filename'
 import type { HistoryManager } from '../history/history-manager'
 import { isPathWithin } from '../filesystem/file-manager'
 import { buildResolution, isRealCodec, resolvePlaylistFormat } from '../media/normalize'
@@ -488,12 +488,9 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
     if (!options.listDirectory || !config.formatId) {
       return undefined
     }
-    const match = await findMatchingFile(
-      config.directory,
-      config.formatId,
-      meta.extension,
-      meta.id
-    )
+    const match = await findMatchingFile(config.directory, config.formatId, meta.extension, {
+      mediaId: meta.id
+    })
     if (!match) {
       return undefined
     }
@@ -516,7 +513,8 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       const match = await findMatchingFile(
         download.directory,
         download.formatId,
-        download.extension
+        download.extension,
+        { title: download.title }
       )
       if (!match) {
         continue
@@ -542,7 +540,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
     directory: string,
     formatId: string,
     extension: string,
-    mediaId?: string
+    optionsPayload: { mediaId?: string; title?: string } = {}
   ): Promise<{ fileName: string; fileSize?: number } | undefined> {
     let names: string[]
     try {
@@ -550,16 +548,26 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
     } catch {
       return undefined
     }
-    const mediaIdPattern = mediaId ? escapeRegExp(mediaId) : '[^\\]]+'
-    const pattern = new RegExp(
-      ` \\[${mediaIdPattern}\\] \\[${escapeRegExp(formatId)}\\][. ]*${escapeRegExp(extension)}$`,
-      'i'
-    )
-    const matches = names.filter((name) => pattern.test(name))
-    if (matches.length !== 1) {
+    const suffix = `\\[${escapeRegExp(formatId)}\\][. ]*${escapeRegExp(extension)}$`
+
+    let fileName: string | undefined
+    if (optionsPayload.mediaId) {
+      const ids = new Set([optionsPayload.mediaId, sanitizeYtDlpFilename(optionsPayload.mediaId)])
+      const mediaIdPattern = [...ids].map(escapeRegExp).join('|')
+      fileName = uniqueMatch(names, new RegExp(` \\[(?:${mediaIdPattern})\\] ${suffix}`))
+    } else if (optionsPayload.title) {
+      const titlePattern = titleVariants(optionsPayload.title).map(escapeRegExp).join('|')
+      fileName = uniqueMatch(
+        names,
+        new RegExp(`^(?:${titlePattern}) \\[[^\\]]+\\] ${suffix}`)
+      )
+    } else {
+      fileName = uniqueMatch(names, new RegExp(` \\[[^\\]]+\\] ${suffix}`))
+    }
+
+    if (!fileName) {
       return undefined
     }
-    const fileName = matches[0]!
     const fileSize = await readFileSize(join(directory, fileName))
     return { fileName, fileSize }
   }
@@ -1034,6 +1042,15 @@ function normalizePlaylistEntries(entries: Array<YtDlpPlaylistEntry | null>): Ar
       }
     ]
   })
+}
+
+function uniqueMatch(names: string[], pattern: RegExp): string | undefined {
+  const matches = names.filter((name) => pattern.test(name))
+  return matches.length === 1 ? matches[0] : undefined
+}
+
+function titleVariants(title: string): string[] {
+  return [...new Set([title, sanitizeYtDlpFilename(title), sanitizeFilename(title)])]
 }
 
 function sanitizeFolderName(value: string): string {

@@ -730,6 +730,52 @@ describe('createDownloadManager', () => {
     ])
   })
 
+  it('backfills the title-matching file when several same-format files exist', async () => {
+    const record = terminalRecord({
+      id: 'dl-old',
+      status: 'completed',
+      title: 'Example Video',
+      formatId: '18',
+      directory: 'D:\\Downloads',
+      extension: 'mp4'
+    })
+    const { history } = createMockHistory([record])
+    const manager = createDownloadManager({
+      ytDlp: createMockYtDlp(),
+      history,
+      listDirectory: async () => [
+        'Example Video [abc123] [18].mp4',
+        'Other Video [def456] [18].mp4'
+      ],
+      fileExists: () => true
+    })
+
+    await expect(manager.get(record.id)).resolves.toMatchObject({
+      destination: 'D:\\Downloads\\Example Video [abc123] [18].mp4'
+    })
+  })
+
+  it('does not attach another file when the title has no match', async () => {
+    const record = terminalRecord({
+      id: 'dl-old',
+      status: 'completed',
+      title: 'Missing Video',
+      formatId: '18',
+      directory: 'D:\\Downloads',
+      extension: 'mp4'
+    })
+    const { history } = createMockHistory([record])
+    const manager = createDownloadManager({
+      ytDlp: createMockYtDlp(),
+      history,
+      listDirectory: async () => ['Other Video [def456] [18].mp4'],
+      fileExists: () => true
+    })
+
+    const download = await manager.get(record.id)
+    expect(download).not.toHaveProperty('destination')
+  })
+
   it('leaves a stored completed download untouched when multiple files match', async () => {
     const record = terminalRecord({
       id: 'dl-old',

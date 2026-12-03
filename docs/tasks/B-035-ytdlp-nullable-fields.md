@@ -35,8 +35,10 @@ occasionally for `fps`). The TypeScript types and renderer checks treat `null` a
 - Updated the `YtDlp*` types to model nullable metadata and nullable playlist format/entry records.
 - Normalization converts `null` duration/thumbnail/uploader to `undefined`, filters null formats and
   playlist entries, and narrows codecs with a null-safe `isRealCodec`.
-- Added tests for null metadata, null format records, null playlist entries (inspection and playlist
-  download), and the download record metadata path.
+- Renderer formatting helpers now accept null for legacy records, and metadata checks use `!= null`,
+  so old history with `duration: null`/`fps: null` no longer renders `00:00` or `FPS null`.
+- Added tests for null metadata, null codecs, null format records, null playlist entries (inspection
+  and playlist download), and null formatting.
 
 ## Acceptance Criteria
 
