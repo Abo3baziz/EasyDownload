@@ -169,7 +169,7 @@ export function DownloadsPage({ section }: { section: DownloadSection }) {
           input,
           title: download.title,
           thumbnail: download.thumbnail,
-          duration: download.duration
+          duration: download.duration ?? undefined
         })
       )
     } finally {

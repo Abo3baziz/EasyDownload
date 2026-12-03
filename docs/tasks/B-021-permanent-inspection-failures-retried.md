@@ -36,8 +36,8 @@ The download-phase path already distinguishes transient from permanent via
 
 - `toInspectionError` classifies permanent failures first as `DownloadError`, transient failures as
   `NetworkError`, and other fetch failures as non-retryable `DownloadError`. HTTP 404/410 and
-  permanent media messages are never retried; bare 403 remains retryable because it is commonly a
-  rate-limit/bot signal.
+  permanent media messages are never retried; HTTP 403 responses remain retryable because they are
+  commonly a rate-limit/bot signal.
 - Process timeouts, DNS failures, unreachable networks, TLS/connection EOFs, and HTTP 5xx/429 are
   classified as retryable `NetworkError`.
 - Error patterns are matched against yt-dlp's stderr (or stdout with progress lines removed), so a
