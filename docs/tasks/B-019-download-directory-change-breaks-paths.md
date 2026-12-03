@@ -47,7 +47,10 @@ Implemented with S-003 in `bugfix/download-root-trust`:
 - The guard is used by download creation, playlist downloads, file open/location, and conversion
   start; write channels only accept the current download directory.
 - Conversion roots are derived from regular input/output files, never from arbitrary directory
-  records.
+  records. Download roots are exposed only for completed destinations that still exist inside their
+  recorded directory.
+- Absolute missing directories remain usable for later downloads; relative or non-directory stored
+  values fall back to the default.
 
 ## Acceptance Criteria
 

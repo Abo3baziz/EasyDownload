@@ -100,6 +100,13 @@ async function canonicalize(path: string): Promise<string> {
       continue
     }
 
+    // Windows strips trailing dots/spaces in shell/path aliases, which can turn
+    // `link.` into `link` and bypass the symlink check. Such names are not
+    // representable as normal files on Windows anyway.
+    if (sep === '\\' && /[. ]$/.test(part)) {
+      throw new Error('Windows path component ends with a dot or space.')
+    }
+
     const candidate = join(current, part)
     let resolvedComponent: string | undefined
     try {
@@ -123,7 +130,14 @@ async function canonicalize(path: string): Promise<string> {
         unresolved = join(unresolved, rest)
       }
     }
-    return (await realpath(unresolved).catch(() => undefined)) ?? unresolved
+    try {
+      return await realpath(unresolved)
+    } catch (err) {
+      if (!isMissingPathError(err)) {
+        throw err
+      }
+      return unresolved
+    }
   }
 
   return current

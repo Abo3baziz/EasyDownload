@@ -18,7 +18,7 @@ export interface ConversionManager {
 
 export interface ConversionManagerOptions {
   ffmpeg: FfmpegService
-  statFile?: (path: string) => Promise<{ size: number; isFile?: boolean } | undefined>
+  statFile?: (path: string) => Promise<{ size: number; isFile: boolean } | undefined>
   history?: JsonStore<Conversion>
   now?: () => number
   generateId?: () => string
@@ -248,7 +248,7 @@ export function createConversionManager(options: ConversionManagerOptions): Conv
         if (!info) {
           throw new AppError('FilesystemError', 'The source file does not exist.')
         }
-        if (info.isFile === false) {
+        if (!info.isFile) {
           throw new AppError('FilesystemError', 'The source path is not a regular file.')
         }
       }

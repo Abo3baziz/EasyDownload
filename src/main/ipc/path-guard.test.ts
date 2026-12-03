@@ -105,6 +105,16 @@ describe('createPathGuard', () => {
       ).rejects.toMatchObject({
         code: 'FilesystemError'
       })
+      await expect(
+        guard.assertAllowedPath(`${link}.${sep}secret.txt`)
+      ).rejects.toMatchObject({
+        code: 'FilesystemError'
+      })
+      await expect(
+        guard.assertAllowedPath(`${link} ${sep}secret.txt`)
+      ).rejects.toMatchObject({
+        code: 'FilesystemError'
+      })
     }
   })
 

@@ -354,8 +354,8 @@ describe('createConversionManager', () => {
     ffmpeg.extractAudio.mockReturnValue(handle)
     const statFile = vi
       .fn()
-      .mockResolvedValueOnce({ size: 100 })
-      .mockResolvedValueOnce({ size: 5_000 })
+      .mockResolvedValueOnce({ size: 100, isFile: true })
+      .mockResolvedValueOnce({ size: 5_000, isFile: true })
     const manager = createConversionManager({ ffmpeg, generateId: () => 'cv-1', statFile })
     const options: ConversionStartOptions = {
       ...OPTIONS,

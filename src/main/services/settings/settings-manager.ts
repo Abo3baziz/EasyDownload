@@ -18,7 +18,7 @@ export interface SettingsManagerOptions {
   dir: string
   fileName?: string
   defaults: AppSettings
-  resolveDirectory?: (path: string) => Promise<string>
+  resolveDirectory?: (path: string, options?: { allowMissing?: boolean }) => Promise<string>
 }
 
 const persistedFieldSchemas = {
@@ -85,7 +85,9 @@ export function createSettingsManager(options: SettingsManagerOptions): Settings
     try {
       return {
         ...settings,
-        downloadDirectory: await options.resolveDirectory(settings.downloadDirectory)
+        downloadDirectory: await options.resolveDirectory(settings.downloadDirectory, {
+          allowMissing: true
+        })
       }
     } catch {
       return { ...settings, downloadDirectory: options.defaults.downloadDirectory }

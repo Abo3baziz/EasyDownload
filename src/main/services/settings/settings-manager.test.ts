@@ -1,6 +1,6 @@
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { AppSettings } from '../../../shared/types/settings'
 import { createSettingsManager, sanitizePersistedSettings } from './settings-manager'
@@ -152,6 +152,32 @@ describe('createSettingsManager', () => {
         downloadDirectory: defaults.downloadDirectory,
         notificationsEnabled: false,
         concurrencyLimit: 3
+      })
+    })
+  })
+
+  it('keeps an absolute missing download directory for later use', async () => {
+    await withTempDir(async (dir) => {
+      const missing = resolve('media', 'missing-downloads')
+      await writeFile(
+        join(dir, 'settings.json'),
+        JSON.stringify({ downloadDirectory: missing }),
+        'utf8'
+      )
+      const manager = createSettingsManager({
+        dir,
+        defaults,
+        resolveDirectory: async (path, options) => {
+          if (options?.allowMissing && path === missing) {
+            return path
+          }
+          throw new Error('not a directory')
+        }
+      })
+
+      await expect(manager.load()).resolves.toEqual({
+        ...defaults,
+        downloadDirectory: missing
       })
     })
   })

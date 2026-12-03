@@ -878,17 +878,20 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       await ensureLoaded()
       const directories = new Set<string>()
       for (const download of jobs.values()) {
-        if (!download.directory || !isAbsolute(download.directory)) {
+        if (
+          !download.directory ||
+          !download.destination ||
+          !isAbsolute(download.directory) ||
+          !isAbsolute(download.destination) ||
+          download.destination === download.directory ||
+          !isPathWithin(download.directory, download.destination)
+        ) {
           continue
         }
-        directories.add(download.directory)
-        if (
-          download.destination &&
-          isAbsolute(download.destination) &&
-          isPathWithin(download.directory, download.destination)
-        ) {
-          directories.add(dirname(download.destination))
+        if (options.fileExists && !options.fileExists(download.destination)) {
+          continue
         }
+        directories.add(dirname(download.destination))
       }
       return [...directories]
     },

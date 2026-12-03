@@ -1470,6 +1470,27 @@ describe('createDownloadManager', () => {
     expect(download.status).toBe('queued')
   })
 
+  it('exposes only directories with existing completed destinations', async () => {
+    const record = terminalRecord({
+      destination: 'D:\\Downloads\\video.mp4',
+      directory: 'D:\\Downloads'
+    })
+    const { history } = createMockHistory([record])
+    const existing = createDownloadManager({
+      ytDlp: createMockYtDlp(),
+      history,
+      fileExists: (path) => path === record.destination
+    })
+    const missing = createDownloadManager({
+      ytDlp: createMockYtDlp(),
+      history: createMockHistory([record]).history,
+      fileExists: () => false
+    })
+
+    await expect(existing.getKnownDirectories()).resolves.toEqual(['D:\\Downloads'])
+    await expect(missing.getKnownDirectories()).resolves.toEqual([])
+  })
+
   it('removes a completed download from history when its file no longer exists', async () => {
     const records = [
       terminalRecord({ id: 'dl-old', destination: 'D:\\Downloads\\gone.mp4' })

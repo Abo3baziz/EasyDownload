@@ -55,7 +55,12 @@ Implemented in `bugfix/download-root-trust`:
 - Conversion inputs must be regular files; conversion records no longer promote a directory (or a
   parent via `dirname`) into the trusted roots.
 - Settings mutations are serialized, persisted directories are re-validated on load, and
-  invalid/relative persistent roots fall back to the default.
+  relative/invalid/non-directory persistent roots fall back to the default while absolute missing
+  directories are preserved (the guard handles them lexically).
+- Windows path components ending in `.` or space (Win32 aliases for symlinks) are rejected before
+  resolution, and canonicalization no longer swallows non-missing filesystem errors.
+- Historical download roots are only exposed for completed destinations that still exist and are
+  inside their recorded directory; conversion roots require verified regular input/output files.
 
 ## Acceptance Criteria
 
