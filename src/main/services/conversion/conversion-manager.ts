@@ -130,37 +130,38 @@ export function createConversionManager(options: ConversionManagerOptions): Conv
     input: string,
     startOptions: ConversionStartOptions
   ): Promise<void> {
-    let finalOutput = await chooseAvailableOutput(
-      conversion.id,
-      conversion.output,
-      input,
-      startOptions
-    )
-    const tempOutput = tempPathFor(finalOutput)
-    const handle =
-      startOptions.type === 'convert'
-        ? options.ffmpeg.convert(
-            {
-              input,
-              output: tempOutput,
-              overwrite: false,
-              videoCodec: startOptions.videoCodec,
-              audioCodec: startOptions.audioCodec
-            },
-            { onProgress: (progress) => update(conversion.id, { progress, status: 'running' }) }
-          )
-        : options.ffmpeg.extractAudio(
-            {
-              input,
-              output: tempOutput,
-              overwrite: false,
-              audioCodec: startOptions.audioCodec
-            },
-            { onProgress: (progress) => update(conversion.id, { progress, status: 'running' }) }
-          )
-    handles.set(conversion.id, handle)
-
+    let tempOutput: string | undefined
     try {
+      let finalOutput = await chooseAvailableOutput(
+        conversion.id,
+        conversion.output,
+        input,
+        startOptions
+      )
+      tempOutput = tempPathFor(finalOutput)
+      const handle =
+        startOptions.type === 'convert'
+          ? options.ffmpeg.convert(
+              {
+                input,
+                output: tempOutput,
+                overwrite: false,
+                videoCodec: startOptions.videoCodec,
+                audioCodec: startOptions.audioCodec
+              },
+              { onProgress: (progress) => update(conversion.id, { progress, status: 'running' }) }
+            )
+          : options.ffmpeg.extractAudio(
+              {
+                input,
+                output: tempOutput,
+                overwrite: false,
+                audioCodec: startOptions.audioCodec
+              },
+              { onProgress: (progress) => update(conversion.id, { progress, status: 'running' }) }
+            )
+      handles.set(conversion.id, handle)
+
       const result = await handle.result
       if (result.cancelled) {
         await deletePartialOutput(tempOutput)
@@ -182,7 +183,9 @@ export function createConversionManager(options: ConversionManagerOptions): Conv
         })
       }
     } catch (err) {
-      await deletePartialOutput(tempOutput)
+      if (tempOutput) {
+        await deletePartialOutput(tempOutput)
+      }
       update(conversion.id, { status: 'failed', error: toAppError(err).toPayload() })
     } finally {
       handles.delete(conversion.id)
@@ -199,9 +202,8 @@ export function createConversionManager(options: ConversionManagerOptions): Conv
     if (!options.fileExists?.(current)) {
       return current
     }
-    const replacement = await resolveConversionOutputPath(input, startOptions)
     releaseOutput(id)
-    outputReservations.set(replacement, id)
+    const replacement = await resolveConversionOutputPath(input, startOptions, id)
     update(id, { output: replacement })
     return replacement
   }
@@ -212,6 +214,10 @@ export function createConversionManager(options: ConversionManagerOptions): Conv
         outputReservations.delete(output)
       }
     }
+  }
+
+  function reservationKey(path: string): string {
+    return process.platform === 'win32' ? path.toLowerCase() : path
   }
 
   async function deletePartialOutput(output: string): Promise<void> {
@@ -227,17 +233,21 @@ export function createConversionManager(options: ConversionManagerOptions): Conv
 
   async function resolveConversionOutputPath(
     input: string,
-    startOptions: ConversionStartOptions
+    startOptions: ConversionStartOptions,
+    reserveFor?: string
   ): Promise<string> {
     const candidate = buildConversionOutputPath(input, startOptions)
     let current = candidate
     let index = 1
     while (
-      outputReservations.has(current) ||
+      outputReservations.has(reservationKey(current)) ||
       (options.fileExists?.(current) ?? false)
     ) {
       index += 1
       current = withNumericSuffix(candidate, index)
+    }
+    if (reserveFor) {
+      outputReservations.set(reservationKey(current), reserveFor)
     }
     return current
   }
@@ -302,11 +312,12 @@ export function createConversionManager(options: ConversionManagerOptions): Conv
           throw new AppError('FilesystemError', 'The source path is not a regular file.')
         }
       }
-      const output = await resolveConversionOutputPath(startOptions.input, startOptions)
+      const id = generateId()
+      const output = await resolveConversionOutputPath(startOptions.input, startOptions, id)
       const limit = resolveMaxConcurrent()
       const shouldQueue = activeCount() >= limit
       const conversion: Conversion = {
-        id: generateId(),
+        id,
         type: startOptions.type,
         input: startOptions.input,
         output,
@@ -319,7 +330,6 @@ export function createConversionManager(options: ConversionManagerOptions): Conv
         updatedAt: now()
       }
       conversions.set(conversion.id, conversion)
-      outputReservations.set(output, conversion.id)
       emit(conversion)
       if (shouldQueue) {
         waiting.push({ conversion, input: startOptions.input, startOptions })
@@ -514,24 +524,43 @@ export function withNumericSuffix(filePath: string, index: number): string {
   return join(dir, `${base} [${index}]${extension}`)
 }
 
-function defaultTempPath(output: string): string {
-  const dir = dirname(output)
-  const extension = extname(output)
-  const base = basename(output, extension)
-  return join(dir, `.${base}.${randomUUID()}${extension}`)
+export function defaultTempPath(output: string): string {
+  return join(dirname(output), `.ed-${randomUUID()}${extname(output)}`)
 }
 
-async function publishWithoutOverwrite(from: string, to: string): Promise<void> {
+export async function publishWithoutOverwrite(from: string, to: string): Promise<void> {
   try {
     await link(from, to)
   } catch (err) {
     const code = (err as NodeJS.ErrnoException).code
     if (code === 'EEXIST') {
-      throw new AppError('FilesystemError', 'The output file already exists.')
+      throw outputExistsError()
     }
-    // Filesystems without hard-link support: fall back to a rename.
-    await rename(from, to)
-    return
+    const fallbackCodes = new Set(['EPERM', 'EACCES', 'ENOTSUP', 'ENOSYS', 'EXDEV', 'EINVAL'])
+    if (!code || !fallbackCodes.has(code)) {
+      throw new AppError('FilesystemError', 'Failed to publish the converted file.', messageOf(err))
+    }
+    try {
+      // COPYFILE_EXCL guarantees no overwrite on filesystems without hard links.
+      await copyFile(from, to, constants.COPYFILE_EXCL)
+    } catch (copyErr) {
+      if ((copyErr as NodeJS.ErrnoException).code === 'EEXIST') {
+        throw outputExistsError()
+      }
+      throw new AppError(
+        'FilesystemError',
+        'Failed to publish the converted file.',
+        messageOf(copyErr)
+      )
+    }
   }
   await unlink(from).catch(() => undefined)
+}
+
+function outputExistsError(): AppError {
+  return new AppError('FilesystemError', 'The output file already exists.')
+}
+
+function messageOf(err: unknown): string {
+  return err instanceof Error ? err.message : String(err)
 }

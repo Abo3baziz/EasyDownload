@@ -738,6 +738,50 @@ describe('createConversionManager', () => {
     expect(deleteFile).toHaveBeenCalledWith(join('C:\\Downloads', 'Example [abc].mp3'))
   })
 
+  it('deletes only the temp attempt when cancelled with a distinct temp path', async () => {
+    const ffmpeg = createMockFfmpeg()
+    const { handle, completion } = mockHandle()
+    ffmpeg.extractAudio.mockReturnValue(handle)
+    const deleteFile = vi.fn().mockResolvedValue(undefined)
+    const manager = createTestManager({
+      ffmpeg,
+      generateId: () => 'cv-1',
+      tempPathFor: (output) => `${output}.part`,
+      deleteFile
+    })
+    const finalOutput = join('C:\\Downloads', 'Example [abc].mp3')
+    await manager.start(OPTIONS)
+
+    completion.resolve({ exitCode: null, stdout: '', stderr: '', cancelled: true })
+    await flush()
+
+    expect(deleteFile).toHaveBeenCalledWith(`${finalOutput}.part`)
+    expect(deleteFile).not.toHaveBeenCalledWith(finalOutput)
+  })
+
+  it('reserves distinct outputs for concurrent starts', async () => {
+    const ffmpeg = createMockFfmpeg()
+    ffmpeg.convert.mockReturnValue(mockHandle().handle)
+    const manager = createTestManager({
+      ffmpeg,
+      maxConcurrent: 2,
+      generateId: (() => {
+        let sequence = 0
+        return () => `cv-${++sequence}`
+      })(),
+      fileExists: () => false,
+      statFile: async () => ({ size: 0, isFile: true })
+    })
+    const base = join('C:\\Downloads', 'clip')
+
+    const [first, second] = await Promise.all([
+      manager.start({ type: 'convert', input: `${base}.webm`, videoCodec: 'h264' }),
+      manager.start({ type: 'convert', input: `${base}.mov`, videoCodec: 'h264' })
+    ])
+
+    expect(new Set([first.output, second.output]).size).toBe(2)
+  })
+
   it('rejects a second conversion while one is running for the same input', async () => {
     const ffmpeg = createMockFfmpeg()
     const { handle } = mockHandle()

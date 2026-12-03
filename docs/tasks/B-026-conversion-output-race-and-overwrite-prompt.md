@@ -41,16 +41,19 @@ Two related races:
 
 ## Resolution
 
-- Output paths are reserved across queued/running conversions; a new conversion never reuses a
+- Output paths are reserved synchronously (case-folded on Windows) across queued/running
+  conversions; concurrent starts cannot claim the same path, and a new conversion never reuses a
   reserved or existing path.
-- FFmpeg writes to a unique hidden temp file in the destination directory. On success the file is
-  published with a no-overwrite hard link (rename fallback for filesystems without links); on
-  failure/cancel only that temp file is deleted.
+- FFmpeg writes to a short unique hidden temp file (`.ed-<uuid><ext>`) in the destination directory.
+- On success the temp file is published with a no-overwrite hard link. Filesystems without hard-link
+  support fall back to `copyFile(..., COPYFILE_EXCL)` + temp unlink, so publication never overwrites
+  an existing file. On failure/cancel only that temp file is deleted.
 - The final output is re-checked before publishing; if it appeared externally, a fresh suffixed path
   is chosen and recorded on the conversion.
 - `overwrite: false` now passes `-n`, so FFmpeg can never enter an interactive overwrite prompt.
-- Added tests for temp/publish success, failure cleanup, queued-output reservation, and a final file
-  appearing during encoding.
+- Added tests for temp/publish success, direct publish/no-overwrite, failure/cancel temp cleanup,
+  short temp names, queued and concurrent output reservation, and a final file appearing during
+  encoding.
 
 ## Acceptance Criteria
 
