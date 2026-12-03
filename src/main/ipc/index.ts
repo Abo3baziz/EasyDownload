@@ -7,7 +7,7 @@ import {
   inspectUrlSchema,
   pathSchema,
   playlistDownloadSchema,
-  settingsSchema
+  settingsPreferencesSchema
 } from '../../shared/schemas'
 import type { InspectionResult } from '../../shared/types/media'
 import type { Services } from '../services'
@@ -17,7 +17,11 @@ import { createBroadcastThrottle } from './broadcast-throttle'
 
 export function registerIpc(services: Services): void {
   const pathGuard = createPathGuard({
-    getDownloadDirectory: async () => (await services.settings.load()).downloadDirectory
+    getDownloadDirectory: async () => (await services.settings.load()).downloadDirectory,
+    getAllowedRoots: async () => [
+      ...(await services.downloads.getKnownDirectories()),
+      ...(await services.conversions.getKnownDirectories())
+    ]
   })
   registerIpcHandler(ipcMain, IPC_CHANNELS.mediaInspect, inspectUrlSchema, async ({ url }) => {
     const result = await services.media.inspectUrl(url)
@@ -28,12 +32,12 @@ export function registerIpc(services: Services): void {
     return result
   })
   registerIpcHandler(ipcMain, IPC_CHANNELS.downloadCreate, downloadOptionsSchema, async (options) => {
-    await pathGuard.assertWithinDownloadDirectory(options.directory)
-    return services.downloads.create(options)
+    const directory = await pathGuard.assertWithinDownloadDirectory(options.directory)
+    return services.downloads.create({ ...options, directory })
   })
   registerIpcHandler(ipcMain, IPC_CHANNELS.playlistDownload, playlistDownloadSchema, async (options) => {
-    await pathGuard.assertWithinDownloadDirectory(options.directory)
-    return services.downloads.downloadPlaylist(options)
+    const directory = await pathGuard.assertWithinDownloadDirectory(options.directory)
+    return services.downloads.downloadPlaylist({ ...options, directory })
   })
   registerIpcHandler(ipcMain, IPC_CHANNELS.playlistCancel, idSchema, ({ id }) =>
     services.downloads.cancelPlaylist(id)
@@ -72,31 +76,39 @@ export function registerIpc(services: Services): void {
     await services.conversions.clearHistory()
     return downloads
   })
-  registerIpcHandler(ipcMain, IPC_CHANNELS.dialogSelectDirectory, undefined, () =>
-    services.files.selectDirectory()
-  )
+  registerIpcHandler(ipcMain, IPC_CHANNELS.settingsSelectDownloadDirectory, undefined, async () => {
+    const selected = await services.files.selectDirectory()
+    if (!selected) {
+      return null
+    }
+    const directory = await services.files.resolveDirectory(selected)
+    return services.settings.setDownloadDirectory(directory)
+  })
   registerIpcHandler(ipcMain, IPC_CHANNELS.fileOpen, pathSchema, async ({ path }) => {
-    await pathGuard.assertWithinDownloadDirectory(path)
-    return services.files.openFile(path)
+    const safePath = await pathGuard.assertAllowedPath(path)
+    return services.files.openFile(safePath)
   })
   registerIpcHandler(ipcMain, IPC_CHANNELS.fileOpenDirectory, pathSchema, async ({ path }) => {
-    await pathGuard.assertWithinDownloadDirectory(path)
-    return services.files.openDirectory(path)
+    const safePath = await pathGuard.assertAllowedPath(path)
+    return services.files.openDirectory(safePath)
   })
   registerIpcHandler(ipcMain, IPC_CHANNELS.fileOpenLocation, pathSchema, async ({ path }) => {
-    await pathGuard.assertWithinDownloadDirectory(path)
-    return services.files.openFileLocation(path)
+    const safePath = await pathGuard.assertAllowedPath(path)
+    return services.files.openFileLocation(safePath)
   })
   registerIpcHandler(ipcMain, IPC_CHANNELS.settingsGet, undefined, () => services.settings.load())
-  registerIpcHandler(ipcMain, IPC_CHANNELS.settingsUpdate, settingsSchema, (settings) =>
-    services.settings.save(settings)
+  registerIpcHandler(
+    ipcMain,
+    IPC_CHANNELS.settingsUpdate,
+    settingsPreferencesSchema,
+    (preferences) => services.settings.updatePreferences(preferences)
   )
   registerIpcHandler(ipcMain, IPC_CHANNELS.dependenciesGet, undefined, () =>
     services.dependencies.checkAll()
   )
   registerIpcHandler(ipcMain, IPC_CHANNELS.conversionStart, conversionStartSchema, async (options) => {
-    await pathGuard.assertWithinDownloadDirectory(options.input)
-    return services.conversions.start(options)
+    const input = await pathGuard.assertAllowedPath(options.input)
+    return services.conversions.start({ ...options, input })
   })
   registerIpcHandler(ipcMain, IPC_CHANNELS.conversionCancel, idSchema, ({ id }) =>
     services.conversions.cancel(id)

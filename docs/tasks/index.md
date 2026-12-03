@@ -36,6 +36,7 @@ Each task has its own file. Update the Status column here when a task changes st
 | B-017 | Downloads fail with generic NetworkError (stale yt-dlp, hidden detail) | Critical | Done | [B-017-ytdlp-error-reporting.md](B-017-ytdlp-error-reporting.md) |
 | B-018 | Progress bar not showing (--print implies quiet mode)            | High     | Done   | [B-018-download-progress-suppressed.md](B-018-download-progress-suppressed.md) |
 | B-016 | Renderer downloads state never reconciles (deletedIds, merge)     | Medium   | Done   | [B-016-downloads-state-reconciliation.md](B-016-downloads-state-reconciliation.md) |
+| B-019 | Changing the download directory breaks file actions for existing downloads | High | In Review | [B-019-download-directory-change-breaks-paths.md](B-019-download-directory-change-breaks-paths.md) |
 
 ## Security Hardening
 
@@ -43,6 +44,7 @@ Each task has its own file. Update the Status column here when a task changes st
 | ----- | --------------------------------------------------------- | -------- | ------ | ------------------------------------------------------ |
 | S-001 | Validate URL scheme before `shell.openExternal`            | Low      | Done   | [S-001-open-external-scheme-check.md](S-001-open-external-scheme-check.md) |
 | S-002 | Sanitize unknown error messages crossing IPC boundary      | Low      | Done   | [S-002-ipc-error-sanitization.md](S-002-ipc-error-sanitization.md) |
+| S-003 | Settings update lets the renderer redefine the trusted download root | High | In Review | [S-003-settings-update-download-root-trust.md](S-003-settings-update-download-root-trust.md) |
 
 ## Refactoring
 

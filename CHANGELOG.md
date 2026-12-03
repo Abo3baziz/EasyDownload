@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-03
+
+### Fixed
+
+- The renderer can no longer change the download directory through `settings:update`; the directory is selected through the native dialog, canonicalized, and saved in the main process (S-003).
+- File actions and conversions keep working for downloads created before a download-directory change; the path guard now accepts main-recorded historical roots (B-019).
+- Path validation rejects relative paths and symlink escapes outside trusted roots.
+
 ## 2026-08-26 (v1.3.1)
 
 ### Fixed

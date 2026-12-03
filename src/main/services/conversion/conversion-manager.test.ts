@@ -1,4 +1,4 @@
-import { join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import type { Mock } from 'vitest'
 import { AppError } from '../../utils/errors'
@@ -257,6 +257,52 @@ describe('createConversionManager', () => {
     await expect(manager.cancel('cv-1')).rejects.toThrow('Cannot cancel a conversion')
   })
 
+  it('rejects a directory as the conversion input', async () => {
+    const ffmpeg = createMockFfmpeg()
+    const manager = createConversionManager({
+      ffmpeg,
+      statFile: async () => ({ size: 0, isFile: false })
+    })
+
+    await expect(manager.start(OPTIONS)).rejects.toMatchObject({
+      code: 'FilesystemError',
+      message: expect.stringContaining('not a regular file')
+    })
+    expect(ffmpeg.extractAudio).not.toHaveBeenCalled()
+  })
+
+  it('does not trust directories from non-file conversion records', async () => {
+    const input = join(resolve('media', 'downloads'), 'input.mp4')
+    const record = completedConversionRecord({
+      input,
+      output: join(resolve('media', 'downloads'), 'input.mp3')
+    })
+    const { history } = createMockHistory([record])
+    const manager = createConversionManager({
+      ffmpeg: createMockFfmpeg(),
+      history,
+      statFile: async () => ({ size: 0, isFile: false })
+    })
+
+    await expect(manager.getKnownDirectories()).resolves.toEqual([])
+  })
+
+  it('exposes the directory of a real conversion input', async () => {
+    const input = join(resolve('media', 'downloads'), 'input.mp4')
+    const record = completedConversionRecord({
+      input,
+      output: join(resolve('media', 'downloads'), 'input.mp3')
+    })
+    const { history } = createMockHistory([record])
+    const manager = createConversionManager({
+      ffmpeg: createMockFfmpeg(),
+      history,
+      statFile: async () => ({ size: 0, isFile: true })
+    })
+
+    await expect(manager.getKnownDirectories()).resolves.toEqual([dirname(input)])
+  })
+
   it('rejects a start when the source file does not exist', async () => {
     const ffmpeg = createMockFfmpeg()
     const statFile = vi.fn().mockResolvedValue(undefined)
@@ -308,8 +354,8 @@ describe('createConversionManager', () => {
     ffmpeg.extractAudio.mockReturnValue(handle)
     const statFile = vi
       .fn()
-      .mockResolvedValueOnce({ size: 100 })
-      .mockResolvedValueOnce({ size: 5_000 })
+      .mockResolvedValueOnce({ size: 100, isFile: true })
+      .mockResolvedValueOnce({ size: 5_000, isFile: true })
     const manager = createConversionManager({ ffmpeg, generateId: () => 'cv-1', statFile })
     const options: ConversionStartOptions = {
       ...OPTIONS,

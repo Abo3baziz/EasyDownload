@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { downloadOptionsSchema, inspectUrlSchema, urlSchema } from './index'
+import {
+  downloadOptionsSchema,
+  inspectUrlSchema,
+  settingsPreferencesSchema,
+  urlSchema
+} from './index'
 
 const VALID_URL = 'https://example.com/watch?v=1'
 
@@ -40,5 +45,24 @@ describe('downloadOptionsSchema', () => {
 describe('inspectUrlSchema', () => {
   it('rejects non-http(s) URLs', () => {
     expect(inspectUrlSchema.safeParse({ url: 'javascript:alert(1)' }).success).toBe(false)
+  })
+})
+
+describe('settingsPreferencesSchema', () => {
+  it('rejects a renderer-supplied download directory', () => {
+    const result = settingsPreferencesSchema.safeParse({
+      downloadDirectory: 'C:\\',
+      notificationsEnabled: true,
+      concurrencyLimit: 1
+    })
+    expect(result.success).toBe(false)
+  })
+
+  it('accepts preferences without a download directory', () => {
+    const result = settingsPreferencesSchema.safeParse({
+      notificationsEnabled: false,
+      concurrencyLimit: 3
+    })
+    expect(result.success).toBe(true)
   })
 })

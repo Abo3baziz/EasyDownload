@@ -13,7 +13,7 @@ export const IPC_CHANNELS = {
   playlistCancel: 'playlist:cancel',
   downloadDeletedEvent: 'download:deleted',
   historyClear: 'history:clear',
-  dialogSelectDirectory: 'dialog:select-directory',
+  settingsSelectDownloadDirectory: 'settings:select-download-directory',
   fileOpen: 'file:open',
   fileOpenDirectory: 'file:open-directory',
   fileOpenLocation: 'file:open-location',

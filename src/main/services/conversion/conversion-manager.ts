@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { basename, dirname, extname, join } from 'node:path'
+import { basename, dirname, extname, isAbsolute, join } from 'node:path'
 import type { Conversion, ConversionStartOptions } from '../../../shared/types/conversion'
 import { AppError, toAppError } from '../../utils/errors'
 import type { FfmpegHandle, FfmpegService } from '../ffmpeg/ffmpeg-service'
@@ -10,6 +10,7 @@ export interface ConversionManager {
   cancel(id: string): Promise<Conversion>
   removeForInput(input: string): Promise<Conversion[]>
   list(): Promise<Conversion[]>
+  getKnownDirectories(): Promise<string[]>
   clearHistory(): Promise<Conversion[]>
   shutdown(): Promise<void>
   onUpdate(listener: (conversion: Conversion) => void): () => void
@@ -17,7 +18,7 @@ export interface ConversionManager {
 
 export interface ConversionManagerOptions {
   ffmpeg: FfmpegService
-  statFile?: (path: string) => Promise<{ size: number } | undefined>
+  statFile?: (path: string) => Promise<{ size: number; isFile: boolean } | undefined>
   history?: JsonStore<Conversion>
   now?: () => number
   generateId?: () => string
@@ -247,6 +248,9 @@ export function createConversionManager(options: ConversionManagerOptions): Conv
         if (!info) {
           throw new AppError('FilesystemError', 'The source file does not exist.')
         }
+        if (!info.isFile) {
+          throw new AppError('FilesystemError', 'The source path is not a regular file.')
+        }
       }
       const output = await resolveConversionOutputPath(startOptions.input, startOptions)
       const limit = resolveMaxConcurrent()
@@ -334,6 +338,28 @@ export function createConversionManager(options: ConversionManagerOptions): Conv
     async list(): Promise<Conversion[]> {
       await ensureLoaded()
       return [...conversions.values()]
+    },
+
+    async getKnownDirectories(): Promise<string[]> {
+      await ensureLoaded()
+      const directories = new Set<string>()
+      for (const conversion of conversions.values()) {
+        if (!isAbsolute(conversion.input) || !isAbsolute(conversion.output)) {
+          continue
+        }
+        if (!options.statFile) {
+          continue
+        }
+        const inputInfo = await options.statFile(conversion.input).catch(() => undefined)
+        if (inputInfo?.isFile) {
+          directories.add(dirname(conversion.input))
+        }
+        const outputInfo = await options.statFile(conversion.output).catch(() => undefined)
+        if (outputInfo?.isFile) {
+          directories.add(dirname(conversion.output))
+        }
+      }
+      return [...directories]
     },
 
     async clearHistory(): Promise<Conversion[]> {

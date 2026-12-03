@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { unlink } from 'node:fs/promises'
-import { basename, join } from 'node:path'
+import { basename, dirname, isAbsolute, join } from 'node:path'
 import type {
   Download,
   DownloadOptions,
@@ -13,6 +13,7 @@ import { normalizeUrl } from '../../../shared/utils/url'
 import { AppError, toAppError } from '../../utils/errors'
 import { sanitizeFilename } from '../../utils/filename'
 import type { HistoryManager } from '../history/history-manager'
+import { isPathWithin } from '../filesystem/file-manager'
 import { buildResolution, isRealCodec, resolvePlaylistFormat } from '../media/normalize'
 import type {
   DownloadMediaHandle,
@@ -32,6 +33,7 @@ export interface DownloadManager {
   remove(id: string): Promise<Download | undefined>
   get(id: string): Promise<Download>
   list(): Promise<Download[]>
+  getKnownDirectories(): Promise<string[]>
   clearHistory(): Promise<Download[]>
   downloadPlaylist(options: PlaylistDownloadOptions): Promise<PlaylistStartResult>
   cancelPlaylist(playlistId: string): Promise<void>
@@ -870,6 +872,29 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       await ensureLoaded()
       await pruneMissingFiles()
       return [...jobs.values()]
+    },
+
+    async getKnownDirectories(): Promise<string[]> {
+      await ensureLoaded()
+      const directories = new Set<string>()
+      for (const download of jobs.values()) {
+        if (
+          download.status !== 'completed' ||
+          !download.directory ||
+          !download.destination ||
+          !isAbsolute(download.directory) ||
+          !isAbsolute(download.destination) ||
+          download.destination === download.directory ||
+          !isPathWithin(download.directory, download.destination)
+        ) {
+          continue
+        }
+        if (options.fileExists && !options.fileExists(download.destination)) {
+          continue
+        }
+        directories.add(dirname(download.destination))
+      }
+      return [...directories]
     },
 
     async clearHistory(): Promise<Download[]> {

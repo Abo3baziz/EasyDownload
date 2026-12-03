@@ -5,7 +5,7 @@ import type { AppError } from './errors'
 import type { HistoryEntry } from './history'
 import type { IpcResult } from './ipc'
 import type { InspectionResult } from './media'
-import type { AppSettings } from './settings'
+import type { AppSettings, SettingsPreferences } from './settings'
 
 export interface PreloadApi {
   inspectUrl(url: string): Promise<IpcResult<InspectionResult>>
@@ -21,12 +21,12 @@ export interface PreloadApi {
   listDownloads(): Promise<IpcResult<Download[]>>
   clearHistory(): Promise<IpcResult<Download[]>>
   onDownloadDeleted(listener: (download: Download) => void): () => void
-  selectDirectory(): Promise<IpcResult<string | null>>
+  selectDownloadDirectory(): Promise<IpcResult<AppSettings | null>>
   openFile(path: string): Promise<IpcResult<void>>
   openDirectory(path: string): Promise<IpcResult<void>>
   openFileLocation(path: string): Promise<IpcResult<void>>
   getSettings(): Promise<IpcResult<AppSettings>>
-  updateSettings(settings: AppSettings): Promise<IpcResult<AppSettings>>
+  updateSettings(settings: SettingsPreferences): Promise<IpcResult<AppSettings>>
   getDependencies(): Promise<IpcResult<DependencyStatus[]>>
   startConversion(options: ConversionStartOptions): Promise<IpcResult<Conversion>>
   cancelConversion(id: string): Promise<IpcResult<Conversion>>

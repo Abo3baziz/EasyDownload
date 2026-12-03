@@ -49,9 +49,28 @@ export function SettingsPage() {
   }, [api])
 
   async function handleChooseDirectory() {
-    const result = await api.selectDirectory()
-    if (result.ok && result.data) {
-      setSettings((current) => (current ? { ...current, downloadDirectory: result.data! } : current))
+    setBusy(true)
+    setSaveError(null)
+    try {
+      const result = await api.selectDownloadDirectory()
+      if (result.ok) {
+        if (result.data) {
+          setSettings((current) =>
+            current
+              ? { ...current, downloadDirectory: result.data!.downloadDirectory }
+              : result.data
+          )
+        }
+      } else {
+        setSaveError(result.error)
+      }
+    } catch (err) {
+      setSaveError({
+        code: 'UnknownError',
+        message: err instanceof Error ? err.message : String(err)
+      })
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -61,7 +80,10 @@ export function SettingsPage() {
     setSaved(false)
     setSaveError(null)
     try {
-      const result = await api.updateSettings(settings)
+      const result = await api.updateSettings({
+        notificationsEnabled: settings.notificationsEnabled,
+        concurrencyLimit: settings.concurrencyLimit
+      })
       if (result.ok) {
         setSettings(result.data)
         setSaved(true)
@@ -116,7 +138,11 @@ export function SettingsPage() {
               readOnly
               aria-label="Download directory"
             />
-            <button type="button" onClick={() => void handleChooseDirectory()}>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void handleChooseDirectory()}
+            >
               Choose…
             </button>
           </div>

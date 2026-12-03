@@ -58,10 +58,12 @@ export interface ServicesDeps {
 
 export function createServices(deps: ServicesDeps): Services {
   const processes = new ProcessManager()
-  const statFile = async (path: string): Promise<{ size: number } | undefined> => {
+  const statFile = async (
+    path: string
+  ): Promise<{ size: number; isFile: boolean } | undefined> => {
     try {
       const info = await stat(path)
-      return { size: info.size }
+      return { size: info.size, isFile: info.isFile() }
     } catch {
       return undefined
     }
@@ -90,7 +92,11 @@ export function createServices(deps: ServicesDeps): Services {
     notificationsEnabled: DEFAULT_SETTINGS.notificationsEnabled,
     concurrencyLimit: DEFAULT_SETTINGS.concurrencyLimit
   }
-  const settings = createSettingsManager({ dir: deps.userDataDir, defaults: settingsDefaults })
+  const settings = createSettingsManager({
+    dir: deps.userDataDir,
+    defaults: settingsDefaults,
+    resolveDirectory: files.resolveDirectory
+  })
   const history = createHistoryManager({ dir: deps.userDataDir })
   const inspectionHistory = createInspectionHistoryManager({
     history: createJsonStore({

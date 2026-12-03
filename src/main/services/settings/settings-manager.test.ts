@@ -1,6 +1,6 @@
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { AppSettings } from '../../../shared/types/settings'
 import { createSettingsManager, sanitizePersistedSettings } from './settings-manager'
@@ -107,6 +107,89 @@ describe('createSettingsManager', () => {
       const manager = createSettingsManager({ dir, defaults })
 
       await expect(manager.load()).resolves.toEqual({ ...defaults, ...backup })
+    })
+  })
+
+  it('updates preferences without changing a custom download directory', async () => {
+    await withTempDir(async (dir) => {
+      const manager = createSettingsManager({ dir, defaults })
+      await manager.save({ ...defaults, downloadDirectory: 'C:\\Custom' })
+
+      const updated = await manager.updatePreferences({
+        notificationsEnabled: false,
+        concurrencyLimit: 4
+      })
+
+      expect(updated).toEqual({
+        downloadDirectory: 'C:\\Custom',
+        notificationsEnabled: false,
+        concurrencyLimit: 4
+      })
+      await expect(manager.load()).resolves.toEqual(updated)
+    })
+  })
+
+  it('falls back to the default directory when the persisted one is invalid', async () => {
+    await withTempDir(async (dir) => {
+      await writeFile(
+        join(dir, 'settings.json'),
+        JSON.stringify({
+          downloadDirectory: 'relative/path',
+          notificationsEnabled: false,
+          concurrencyLimit: 3
+        }),
+        'utf8'
+      )
+      const manager = createSettingsManager({
+        dir,
+        defaults,
+        resolveDirectory: async () => {
+          throw new Error('not a directory')
+        }
+      })
+
+      await expect(manager.load()).resolves.toEqual({
+        downloadDirectory: defaults.downloadDirectory,
+        notificationsEnabled: false,
+        concurrencyLimit: 3
+      })
+    })
+  })
+
+  it('keeps an absolute missing download directory for later use', async () => {
+    await withTempDir(async (dir) => {
+      const missing = resolve('media', 'missing-downloads')
+      await writeFile(
+        join(dir, 'settings.json'),
+        JSON.stringify({ downloadDirectory: missing }),
+        'utf8'
+      )
+      const manager = createSettingsManager({
+        dir,
+        defaults,
+        resolveDirectory: async (path, options) => {
+          if (options?.allowMissing && path === missing) {
+            return path
+          }
+          throw new Error('not a directory')
+        }
+      })
+
+      await expect(manager.load()).resolves.toEqual({
+        ...defaults,
+        downloadDirectory: missing
+      })
+    })
+  })
+
+  it('changes the download directory only through the dedicated operation', async () => {
+    await withTempDir(async (dir) => {
+      const manager = createSettingsManager({ dir, defaults })
+
+      const updated = await manager.setDownloadDirectory('C:\\Media')
+
+      expect(updated).toEqual({ ...defaults, downloadDirectory: 'C:\\Media' })
+      await expect(manager.load()).resolves.toEqual(updated)
     })
   })
 
