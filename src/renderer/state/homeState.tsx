@@ -27,7 +27,13 @@ export interface HomeState {
   unmarkPlaylistDownloading: (playlistId: string) => void
 }
 
-const IN_PROGRESS_STATUSES: DownloadStatus[] = ['queued', 'inspecting', 'downloading', 'processing']
+const IN_PROGRESS_STATUSES: DownloadStatus[] = [
+  'queued',
+  'inspecting',
+  'downloading',
+  'processing',
+  'paused'
+]
 const TERMINAL_STATUSES: DownloadStatus[] = ['completed', 'failed', 'cancelled']
 
 const HomeStateContext = createContext<HomeState | null>(null)
@@ -45,8 +51,14 @@ export function HomeStateProvider({ children }: { children: ReactNode }) {
   const [activePlaylists, setActivePlaylists] = useState<ReadonlySet<string>>(new Set())
   const activePlaylistEntries = useRef<Map<string, Set<string>>>(new Map())
   const playlistGuard = useRef<Set<string>>(new Set())
+  const latestByIdRef = useRef<Map<string, number>>(new Map())
 
-  const applyDownload = useCallback((download: Download) => {
+  const applyDownload = useCallback((download: Download, fromSnapshot = false) => {
+    const latest = latestByIdRef.current.get(download.id)
+    if (fromSnapshot && latest !== undefined && download.updatedAt < latest) {
+      return
+    }
+    latestByIdRef.current.set(download.id, Math.max(download.updatedAt, latest ?? 0))
     if (download.playlistId) {
       const entries = activePlaylistEntries.current
       const ids = entries.get(download.playlistId) ?? new Set<string>()
@@ -78,7 +90,20 @@ export function HomeStateProvider({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
-    return api.onDownloadStateChange(applyDownload)
+    let cancelled = false
+    const unsubscribe = api.onDownloadStateChange((download) => applyDownload(download))
+    void api.listDownloads().then((result) => {
+      if (cancelled || !result.ok) {
+        return
+      }
+      for (const download of result.data) {
+        applyDownload(download, true)
+      }
+    })
+    return () => {
+      cancelled = true
+      unsubscribe()
+    }
   }, [api, applyDownload])
 
   const setUrl = useCallback((next: string) => setUrlState(next), [])

@@ -15,6 +15,10 @@
 - Inspection-history snapshots no longer revert a refresh received during initial load, and entries deleted during load are not resurrected (B-028).
 - Download deletion removes the record before linked conversion metadata, so a failed removal cannot lose conversion history (B-033).
 - Download creation and start are one IPC operation; a failed start now rolls back the created queued record (B-034).
+- An all-skipped playlist run no longer leaves the Home card stuck active with the Download button hidden (B-020).
+- The Home page now restores in-progress download/playlist state from the download snapshot after a renderer reload, and the manager rejects duplicate active jobs (B-025).
+- Playlist aggregates use the latest run, count skipped entries as completed, show the skipped count, and keep re-run totals consistent (B-027).
+- Playlist starts prune missing completed files first, so entries whose files disappeared are downloaded again; pruned records are broadcast to the renderer (B-029).
 
 ## 2026-08-26 (v1.3.1)
 

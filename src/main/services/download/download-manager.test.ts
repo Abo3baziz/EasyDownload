@@ -1472,6 +1472,20 @@ describe('createDownloadManager', () => {
     )
   })
 
+  it('rejects creating a duplicate of an active download', async () => {
+    const ytDlp = createMockYtDlp()
+    ytDlp.inspect.mockResolvedValue({ id: 'abc', title: 'Example Video' })
+    ytDlp.startDownload.mockReturnValue(downloadHandle().handle)
+    const manager = createDownloadManager({ ytDlp, generateId: () => 'dl-1' })
+    await manager.create(OPTIONS)
+    await manager.start('dl-1')
+    await flush()
+
+    await expect(manager.create(OPTIONS)).rejects.toThrow(
+      'This video is already queued or downloading in this format.'
+    )
+  })
+
   it('allows downloading the same video at a different format after completion', async () => {
     const records = [terminalRecord({ id: 'dl-old', status: 'completed' })]
     const { history } = createMockHistory(records)
@@ -1821,6 +1835,63 @@ describe('createDownloadManager', () => {
       expect(
         downloads.filter((download) => download.playlistId === 'PL123').map((d) => d.url)
       ).toEqual(['https://example.com/watch?v=2'])
+      expect(downloads.find((download) => download.playlistId === 'PL123')).toMatchObject({
+        playlistCount: 3,
+        playlistSkipped: 2,
+        playlistRunId: expect.any(String)
+      })
+    })
+
+    it('rejects starting a playlist that is already active', async () => {
+      const ytDlp = createMockYtDlp()
+      ytDlp.inspectFlat.mockResolvedValue(
+        playlist({ id: 'v1', title: 'Video One', url: 'https://example.com/watch?v=1' })
+      )
+      ytDlp.inspect.mockResolvedValue({ id: 'v1', title: 'Video One', formats: MEDIA_FORMATS })
+      ytDlp.startDownload.mockReturnValue(downloadHandle().handle)
+      const manager = createDownloadManager({ ytDlp, generateId: () => 'dl-1' })
+
+      await manager.downloadPlaylist({
+        url: PLAYLIST_URL,
+        preset: '720',
+        directory: 'D:\\Downloads'
+      })
+
+      await expect(
+        manager.downloadPlaylist({
+          url: PLAYLIST_URL,
+          preset: '720',
+          directory: 'D:\\Downloads'
+        })
+      ).rejects.toThrow('This playlist is already being downloaded.')
+    })
+
+    it('re-downloads an entry whose completed file disappeared', async () => {
+      const missing = terminalRecord({
+        id: 'dl-old',
+        destination: 'D:\\Downloads\\gone.mp4'
+      })
+      const { history } = createMockHistory([missing])
+      const ytDlp = createMockYtDlp()
+      ytDlp.inspectFlat.mockResolvedValue(
+        playlist({ id: 'v1', title: 'Video One', url: 'https://example.com/watch?v=1' })
+      )
+      ytDlp.inspect.mockResolvedValue({ id: 'v1', title: 'Video One', formats: MEDIA_FORMATS })
+      ytDlp.startDownload.mockReturnValue(downloadHandle().handle)
+      const manager = createDownloadManager({
+        ytDlp,
+        history,
+        generateId: () => 'dl-1',
+        fileExistsAsync: async () => false
+      })
+
+      const result = await manager.downloadPlaylist({
+        url: PLAYLIST_URL,
+        preset: '720',
+        directory: 'D:\\Downloads'
+      })
+
+      expect(result).toEqual({ playlistId: 'PL123', created: 1, skipped: 0 })
     })
 
     it('throws a clear error when the playlist has no downloadable entries', async () => {

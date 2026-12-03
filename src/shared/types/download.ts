@@ -39,8 +39,10 @@ export interface Download {
   fps?: number
   playlistId?: string
   playlistTitle?: string
+  playlistRunId?: string
   playlistIndex?: number
   playlistCount?: number
+  playlistSkipped?: number
   preset?: PlaylistFormat
   retryCount?: number
   createdAt: number
@@ -53,8 +55,10 @@ export interface DownloadOptions {
   directory: string
   playlistId?: string
   playlistTitle?: string
+  playlistRunId?: string
   playlistIndex?: number
   playlistCount?: number
+  playlistSkipped?: number
   preset?: PlaylistFormat
 }
 

@@ -149,17 +149,22 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       return
     }
     const exists = options.fileExistsAsync ?? (async (path: string) => !!options.fileExists?.(path))
-    let removed = false
+    const removed: Download[] = []
     for (const [id, download] of jobs) {
       if (download.status === 'completed' && download.destination) {
         if (!(await exists(download.destination))) {
           jobs.delete(id)
           configs.delete(id)
-          removed = true
+          mediaOptionsById.delete(id)
+          mediaMetaById.delete(id)
+          removed.push(download)
         }
       }
     }
-    if (removed) {
+    if (removed.length > 0) {
+      for (const download of removed) {
+        emitDelete(download)
+      }
       void persistHistory()
     }
   }
@@ -587,8 +592,10 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
     const playlistFields = {
       playlistId: download.playlistId,
       playlistTitle: download.playlistTitle,
+      playlistRunId: download.playlistRunId,
       playlistIndex: download.playlistIndex,
       playlistCount: download.playlistCount,
+      playlistSkipped: download.playlistSkipped,
       preset: download.preset
     }
     if (download.formatId) {
@@ -662,6 +669,18 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
         throw new AppError(
           'DownloadError',
           'This video has already been downloaded in this format.'
+        )
+      }
+      const alreadyActive = [...jobs.values()].some(
+        (download) =>
+          normalizeUrl(download.url) === normalizeUrl(optionsPayload.url) &&
+          download.formatId === optionsPayload.formatId &&
+          !isTerminal(download.status)
+      )
+      if (alreadyActive) {
+        throw new AppError(
+          'DownloadError',
+          'This video is already queued or downloading in this format.'
         )
       }
       const download: Download = {
@@ -756,6 +775,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
 
     async downloadPlaylist(playlistOptions: PlaylistDownloadOptions): Promise<PlaylistStartResult> {
       await ensureLoaded()
+      await pruneMissingFiles()
       const raw = await options.ytDlp.inspectFlat(playlistOptions.url)
       const playlistId = raw.id
       const playlistTitle = raw.title
@@ -766,14 +786,23 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
           'This playlist does not contain any downloadable videos.'
         )
       }
+      const playlistActive = [...jobs.values()].some(
+        (download) => download.playlistId === playlistId && !isTerminal(download.status)
+      )
+      if (playlistActive) {
+        throw new AppError(
+          'DownloadError',
+          'This playlist is already being downloaded. Wait for it to finish or cancel it first.'
+        )
+      }
       const playlistDirectory = join(
         playlistOptions.directory,
         sanitizeFolderName(`${playlistTitle} [${playlistId}]`)
       )
 
-      let created = 0
       let skipped = 0
       const seenUrls = new Set<string>()
+      const candidates: Array<{ entry: (typeof entries)[number]; index: number }> = []
       for (const [index, entry] of entries.entries()) {
         const normalizedUrl = normalizeUrl(entry.url)
         if (seenUrls.has(normalizedUrl) || hasCompletedUrl(entry.url)) {
@@ -781,6 +810,11 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
           continue
         }
         seenUrls.add(normalizedUrl)
+        candidates.push({ entry, index })
+      }
+
+      const playlistRunId = randomUUID()
+      for (const { entry, index } of candidates) {
         const playlistIndex = index + 1
         const download: Download = {
           id: generateId(),
@@ -793,8 +827,10 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
           duration: entry.duration,
           playlistId,
           playlistTitle,
+          playlistRunId,
           playlistIndex,
           playlistCount: entries.length,
+          playlistSkipped: skipped,
           preset: playlistOptions.preset,
           createdAt: now(),
           updatedAt: now()
@@ -805,16 +841,17 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
           directory: playlistDirectory,
           playlistId,
           playlistTitle,
+          playlistRunId,
           playlistIndex,
           playlistCount: entries.length,
+          playlistSkipped: skipped,
           preset: playlistOptions.preset
         })
         emit(download)
         queue.push(download.id)
-        created += 1
       }
       schedule()
-      return { playlistId, created, skipped }
+      return { playlistId, created: candidates.length, skipped }
     },
 
     async cancelPlaylist(playlistId: string): Promise<void> {
