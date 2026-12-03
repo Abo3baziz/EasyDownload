@@ -49,6 +49,9 @@ Each task has its own file. Update the Status column here when a task changes st
 | B-025 | Renderer reload loses in-progress state and allows duplicate downloads | Medium | In Review | [B-025-renderer-reload-duplicate-downloads.md](B-025-renderer-reload-duplicate-downloads.md) |
 | B-027 | Playlist aggregate counts include skipped entries and stale run totals | Medium | In Review | [B-027-playlist-aggregate-counts-skipped-entries.md](B-027-playlist-aggregate-counts-skipped-entries.md) |
 | B-029 | Playlist skip check relies on stale completed records             | Low      | In Review | [B-029-playlist-skip-stale-completed-files.md](B-029-playlist-skip-stale-completed-files.md) |
+| B-030 | Download and conversion dates are shown in UTC, not local time    | Low      | In Review | [B-030-utc-download-dates.md](B-030-utc-download-dates.md) |
+| B-031 | Thumbnail fallback gaps on Home and stale error state             | Low      | In Review | [B-031-thumbnail-fallback-gaps.md](B-031-thumbnail-fallback-gaps.md) |
+| B-032 | Inspection-history persistence has write races and never stores dedupe | Low | In Review | [B-032-inspection-history-persistence-races.md](B-032-inspection-history-persistence-races.md) |
 | B-026 | Conversion output race can hang FFmpeg and delete another file    | High     | In Review | [B-026-conversion-output-race-and-overwrite-prompt.md](B-026-conversion-output-race-and-overwrite-prompt.md) |
 
 ## Security Hardening

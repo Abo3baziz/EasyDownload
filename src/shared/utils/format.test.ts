@@ -37,14 +37,16 @@ describe('formatBytes', () => {
 })
 
 describe('formatDate', () => {
-  it('formats a timestamp as YYYY-MM-DD', () => {
-    expect(formatDate(Date.UTC(2026, 7, 12))).toBe('2026-08-12')
+  it('formats the local calendar date as YYYY-MM-DD', () => {
+    expect(formatDate(new Date(2026, 7, 12, 23, 30).getTime())).toBe('2026-08-12')
   })
 
   it('returns an empty string for missing or invalid values', () => {
     expect(formatDate()).toBe('')
     expect(formatDate(null)).toBe('')
     expect(formatDate(Number.NaN)).toBe('')
+    expect(formatDate(Number.POSITIVE_INFINITY)).toBe('')
+    expect(formatDate(Number.MAX_VALUE)).toBe('')
     expect(formatDate(-1)).toBe('')
   })
 })

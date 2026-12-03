@@ -2,6 +2,12 @@
 
 ## 2026-12-03
 
+### Fixed
+
+- Download and converted-audio dates use the local calendar date instead of UTC (B-030).
+- Home media/playlist thumbnails now use the shared fallback, and a changed thumbnail source retries after an image error (B-031).
+- Inspection-history writes are serialized, and load-time legacy dedupe is persisted (B-032).
+
 ### Security
 
 - Enabled the Chromium sandbox, restricted top-level navigation/redirects to the app renderer, denied webview attachment and web permissions, and tightened the CSP (S-004).
