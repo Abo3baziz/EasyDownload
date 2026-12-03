@@ -45,6 +45,10 @@ Each task has its own file. Update the Status column here when a task changes st
 | B-028 | History snapshot merge can overwrite pending refreshes            | Low      | In Review | [B-028-history-snapshot-merge-regressions.md](B-028-history-snapshot-merge-regressions.md) |
 | B-033 | Download deletion removes conversion metadata before the download | Low      | In Review | [B-033-download-delete-conversion-metadata-order.md](B-033-download-delete-conversion-metadata-order.md) |
 | B-034 | Create + start is not atomic; a failed start leaves an orphan queued job | Low | In Review | [B-034-create-start-not-atomic.md](B-034-create-start-not-atomic.md) |
+| B-020 | Playlist run with no new entries leaves the Home card permanently active | Medium | In Review | [B-020-playlist-all-skipped-stuck.md](B-020-playlist-all-skipped-stuck.md) |
+| B-025 | Renderer reload loses in-progress state and allows duplicate downloads | Medium | In Review | [B-025-renderer-reload-duplicate-downloads.md](B-025-renderer-reload-duplicate-downloads.md) |
+| B-027 | Playlist aggregate counts include skipped entries and stale run totals | Medium | In Review | [B-027-playlist-aggregate-counts-skipped-entries.md](B-027-playlist-aggregate-counts-skipped-entries.md) |
+| B-029 | Playlist skip check relies on stale completed records             | Low      | In Review | [B-029-playlist-skip-stale-completed-files.md](B-029-playlist-skip-stale-completed-files.md) |
 
 ## Security Hardening
 

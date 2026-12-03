@@ -2,6 +2,8 @@
 import '@testing-library/jest-dom/vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Download } from '../../shared/types/download'
+import type { IpcResult } from '../../shared/types/ipc'
 import type { MediaInfo } from '../../shared/types/media'
 import type { PreloadApi } from '../../shared/types/preload'
 import { HomeStateProvider } from '../state/homeState'
@@ -273,7 +275,141 @@ describe('HomePage', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Download playlist' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('1 already downloaded and skipped')
+    expect(await screen.findByRole('status')).toHaveTextContent('1 already downloaded')
+    expect(await screen.findByRole('button', { name: 'Download playlist' })).toBeInTheDocument()
+    expect(screen.queryByText(/0 of 1 videos/)).not.toBeInTheDocument()
+  })
+
+  it('restores an in-progress download button from the snapshot', async () => {
+    const url = 'https://www.youtube.com/watch?v=abc'
+    window.mediaDownloader.inspectUrl = vi.fn().mockResolvedValue(
+      inspectResult({
+        id: 'abc',
+        title: 'Example Video',
+        website: 'www.youtube.com',
+        formats: [
+          { id: '18', label: '360p MP4', extension: 'mp4', hasVideo: true, hasAudio: true }
+        ]
+      })
+    )
+    window.mediaDownloader.listDownloads = vi.fn().mockResolvedValue({
+      ok: true,
+      data: [
+        {
+          id: 'dl-1',
+          url,
+          formatId: '18',
+          status: 'downloading',
+          progress: { percent: 10 },
+          createdAt: 1,
+          updatedAt: 1
+        }
+      ]
+    })
+
+    await submitUrl(url)
+
+    expect(await screen.findByRole('button', { name: 'Downloading' })).toBeDisabled()
+  })
+
+  it('does not let a stale snapshot override a newer completed event', async () => {
+    const url = 'https://www.youtube.com/watch?v=abc'
+    window.mediaDownloader.inspectUrl = vi.fn().mockResolvedValue(
+      inspectResult({
+        id: 'abc',
+        title: 'Example Video',
+        website: 'www.youtube.com',
+        formats: [
+          { id: '18', label: '360p MP4', extension: 'mp4', hasVideo: true, hasAudio: true }
+        ]
+      })
+    )
+    let resolveList!: (value: IpcResult<Download[]>) => void
+    window.mediaDownloader.listDownloads = vi.fn(
+      () =>
+        new Promise<IpcResult<Download[]>>((resolve) => {
+          resolveList = resolve
+        })
+    )
+    const listeners: Array<(download: Download) => void> = []
+    window.mediaDownloader.onDownloadStateChange = vi.fn((listener) => {
+      listeners.push(listener)
+      return () => undefined
+    })
+
+    await submitUrl(url)
+
+    act(() => {
+      for (const listener of listeners) {
+        listener({
+          id: 'dl-1',
+          url,
+          formatId: '18',
+          status: 'completed',
+          progress: { percent: 100 },
+          createdAt: 1,
+          updatedAt: 2
+        })
+      }
+    })
+
+    await act(async () => {
+      resolveList({
+        ok: true,
+        data: [
+          {
+            id: 'dl-1',
+            url,
+            formatId: '18',
+            status: 'downloading',
+            progress: {},
+            createdAt: 1,
+            updatedAt: 2
+          }
+        ]
+      })
+    })
+
+    expect(screen.queryByRole('button', { name: 'Downloading' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Download' })).not.toBeDisabled()
+  })
+
+  it('restores active playlist progress from the snapshot', async () => {
+    const url = 'https://www.youtube.com/playlist?list=PL123'
+    window.mediaDownloader.inspectUrl = vi.fn().mockResolvedValue(
+      playlistResult({
+        id: 'PL123',
+        title: 'My Playlist',
+        website: 'www.youtube.com',
+        entries: [
+          { id: 'v1', title: 'Video One', url: 'https://www.youtube.com/watch?v=v1' },
+          { id: 'v2', title: 'Video Two', url: 'https://www.youtube.com/watch?v=v2' }
+        ]
+      })
+    )
+    const entry: Download = {
+      id: 'dl-1',
+      url: 'https://www.youtube.com/watch?v=v1',
+      title: 'Video One',
+      status: 'downloading',
+      progress: { percent: 50 },
+      playlistId: 'PL123',
+      playlistTitle: 'My Playlist',
+      playlistRunId: 'run-1',
+      playlistIndex: 1,
+      playlistCount: 2,
+      createdAt: 1,
+      updatedAt: 1
+    }
+    window.mediaDownloader.listDownloads = vi.fn().mockResolvedValue({
+      ok: true,
+      data: [entry]
+    })
+
+    await submitUrl(url)
+
+    expect(await screen.findByText('0 of 2 videos · 25%')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Download playlist' })).not.toBeInTheDocument()
   })
 
   it('shows live playlist progress after starting a playlist download', async () => {
@@ -296,7 +432,11 @@ describe('HomePage', () => {
       ok: true,
       data: { playlistId: 'PL123', created: 2, skipped: 0 }
     })
-    const entry = (id: string, status: string, percent?: number) => ({
+    const entry = (
+      id: string,
+      status: Download['status'],
+      percent?: number
+    ): Download => ({
       id,
       url: `https://www.youtube.com/watch?v=${id}`,
       title: id,
@@ -309,13 +449,21 @@ describe('HomePage', () => {
       createdAt: 1,
       updatedAt: 1
     })
-    window.mediaDownloader.listDownloads = vi.fn().mockResolvedValue({
-      ok: true,
-      data: [entry('dl-1', 'downloading', 50), entry('dl-2', 'queued')]
+    const listeners: Array<(download: Download) => void> = []
+    window.mediaDownloader.onDownloadStateChange = vi.fn((listener) => {
+      listeners.push(listener)
+      return () => undefined
     })
 
     await submitUrl('https://www.youtube.com/playlist?list=PL123')
     fireEvent.click(await screen.findByRole('button', { name: 'Download playlist' }))
+
+    act(() => {
+      for (const listener of listeners) {
+        listener(entry('dl-1', 'downloading', 50))
+        listener(entry('dl-2', 'queued'))
+      }
+    })
 
     expect(await screen.findByText('0 of 2 videos · 25%')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Download playlist' })).not.toBeInTheDocument()

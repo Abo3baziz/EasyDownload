@@ -297,24 +297,45 @@ interface PlaylistGroupEntry {
 interface PlaylistProgress {
   completed: number
   total: number
+  skipped: number
+  activeCredit: number
+  runId?: string
 }
 
 function playlistProgressById(downloads: Download[]): Map<string, PlaylistProgress> {
-  const progress = new Map<string, PlaylistProgress>()
+  const byPlaylist = new Map<string, Download[]>()
   for (const download of downloads) {
     if (!download.playlistId) {
       continue
     }
-    const entry =
-      progress.get(download.playlistId) ??
-      ({ completed: 0, total: download.playlistCount ?? 0 } satisfies PlaylistProgress)
-    if (download.status === 'completed') {
-      entry.completed += 1
-    }
-    if (!entry.total && download.playlistCount) {
-      entry.total = download.playlistCount
-    }
-    progress.set(download.playlistId, entry)
+    const items = byPlaylist.get(download.playlistId) ?? []
+    items.push(download)
+    byPlaylist.set(download.playlistId, items)
+  }
+
+  const progress = new Map<string, PlaylistProgress>()
+  for (const [playlistId, items] of byPlaylist) {
+    const latest = items.reduce((current, download) =>
+      download.createdAt >= current.createdAt ? download : current
+    )
+    const runId = latest.playlistRunId
+    const runItems = runId ? items.filter((download) => download.playlistRunId === runId) : items
+    const total = latest.playlistCount ?? runItems.length
+    const skipped = latest.playlistSkipped ?? 0
+    const completed =
+      runItems.filter((download) => download.status === 'completed').length + skipped
+    const activeCredit = runItems
+      .filter(
+        (download) => download.status === 'downloading' || download.status === 'processing'
+      )
+      .reduce((sum, download) => sum + (download.progress.percent ?? 0) / 100, 0)
+    progress.set(playlistId, {
+      completed,
+      total,
+      skipped,
+      activeCredit,
+      runId: latest.playlistRunId
+    })
   }
   return progress
 }
@@ -343,6 +364,13 @@ function groupByPlaylist(downloads: Download[]): PlaylistGroupEntry[] {
     }
     group.items.push(download)
   }
+  for (const group of groups) {
+    if (group.playlistId) {
+      group.items.sort(
+        (a, b) => (a.playlistIndex ?? Number.MAX_SAFE_INTEGER) - (b.playlistIndex ?? Number.MAX_SAFE_INTEGER)
+      )
+    }
+  }
   return groups
 }
 
@@ -353,14 +381,24 @@ function DownloadList({
   ...props
 }: DownloadListProps) {
   const progressById = playlistProgressById(playlistProgress)
+  const ownProgressById = playlistProgressById(downloads)
   return (
     <ul className='download-list'>
-      {groupByPlaylist(downloads).map((group) =>
-        group.playlistId ? (
+      {groupByPlaylist(downloads).map((group) => {
+        const global = progressById.get(group.playlistId ?? '')
+        const own = ownProgressById.get(group.playlistId ?? '')
+        const runIds = new Set(
+          group.items
+            .map((download) => download.playlistRunId)
+            .filter((runId): runId is string => runId !== undefined)
+        )
+        const progress =
+          global && (!global.runId || runIds.has(global.runId)) ? global : own
+        return group.playlistId ? (
           <PlaylistGroup
             key={group.key}
             group={group}
-            progress={progressById.get(group.playlistId)}
+            progress={progress}
             onCancelPlaylist={onCancelPlaylist}
             {...props}
           />
@@ -371,7 +409,7 @@ function DownloadList({
             {...props}
           />
         )
-      )}
+      })}
     </ul>
   )
 }
@@ -388,9 +426,12 @@ function PlaylistGroup({
 } & Omit<DownloadListProps, 'downloads' | 'onCancelPlaylist' | 'playlistProgress'>) {
   const total = progress?.total || group.items[0]?.playlistCount || group.items.length
   const completed = progress?.completed ?? 0
-  const activeCredit = group.items
-    .filter((download) => download.status === 'downloading' || download.status === 'processing')
-    .reduce((sum, download) => sum + (download.progress.percent ?? 0) / 100, 0)
+  const skipped = progress?.skipped ?? 0
+  const activeCredit =
+    progress?.activeCredit ??
+    group.items
+      .filter((download) => download.status === 'downloading' || download.status === 'processing')
+      .reduce((sum, download) => sum + (download.progress.percent ?? 0) / 100, 0)
   const overall =
     total > 0 ? Math.min(100, Math.round(((completed + activeCredit) / total) * 100)) : 0
   const hasActive = group.items.some((download) => canCancel(download))
@@ -400,6 +441,7 @@ function PlaylistGroup({
         <span className='playlist-group-title'>{group.playlistTitle ?? 'Playlist'}</span>
         <span className='playlist-group-count'>
           {completed} of {total} videos · {overall}%
+          {skipped > 0 ? ` · ${skipped} skipped` : ''}
         </span>
         {hasActive && (
           <button

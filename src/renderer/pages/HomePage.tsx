@@ -108,13 +108,22 @@ export function HomePage({ onNavigateDownloads }: { onNavigateDownloads?: () => 
         directory: settings.data.downloadDirectory,
       })
       if (result.ok) {
-        const skipped =
-          result.data.skipped > 0
-            ? ` (${result.data.skipped} already downloaded and skipped)`
-            : ''
-        setNotice(
-          `Playlist download started: ${result.data.created} videos queued${skipped}. Track progress on the Downloads page.`
-        )
+        if (result.data.created === 0) {
+          unmarkPlaylistDownloading(playlist.id)
+        }
+        const details: string[] = []
+        if (result.data.skipped > 0) {
+          details.push(`${result.data.skipped} already downloaded`)
+        }
+        if ((result.data.skippedActive ?? 0) > 0) {
+          details.push(`${result.data.skippedActive} already in progress`)
+        }
+        const detailText = details.length > 0 ? ` (${details.join('; ')})` : ''
+        const queued =
+          result.data.created === 0
+            ? 'nothing new to download'
+            : `${result.data.created} videos queued`
+        setNotice(`Playlist download started: ${queued}${detailText}. Track progress on the Downloads page.`)
       } else {
         unmarkPlaylistDownloading(playlist.id)
         setError(result.error)
@@ -297,9 +306,19 @@ function PlaylistCard({
   }
   meta.push(`${playlist.entries.length} video${playlist.entries.length === 1 ? '' : 's'}`)
 
-  const total = downloads[0]?.playlistCount ?? downloads.length
-  const completed = downloads.filter((download) => download.status === 'completed').length
-  const activeCredit = downloads
+  const latest = downloads.reduce<Download | undefined>(
+    (current, download) => (!current || download.createdAt >= current.createdAt ? download : current),
+    undefined
+  )
+  const runId = latest?.playlistRunId
+  const runDownloads = runId
+    ? downloads.filter((download) => download.playlistRunId === runId)
+    : downloads
+  const total = latest?.playlistCount ?? playlist.entries.length
+  const skipped = latest?.playlistSkipped ?? 0
+  const completed =
+    runDownloads.filter((download) => download.status === 'completed').length + skipped
+  const activeCredit = runDownloads
     .filter(
       (download) => download.status === 'downloading' || download.status === 'processing'
     )
@@ -353,6 +372,7 @@ function PlaylistCard({
           </div>
           <span className='progress-label'>
             {completed} of {total} videos · {overall}%
+            {skipped > 0 ? ` · ${skipped} skipped` : ''}
           </span>
         </div>
       ) : (
