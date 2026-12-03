@@ -30,6 +30,16 @@ export function createInspectionHistoryManager(
   let historyLoaded = false
   let loadingHistory: Promise<void> | undefined
   let persistChain: Promise<boolean> = Promise.resolve(true)
+  let mutationChain: Promise<unknown> = Promise.resolve()
+
+  function enqueueMutation<T>(task: () => Promise<T>): Promise<T> {
+    const run = mutationChain.then(task, task)
+    mutationChain = run.then(
+      () => undefined,
+      () => undefined
+    )
+    return run
+  }
 
   function emit(entry: HistoryEntry): void {
     for (const listener of listeners) {
@@ -105,7 +115,7 @@ export function createInspectionHistoryManager(
     return expired
   }
 
-  async function pruneExpired(): Promise<void> {
+  async function pruneExpiredNow(): Promise<void> {
     const expired = collectExpired()
     if (expired.length === 0) {
       return
@@ -128,63 +138,67 @@ export function createInspectionHistoryManager(
   return {
     async list(): Promise<HistoryEntry[]> {
       await ensureLoaded()
-      await pruneExpired()
+      await enqueueMutation(() => pruneExpiredNow())
       return [...entries.values()]
     },
 
-    async add(input: { url: string; thumbnail?: string }): Promise<HistoryEntry | null> {
-      await ensureLoaded()
-      await pruneExpired()
-      const existing = [...entries.values()].find(
-        (entry) => normalizeUrl(entry.url) === normalizeUrl(input.url)
-      )
-      if (existing) {
-        const updated: HistoryEntry = {
-          ...existing,
+    add(input: { url: string; thumbnail?: string }): Promise<HistoryEntry | null> {
+      return enqueueMutation(async () => {
+        await ensureLoaded()
+        await pruneExpiredNow()
+        const existing = [...entries.values()].find(
+          (entry) => normalizeUrl(entry.url) === normalizeUrl(input.url)
+        )
+        if (existing) {
+          const updated: HistoryEntry = {
+            ...existing,
+            url: input.url,
+            thumbnail: input.thumbnail,
+            createdAt: now()
+          }
+          entries.set(updated.id, updated)
+          const saved = await persist()
+          if (!saved) {
+            entries.set(existing.id, existing)
+            return null
+          }
+          emit(updated)
+          return updated
+        }
+        const entry: HistoryEntry = {
+          id: generateId(),
           url: input.url,
           thumbnail: input.thumbnail,
+          operation: 'INSPECTED',
           createdAt: now()
         }
-        entries.set(updated.id, updated)
+        entries.set(entry.id, entry)
         const saved = await persist()
         if (!saved) {
-          entries.set(existing.id, existing)
+          entries.delete(entry.id)
           return null
         }
-        emit(updated)
-        return updated
-      }
-      const entry: HistoryEntry = {
-        id: generateId(),
-        url: input.url,
-        thumbnail: input.thumbnail,
-        operation: 'INSPECTED',
-        createdAt: now()
-      }
-      entries.set(entry.id, entry)
-      const saved = await persist()
-      if (!saved) {
-        entries.delete(entry.id)
-        return null
-      }
-      emit(entry)
-      return entry
+        emit(entry)
+        return entry
+      })
     },
 
-    async remove(id: string): Promise<boolean> {
-      await ensureLoaded()
-      const entry = entries.get(id)
-      if (!entry) {
-        return false
-      }
-      entries.delete(id)
-      const saved = await persist()
-      if (!saved) {
-        entries.set(id, entry)
-        return false
-      }
-      emitDelete(entry)
-      return true
+    remove(id: string): Promise<boolean> {
+      return enqueueMutation(async () => {
+        await ensureLoaded()
+        const entry = entries.get(id)
+        if (!entry) {
+          return false
+        }
+        entries.delete(id)
+        const saved = await persist()
+        if (!saved) {
+          entries.set(id, entry)
+          return false
+        }
+        emitDelete(entry)
+        return true
+      })
     },
 
     onUpdate(listener: (entry: HistoryEntry) => void): () => void {

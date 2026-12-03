@@ -318,6 +318,83 @@ describe('createInspectionHistoryManager', () => {
     expect(saves[1]!.map((entry) => entry.id)).toEqual(['entry-1', 'entry-2'])
   })
 
+  it('rolls back a failed add before a queued add takes its snapshot', async () => {
+    const saves: HistoryEntry[][] = []
+    const attempts: Array<{ resolve: () => void; reject: (error: Error) => void }> = []
+    const store = {
+      load: async () => [],
+      save: (items: HistoryEntry[]) => {
+        saves.push([...items])
+        return new Promise<void>((resolve, reject) => {
+          attempts.push({ resolve, reject })
+        })
+      }
+    }
+    let sequence = 0
+    const history = createInspectionHistoryManager({
+      history: store,
+      generateId: () => `entry-${++sequence}`
+    })
+
+    const first = history.add({ url: 'https://example.com/first' })
+    const second = history.add({ url: 'https://example.com/second' })
+    await flushMicrotasks()
+    expect(attempts).toHaveLength(1)
+
+    attempts[0]!.reject(new Error('first save failed'))
+    await flushMicrotasks()
+    expect(attempts).toHaveLength(2)
+    attempts[1]!.resolve()
+
+    await expect(first).resolves.toBeNull()
+    await expect(second).resolves.toMatchObject({ id: 'entry-2' })
+    expect(saves[1]!.map((entry) => entry.url)).toEqual(['https://example.com/second'])
+  })
+
+  it('restores a failed delete before a queued add takes its snapshot', async () => {
+    const firstEntry: HistoryEntry = {
+      id: 'a',
+      url: 'https://example.com/a',
+      operation: 'INSPECTED',
+      createdAt: Date.now()
+    }
+    const secondEntry: HistoryEntry = {
+      id: 'b',
+      url: 'https://example.com/b',
+      operation: 'INSPECTED',
+      createdAt: Date.now()
+    }
+    const saves: HistoryEntry[][] = []
+    const attempts: Array<{ resolve: () => void; reject: (error: Error) => void }> = []
+    const store = {
+      load: async () => [firstEntry, secondEntry],
+      save: (items: HistoryEntry[]) => {
+        saves.push([...items])
+        return new Promise<void>((resolve, reject) => {
+          attempts.push({ resolve, reject })
+        })
+      }
+    }
+    const history = createInspectionHistoryManager({
+      history: store,
+      generateId: () => 'c'
+    })
+
+    const removal = history.remove('a')
+    const addition = history.add({ url: 'https://example.com/c' })
+    await flushMicrotasks()
+    expect(attempts).toHaveLength(1)
+
+    attempts[0]!.reject(new Error('delete save failed'))
+    await flushMicrotasks()
+    expect(attempts).toHaveLength(2)
+    attempts[1]!.resolve()
+
+    await expect(removal).resolves.toBe(false)
+    await expect(addition).resolves.toMatchObject({ id: 'c' })
+    expect(saves[1]!.map((entry) => entry.id).sort()).toEqual(['a', 'b', 'c'])
+  })
+
   it('removes an entry and persists the deletion', async () => {
     const history = createManager({ now: () => 1234, generateId: createSequentialId() })
     const keep = await history.add({ url: 'https://example.com/keep' })

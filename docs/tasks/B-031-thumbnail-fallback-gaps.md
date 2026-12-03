@@ -31,9 +31,9 @@
 
 - Home media and playlist cards now use `MediaThumbnail`, so unavailable thumbnails show the same
   `No thumbnail` fallback as Downloads/History.
-- `MediaThumbnail` resets its error state when `src` changes, so a refreshed history entry with a new
-  thumbnail can recover.
-- Added fallback and source-change tests plus the media-card fallback style.
+- `MediaThumbnail` tracks the failed source and resets when `src` changes; History also passes a
+  `retryToken` based on the entry timestamp, so a re-inspection with the same thumbnail URL retries.
+- Added fallback, source-change, and same-source retry tests plus the media-card fallback style.
 
 ## Acceptance Criteria
 

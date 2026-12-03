@@ -30,10 +30,13 @@ export function formatBytes(bytes?: number | null): string {
 }
 
 export function formatDate(timestamp?: number | null): string {
-  if (timestamp == null || Number.isNaN(timestamp) || timestamp < 0) {
+  if (timestamp == null || !Number.isFinite(timestamp) || timestamp < 0) {
     return ''
   }
   const date = new Date(timestamp)
+  if (Number.isNaN(date.getTime())) {
+    return ''
+  }
   const year = date.getFullYear()
   const month = String(date.getMonth() + 1).padStart(2, '0')
   const day = String(date.getDate()).padStart(2, '0')

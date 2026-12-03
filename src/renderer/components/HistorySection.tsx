@@ -79,6 +79,7 @@ function HistoryEntryItem({
         alt='URL thumbnail'
         imgClassName='history-thumbnail'
         fallbackClassName='history-thumbnail-fallback'
+        retryToken={entry.createdAt}
       />
       <div className='history-entry-main'>
         <span

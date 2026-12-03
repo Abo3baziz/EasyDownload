@@ -29,4 +29,29 @@ describe('MediaThumbnail', () => {
       'https://example.com/fixed.jpg'
     )
   })
+
+  it('retries the same source when the retry token changes', () => {
+    const { rerender } = render(
+      <MediaThumbnail
+        src='https://example.com/thumb.jpg'
+        alt='Video thumbnail'
+        retryToken={1}
+      />
+    )
+    fireEvent.error(screen.getByRole('img', { name: 'Video thumbnail' }))
+    expect(screen.getByText('No thumbnail')).toBeInTheDocument()
+
+    rerender(
+      <MediaThumbnail
+        src='https://example.com/thumb.jpg'
+        alt='Video thumbnail'
+        retryToken={2}
+      />
+    )
+
+    expect(screen.getByRole('img', { name: 'Video thumbnail' })).toHaveAttribute(
+      'src',
+      'https://example.com/thumb.jpg'
+    )
+  })
 })

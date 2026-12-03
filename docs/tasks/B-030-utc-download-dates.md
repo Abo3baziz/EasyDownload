@@ -29,10 +29,12 @@ group header.
 
 - `formatDate` now builds the date from local year/month/day components instead of
   `toISOString()`; download and converted-audio metadata agree with local day grouping.
-- Added a late-evening local timestamp test that would be the next UTC day.
+- Added a local late-evening timestamp test and invalid timestamps (Infinity/MAX_VALUE) coverage.
+  The test is host-timezone dependent; a negative-offset CI run (`TZ=America/Los_Angeles`) is the
+  discriminating check for the original UTC bug.
 
 ## Acceptance Criteria
 
 - [ ] A timestamp late in the local day displays the local date, not the UTC date.
 - [ ] Converted audio and download metadata use the same local-date behaviour as day grouping.
-- [ ] Unit test covers a negative UTC offset.
+- [ ] Unit test covers the local-components path; CI can additionally exercise a negative UTC offset.

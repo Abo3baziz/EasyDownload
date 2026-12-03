@@ -45,6 +45,8 @@ describe('formatDate', () => {
     expect(formatDate()).toBe('')
     expect(formatDate(null)).toBe('')
     expect(formatDate(Number.NaN)).toBe('')
+    expect(formatDate(Number.POSITIVE_INFINITY)).toBe('')
+    expect(formatDate(Number.MAX_VALUE)).toBe('')
     expect(formatDate(-1)).toBe('')
   })
 })
