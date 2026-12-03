@@ -1,7 +1,7 @@
 import { Notification } from 'electron'
 import { existsSync } from 'node:fs'
 import { access, readdir, stat, unlink } from 'node:fs/promises'
-import { dirname } from 'node:path'
+import { dirname, join } from 'node:path'
 import type { Conversion } from '../../shared/types/conversion'
 import type { AppSettings } from '../../shared/types/settings'
 import { DEFAULT_SETTINGS } from '../../shared/constants/defaults'
@@ -11,6 +11,7 @@ import type { DependencyManager } from './dependencies/dependency-manager'
 import { createDependencyManager } from './dependencies/dependency-manager'
 import type { DownloadManager } from './download/download-manager'
 import { createDownloadManager } from './download/download-manager'
+import { createDownloadTempLocations } from './download/download-temp'
 import { resolveFfmpegBinary } from './ffmpeg/ffmpeg-resolver'
 import type { FfmpegService } from './ffmpeg/ffmpeg-service'
 import { createFfmpegService } from './ffmpeg/ffmpeg-service'
@@ -131,6 +132,7 @@ export function createServices(deps: ServicesDeps): Services {
     ytDlp,
     checkFfmpeg: () => dependencies.checkFfmpeg(),
     history,
+    tempLocations: createDownloadTempLocations(join(deps.userDataDir, 'download-temp')),
     fileExists: existsSync,
     listDirectory: async (dir) => {
       try {

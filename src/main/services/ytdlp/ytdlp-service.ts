@@ -1,4 +1,3 @@
-import { join } from 'node:path'
 import type { DownloadProgress } from '../../../shared/types/download'
 import { AppError } from '../../utils/errors'
 import type { ProcessManager, ProcessResult } from '../process/process-manager'
@@ -25,7 +24,9 @@ export interface DownloadMediaOptions {
   formatId: string
   directory: string
   mergeAudio?: boolean
+  audioFormatId?: string
   mergeOutputFormat?: string
+  tempDirectory?: string
   resume?: boolean
 }
 
@@ -82,9 +83,15 @@ export function buildDownloadArgs(
   url: string,
   formatId: string,
   directory: string,
-  options: { merge?: { outputFormat?: string }; ffmpegLocation?: string; resume?: boolean } = {}
+  options: {
+    merge?: { outputFormat?: string; audioFormatId?: string }
+    ffmpegLocation?: string
+    tempDirectory?: string
+    resume?: boolean
+  } = {}
 ): readonly string[] {
-  const formatSelector = options.merge ? `${formatId}+bestaudio` : formatId
+  const audioSelector = options.merge?.audioFormatId ?? 'bestaudio'
+  const formatSelector = options.merge ? `${formatId}+${audioSelector}` : formatId
   const args = [
     '--newline',
     '--no-playlist',
@@ -94,10 +101,12 @@ export function buildDownloadArgs(
     '-f',
     formatSelector,
     '-o',
-    join(directory, `%(title)s [%(id)s] [${escapeTemplateLiteral(formatId)}].%(ext)s`),
-    '--print',
-    'after_move:filepath'
+    `%(title)s [%(id)s] [${escapeTemplateLiteral(formatId)}].%(ext)s`
   ]
+  if (options.tempDirectory) {
+    args.push('--paths', `temp:${options.tempDirectory}`)
+  }
+  args.push('--paths', `home:${directory}`, '--print', 'after_move:filepath')
   if (options.resume) {
     args.unshift('--continue')
   }
@@ -169,9 +178,13 @@ export function createYtDlpService(options: YtDlpServiceOptions): YtDlpService {
           downloadOptions.directory,
           {
             merge: downloadOptions.mergeAudio
-              ? { outputFormat: downloadOptions.mergeOutputFormat }
+              ? {
+                  outputFormat: downloadOptions.mergeOutputFormat,
+                  audioFormatId: downloadOptions.audioFormatId
+                }
               : undefined,
             ffmpegLocation,
+            tempDirectory: downloadOptions.tempDirectory,
             resume: downloadOptions.resume
           }
         ),

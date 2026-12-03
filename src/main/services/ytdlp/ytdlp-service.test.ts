@@ -278,7 +278,9 @@ describe('buildDownloadArgs', () => {
       '-f',
       '137',
       '-o',
-      'D:\\Downloads\\%(title)s [%(id)s] [137].%(ext)s',
+      '%(title)s [%(id)s] [137].%(ext)s',
+      '--paths',
+      'home:D:\\Downloads',
       '--print',
       'after_move:filepath',
       'https://example.com/watch?v=1'
@@ -298,13 +300,47 @@ describe('buildDownloadArgs', () => {
       '-f',
       '137+bestaudio',
       '-o',
-      'D:\\Downloads\\%(title)s [%(id)s] [137].%(ext)s',
+      '%(title)s [%(id)s] [137].%(ext)s',
+      '--paths',
+      'home:D:\\Downloads',
       '--print',
       'after_move:filepath',
       '--merge-output-format',
       'mp4',
       'https://example.com/watch?v=1'
     ])
+  })
+
+  it('uses an explicit audio format id when selecting a merge source', () => {
+    const args = buildDownloadArgs('https://example.com/watch?v=1', '248', 'D:\\Downloads', {
+      merge: { outputFormat: 'webm', audioFormatId: '251' }
+    })
+    expect(args).toEqual([
+      '--newline',
+      '--no-playlist',
+      '--progress',
+      '--encoding',
+      'utf-8',
+      '-f',
+      '248+251',
+      '-o',
+      '%(title)s [%(id)s] [248].%(ext)s',
+      '--paths',
+      'home:D:\\Downloads',
+      '--print',
+      'after_move:filepath',
+      '--merge-output-format',
+      'webm',
+      'https://example.com/watch?v=1'
+    ])
+  })
+
+  it('routes temporary files to a per-download directory', () => {
+    const args = buildDownloadArgs('https://example.com/watch?v=1', '137', 'D:\\Downloads', {
+      tempDirectory: 'C:\\Temp\\job-1'
+    })
+    expect(args).toContain('--paths')
+    expect(args).toContain('temp:C:\\Temp\\job-1')
   })
 
   it('selects best audio without forcing a container when merging has no output format', () => {
@@ -320,7 +356,9 @@ describe('buildDownloadArgs', () => {
       '-f',
       '248+bestaudio',
       '-o',
-      'D:\\Downloads\\%(title)s [%(id)s] [248].%(ext)s',
+      '%(title)s [%(id)s] [248].%(ext)s',
+      '--paths',
+      'home:D:\\Downloads',
       '--print',
       'after_move:filepath',
       'https://example.com/watch?v=1'
@@ -341,7 +379,9 @@ describe('buildDownloadArgs', () => {
       '-f',
       '137+bestaudio',
       '-o',
-      'D:\\Downloads\\%(title)s [%(id)s] [137].%(ext)s',
+      '%(title)s [%(id)s] [137].%(ext)s',
+      '--paths',
+      'home:D:\\Downloads',
       '--print',
       'after_move:filepath',
       '--merge-output-format',
@@ -693,6 +733,35 @@ describe('createYtDlpService.startDownload', () => {
       'yt-dlp',
       expect.objectContaining({
         args: expect.arrayContaining(['-f', '137+bestaudio', '--merge-output-format', 'mp4'])
+      })
+    )
+  })
+
+  it('passes an explicit audio format and temp directory to yt-dlp', () => {
+    const { processes, startStreaming } = createStreamingProcesses({ exitCode: 0 })
+    const service = createYtDlpService({ processes })
+
+    service.startDownload({
+      url: 'https://example.com/watch?v=1',
+      formatId: '248',
+      directory: 'D:\\Downloads',
+      mergeAudio: true,
+      audioFormatId: '251',
+      mergeOutputFormat: 'webm',
+      tempDirectory: 'C:\\Temp\\job-1'
+    })
+
+    expect(startStreaming).toHaveBeenCalledWith(
+      'yt-dlp',
+      expect.objectContaining({
+        args: expect.arrayContaining([
+          '-f',
+          '248+251',
+          '--merge-output-format',
+          'webm',
+          '--paths',
+          'temp:C:\\Temp\\job-1'
+        ])
       })
     )
   })
