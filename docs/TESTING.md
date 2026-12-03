@@ -88,8 +88,9 @@ Cover:
 * Notification Manager behavior (FR-015).
 * Conversion Manager behavior (convert / audio extraction, progress, cancellation).
 * Playlist downloads (FR-020): flat playlist inspection parsing, preset-to-format resolution, fan-out job creation with playlist tagging and subfolder derivation, skip of already-downloaded/duplicate entries, per-entry failure isolation, and playlist-level cancellation.
+* Per-download temp isolation against the bundled yt-dlp when `resources/bin` is present: the test cancels a throttled local download and verifies the destination stays empty and the job temp directory is removed. CI downloads the binary before running the suite; local runs without it skip this file.
 
-External executables must be represented by test doubles.
+External executables must be represented by test doubles, except for the opt-in bundled-yt-dlp temp-isolation test above.
 
 ### 3.3 Renderer Tests
 
@@ -151,7 +152,9 @@ Use test doubles that behave like the real executables:
 
 The fake executables should read scripted scenarios from fixtures.
 
-Real-process tests, when performed, must be manual or opt-in and clearly marked.
+Real-process tests are limited to the opt-in bundled-yt-dlp temp-isolation file, which is skipped
+when `resources/bin` is absent. The release workflow downloads yt-dlp explicitly so the test runs
+there; it is still manual/opt-in for a local checkout without the binary.
 
 ---
 

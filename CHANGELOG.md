@@ -4,8 +4,10 @@
 
 ### Added
 
-- Queue section now has a Clear queue action that cancels queued/paused downloads while leaving active ones running (E-011).
+- Queue section now has a Clear queue action that cancels queued downloads while leaving active and paused downloads running (E-011).
 - Completed download metadata now shows the destination location (E-012).
+- WebM/VP9/AV1 video and Opus/Vorbis audio formats are now listed and downloadable; video-only merges choose compatible audio and a WebM, MP4, or Matroska container, and the playlist Audio preset can select Opus (E-013).
+- Every download now writes partials, fragments, and merge inputs to a dedicated per-job temp directory that is cleaned on completion, failure, cancellation (including queued jobs), deletion, startup prune, and quit; paused jobs mark the directory for retention across restarts until they are retried or deleted (E-016).
 
 ### Changed
 
@@ -14,6 +16,7 @@
 
 ### Fixed
 
+- Windows cancellation now force-kills the whole yt-dlp process tree before the wrapper exits, so the PyInstaller child stops downloading and temp cleanup can succeed (E-016).
 - Download and converted-audio dates use the local calendar date instead of UTC (B-030).
 - Home media/playlist thumbnails now use the shared fallback, and a changed thumbnail source retries after an image error (B-031).
 - Inspection-history writes are serialized, and load-time legacy dedupe is persisted (B-032).

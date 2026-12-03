@@ -45,6 +45,8 @@ export interface Download {
   playlistSkipped?: number
   preset?: PlaylistFormat
   retryCount?: number
+  /** Keeps the job's temp directory across restarts so Retry can resume. */
+  tempRetained?: boolean
   createdAt: number
   updatedAt: number
 }

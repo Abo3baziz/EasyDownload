@@ -42,14 +42,22 @@ function killTree(child: ChildProcess, escalated = false): void {
     return
   }
   if (isWindows()) {
-    const args = escalated
-      ? ['/pid', String(child.pid), '/T', '/F']
-      : ['/pid', String(child.pid), '/T']
-    const killer = spawn('taskkill', args, { windowsHide: true })
+    // yt-dlp is a PyInstaller executable that runs the real downloader in a
+    // child process. Kill the whole tree forcefully before the parent exits,
+    // otherwise the child keeps writing after cancellation. Do not call
+    // child.kill() first: that only terminates the wrapper and orphans the
+    // child, making a later taskkill unable to find it.
+    const killer = spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], {
+      windowsHide: true
+    })
     killer.on('error', () => {
       child.kill()
     })
-    child.kill()
+    killer.on('close', (code) => {
+      if (code !== 0 && child.exitCode === null) {
+        child.kill()
+      }
+    })
     return
   }
   try {

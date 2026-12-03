@@ -171,7 +171,7 @@ describe('normalizeFormats', () => {
     expect(normalizeFormats([storyboard])).toEqual([])
   })
 
-  it('drops WebM formats from download options', () => {
+  it('keeps WebM formats in download options', () => {
     const webmVideo: YtDlpFormat = {
       format_id: '248',
       ext: 'webm',
@@ -196,7 +196,9 @@ describe('normalizeFormats', () => {
       url: 'https://example.com/v.mp4'
     }
     const formats = normalizeFormats([webmVideo, webmAudio, mp4])
-    expect(formats.map((f) => f.id)).toEqual(['18'])
+    expect(formats.map((f) => f.id)).toEqual(['248', '18', '251'])
+    expect(formats.find((f) => f.id === '248')?.label).toBe('1080p WEBM')
+    expect(formats.find((f) => f.id === '251')?.label).toBe('Audio WEBM')
   })
 
   it('deduplicates formats that share the same label', () => {
@@ -251,6 +253,17 @@ describe('resolvePlaylistFormat', () => {
   it('audio picks the best audio-only format', () => {
     const resolved = resolvePlaylistFormat(media(video720Audio, audio), 'audio')
     expect(resolved?.format_id).toBe('140')
+  })
+
+  it('audio prefers a higher-quality WebM/Opus stream over M4A', () => {
+    const opus = format('251', {
+      vcodec: 'none',
+      acodec: 'opus',
+      abr: 160,
+      ext: 'webm'
+    })
+    const resolved = resolvePlaylistFormat(media(audio, opus), 'audio')
+    expect(resolved?.format_id).toBe('251')
   })
 
   it('returns undefined when no video format is available', () => {

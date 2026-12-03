@@ -50,9 +50,6 @@ function isUsableFormat(format: YtDlpFormat): boolean {
   if (!format.url) {
     return false
   }
-  if ((format.ext ?? '').toLowerCase() === 'webm') {
-    return false
-  }
   return isRealCodec(format.vcodec) || isRealCodec(format.acodec)
 }
 
@@ -186,12 +183,21 @@ function compareVideo(a: YtDlpFormat, b: YtDlpFormat): number {
 }
 
 function compareAudioOnly(a: YtDlpFormat, b: YtDlpFormat): number {
-  const aPreference = extensionPreference(a.ext)
-  const bPreference = extensionPreference(b.ext)
-  if (aPreference !== bPreference) {
-    return aPreference - bPreference
+  const aBitrate = a.abr ?? a.tbr ?? -1
+  const bBitrate = b.abr ?? b.tbr ?? -1
+  if (aBitrate !== bBitrate) {
+    return bBitrate - aBitrate
   }
-  return (b.abr ?? -1) - (a.abr ?? -1)
+  const aSize = a.filesize ?? a.filesize_approx ?? -1
+  const bSize = b.filesize ?? b.filesize_approx ?? -1
+  if (aSize !== bSize) {
+    return bSize - aSize
+  }
+  const preference = extensionPreference(a.ext) - extensionPreference(b.ext)
+  if (preference !== 0) {
+    return preference
+  }
+  return (b.format_id ?? '').localeCompare(a.format_id ?? '', undefined, { numeric: true })
 }
 
 function extensionPreference(ext: string | undefined): number {
@@ -199,7 +205,13 @@ function extensionPreference(ext: string | undefined): number {
   if (normalized === 'mp4' || normalized === 'm4a') {
     return 0
   }
-  if (normalized === 'mkv' || normalized === 'opus' || normalized === 'mp3' || normalized === 'aac') {
+  if (
+    normalized === 'mkv' ||
+    normalized === 'webm' ||
+    normalized === 'opus' ||
+    normalized === 'mp3' ||
+    normalized === 'aac'
+  ) {
     return 1
   }
   return 2

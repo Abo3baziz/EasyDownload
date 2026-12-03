@@ -15,6 +15,8 @@ import { sanitizeFilename, sanitizeYtDlpFilename } from '../../utils/filename'
 import type { HistoryManager } from '../history/history-manager'
 import { isPathWithin } from '../filesystem/file-manager'
 import { buildResolution, isRealCodec, resolvePlaylistFormat } from '../media/normalize'
+import { selectMergeSource } from './merge-format'
+import type { DownloadTempLocations } from './download-temp'
 import type {
   DownloadMediaHandle,
   DownloadMediaOptions,
@@ -53,6 +55,7 @@ export interface DownloadManagerOptions {
   listDirectory?: (path: string) => Promise<string[]>
   getConcurrencyLimit?: () => number | Promise<number>
   getRetryDelayMs?: () => number
+  tempLocations?: DownloadTempLocations
   now?: () => number
   generateId?: () => string
 }
@@ -124,6 +127,11 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
             }
           }
           await backfillMissingDestinations()
+          await options.tempLocations?.prune(
+            [...jobs.values()]
+              .filter((download) => download.tempRetained === true)
+              .map((download) => download.id)
+          )
         })
         .catch(() => undefined)
         .finally(() => {
@@ -235,6 +243,17 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       } catch {
         // Best-effort cleanup; a missing file is not an error.
       }
+    }
+  }
+
+  async function cleanupTemp(id: string): Promise<void> {
+    if (!options.tempLocations) {
+      return
+    }
+    try {
+      await options.tempLocations.remove(id)
+    } catch {
+      // Best-effort cleanup; the next startup prune retries stale directories.
     }
   }
 
@@ -360,6 +379,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
           thumbnail: media.thumbnail ?? undefined,
           duration: media.duration ?? undefined,
           ...formatMetadata(media, formatId),
+          extension: mediaOptions.mergeOutputFormat ?? format?.ext,
           status: 'downloading'
         })
       } catch (err) {
@@ -392,6 +412,15 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       } catch {
         ffmpegAvailable = false
       }
+      if (cancelRequests.has(id)) {
+        await finishCancelled(id)
+        return
+      }
+      if (pauseRequests.has(id)) {
+        pauseRequests.delete(id)
+        update(id, { status: 'paused' })
+        return
+      }
       if (!ffmpegAvailable) {
         update(id, {
           status: 'failed',
@@ -399,10 +428,46 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
             'DependencyError',
             'FFmpeg is required to merge audio into this format, but it is not available.'
           ).toPayload(),
-          retryCount: undefined
+          retryCount: undefined,
+          tempRetained: undefined
         })
         return
       }
+    }
+
+    if (options.tempLocations) {
+      try {
+        const tempDirectory = await options.tempLocations.prepare(id)
+        mediaOptions = { ...mediaOptions, tempDirectory }
+        mediaOptionsById.set(id, mediaOptions)
+      } catch (err) {
+        if (cancelRequests.has(id)) {
+          await finishCancelled(id)
+          return
+        }
+        if (pauseRequests.has(id)) {
+          pauseRequests.delete(id)
+          update(id, { status: 'paused' })
+          return
+        }
+        update(id, {
+          status: 'failed',
+          error: toAppError(err).toPayload(),
+          retryCount: undefined,
+          tempRetained: undefined
+        })
+        return
+      }
+    }
+
+    if (cancelRequests.has(id)) {
+      await finishCancelled(id)
+      return
+    }
+    if (pauseRequests.has(id)) {
+      pauseRequests.delete(id)
+      update(id, { status: 'paused' })
+      return
     }
 
     const handle = options.ytDlp.startDownload(mediaOptions, {
@@ -436,8 +501,12 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
           fileName: destination ? basename(destination) : undefined,
           destination,
           fileSize,
-          retryCount: undefined
+          retryCount: undefined,
+          tempRetained: undefined
         })
+        if (options.tempLocations) {
+          await cleanupTemp(id)
+        }
       } else {
         const error = toDownloadError(result).toPayload()
         const attempts = transientAttempts.get(id) ?? 0
@@ -446,7 +515,15 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
           scheduleTransientRetry(id, attempts + 1)
         } else {
           transientAttempts.delete(id)
-          update(id, { status: 'failed', error, retryCount: undefined })
+          update(id, {
+            status: 'failed',
+            error,
+            retryCount: undefined,
+            tempRetained: undefined
+          })
+          if (options.tempLocations) {
+            await cleanupTemp(id)
+          }
         }
       }
     } catch (err) {
@@ -455,7 +532,15 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       } else if (pauseRequests.has(id)) {
         pauseRequests.delete(id)
       } else {
-        update(id, { status: 'failed', error: toAppError(err).toPayload(), retryCount: undefined })
+        update(id, {
+          status: 'failed',
+          error: toAppError(err).toPayload(),
+          retryCount: undefined,
+          tempRetained: undefined
+        })
+        if (options.tempLocations) {
+          await cleanupTemp(id)
+        }
       }
     } finally {
       handles.delete(id)
@@ -465,10 +550,18 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
   async function finishCancelled(id: string, destination?: string): Promise<void> {
     if (!shutdownRequests.has(id)) {
       await cleanupFiles(destination)
+      if (options.tempLocations) {
+        await cleanupTemp(id)
+      }
     }
     const status = getOrThrow(id).status
     if (status !== 'cancelled' && !isTerminal(status) && status !== 'queued') {
-      update(id, { status: 'cancelled', progress: {}, retryCount: undefined })
+      update(id, {
+        status: 'cancelled',
+        progress: {},
+        retryCount: undefined,
+        tempRetained: undefined
+      })
     }
   }
 
@@ -642,7 +735,15 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       if (index >= 0) {
         queue.splice(index, 1)
       }
-      return update(id, { status: 'cancelled', progress: {}, retryCount: undefined })
+      if (options.tempLocations) {
+        await cleanupTemp(id)
+      }
+      return update(id, {
+        status: 'cancelled',
+        progress: {},
+        retryCount: undefined,
+        tempRetained: undefined
+      })
     }
     if (download.status === 'paused') {
       cancelRequests.add(id)
@@ -776,7 +877,13 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       clearTransientRetry(id)
       mediaOptionsById.delete(id)
       mediaMetaById.delete(id)
-      update(id, { status: 'queued', progress: {}, error: undefined, retryCount: undefined })
+      update(id, {
+        status: 'queued',
+        progress: {},
+        error: undefined,
+        retryCount: undefined,
+        tempRetained: undefined
+      })
       if (!queue.includes(id)) {
         queue.push(id)
       }
@@ -960,6 +1067,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
         throw new AppError('FilesystemError', 'Failed to delete the download history entry.')
       }
 
+      await cleanupTemp(id)
       emitDelete(download)
       return download
     },
@@ -1018,12 +1126,15 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
 
     async clearHistory(): Promise<Download[]> {
       await ensureLoaded()
+      const cleared: string[] = []
       for (const [id, download] of jobs) {
         if (isTerminal(download.status)) {
           jobs.delete(id)
+          cleared.push(id)
         }
       }
       await persistHistory()
+      await Promise.allSettled(cleared.map((id) => cleanupTemp(id)))
       return [...jobs.values()]
     },
 
@@ -1034,6 +1145,11 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       }
       retryTimers.clear()
       transientAttempts.clear()
+      const preserveTemp = new Set<string>(
+        [...jobs.values()]
+          .filter((download) => download.tempRetained === true)
+          .map((download) => download.id)
+      )
       for (const [id, download] of [...jobs]) {
         if (download.status === 'queued') {
           const index = queue.indexOf(id)
@@ -1047,10 +1163,16 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
           // A paused job may still have a live inspection. Cancel it so the
           // download cannot start during quit, but keep partial files for Retry.
           shutdownRequests.add(id)
+          preserveTemp.add(id)
           pauseRequests.delete(id)
           cancelRequests.add(id)
           handles.get(id)?.cancel()
-          update(id, { status: 'cancelled', progress: {}, retryCount: undefined })
+          update(id, {
+            status: 'cancelled',
+            progress: {},
+            retryCount: undefined,
+            tempRetained: true
+          })
           continue
         }
         if (!ACTIVE_STATUSES.includes(download.status)) {
@@ -1068,6 +1190,11 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       }
       retryTimers.clear()
       transientAttempts.clear()
+      await Promise.allSettled(
+        [...jobs.values()]
+          .filter((download) => !preserveTemp.has(download.id))
+          .map((download) => cleanupTemp(download.id))
+      )
       await persistHistory()
     },
 
@@ -1101,10 +1228,12 @@ function buildDownloadMediaOptions(
     (candidate) => candidate?.format_id === formatId
   )
   if (format && isRealCodec(format.vcodec) && !isRealCodec(format.acodec)) {
+    const merge = selectMergeSource(media, format)
     optionsPayload.mergeAudio = true
-    if (format.ext) {
-      optionsPayload.mergeOutputFormat = format.ext
+    if (merge.audioFormatId) {
+      optionsPayload.audioFormatId = merge.audioFormatId
     }
+    optionsPayload.mergeOutputFormat = merge.outputFormat
   }
   return optionsPayload
 }

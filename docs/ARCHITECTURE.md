@@ -309,6 +309,8 @@ The Download Manager also owns **playlist downloads** (FR-020). A playlist is no
 
 The final file path is captured through yt-dlp's `--print after_move:filepath` output (a bare absolute path printed on stdout after post-processing), with the `[download] Destination:` and `[Merger]` output lines kept as fallbacks for paused and cancelled downloads. When a completed download still has no captured path, the manager derives it from the known output template parts (directory, title, media id, format id, extension) and stores it only after verifying the file exists. On history load, completed records missing a path are backfilled by scanning their download directory for a uniquely matching file, so file actions (Open file, Open File Location, conversions) remain available for records created before these safeguards.
 
+Formats are no longer restricted to MP4/M4A: WebM/VP9/AV1 video and Opus/Vorbis audio are listed and downloadable. For a video-only selection the manager picks a compatible audio stream and merge container: WebM video pairs with WebM/Opus audio in a WebM container, MP4 video pairs with M4A/AAC audio in MP4, and mixed codecs or containers use Matroska. The playlist **Audio** preset prefers the highest-bitrate audio-only stream, including Opus/WebM.
+
 Transient download and inspection failures (HTTP 403/429/5xx, rate limiting, connection resets/timeouts) are retried automatically up to four times with escalating backoff (2s, 4s, 8s, 16s) before a download is marked failed. The download is re-queued under the same id and, for download-phase failures, resumes from the already-resolved media options without re-inspecting; permanent failures (video unavailable, geo-restricted, private, bot checks) are never auto-retried. While a retry is pending or in progress the record carries a `retryCount` so the UI can show a "Retrying" indicator instead of a frozen progress bar; it clears on completion, cancellation, deletion, or manual retry. Retries respect the concurrency limit and can still be cancelled.
 
 Example lifecycle:
@@ -433,7 +435,7 @@ The service builds safe argument arrays (never shell strings), runs FFmpeg throu
 
 The Conversion Manager runs post-download conversions through the FFmpeg Service. It accepts a source file and a structured operation (`convert` with a video codec, or `extractAudio` with an audio codec), derives an output path next to the source (never overwriting the input), and reports `conversion:state` events with normalized progress so the renderer never touches raw FFmpeg output. Output paths are reserved across queued/running jobs; FFmpeg writes to a unique temp file and the manager publishes it without overwriting an existing file, so collisions neither prompt FFmpeg nor delete another job's output. It verifies the source exists before running and maps FFmpeg failures to application errors.
 
-For the MVP, audio merging for downloads is delegated to yt-dlp's built-in post-processing: when the selected format is video-only, the Download Manager requests `-f <id>+bestaudio` (plus a merge container) and yt-dlp invokes FFmpeg. FFmpeg is bundled with the application at build time and located at runtime by a binary resolver; the yt-dlp service passes the bundled binary's directory via `--ffmpeg-location`, falling back to FFmpeg from PATH when no bundled binary is present (see ADR-002). The download workflow continues to use yt-dlp's built-in merging, while the Conversion Manager provides the direct conversion/audio-extraction feature on completed files.
+For the MVP, audio merging for downloads is delegated to yt-dlp's built-in post-processing: when the selected format is video-only, the Download Manager requests `-f <video-id>+<compatible-audio-id>` (plus a compatible merge container) and yt-dlp invokes FFmpeg. FFmpeg is bundled with the application at build time and located at runtime by a binary resolver; the yt-dlp service passes the bundled binary's directory via `--ffmpeg-location`, falling back to FFmpeg from PATH when no bundled binary is present (see ADR-002). The download workflow continues to use yt-dlp's built-in merging, while the Conversion Manager provides the direct conversion/audio-extraction feature on completed files.
 
 ---
 
@@ -450,7 +452,9 @@ Responsibilities:
 * Track process state.
 * Handle exit codes.
 * Terminate processes.
-* Handle child-process cleanup.
+* Handle child-process cleanup. On Windows the Process Manager force-kills the whole process tree
+  (`taskkill /T /F`) before the parent exits, because bundled yt-dlp is a PyInstaller wrapper whose
+  real downloader runs in a child process that would otherwise survive a parent-only kill.
 
 Conceptual interface:
 
@@ -533,6 +537,15 @@ Temporary files should be cleaned after:
 * Successful processing.
 * Cancellation.
 * Failure where cleanup is safe.
+
+Each download runs yt-dlp with a dedicated temporary directory under
+`<userData>/download-temp/<job-id>` (`--paths temp:`), while the final file is written to the user's
+download directory (`--paths home:` with a relative output template). Partials, fragments, and merge
+inputs therefore never appear next to the final file. The directory is removed on completion,
+failure, cancellation (including queued jobs), history deletion, and quit. A paused job persists
+`tempRetained` on its record so its directory survives shutdown; startup pruning keeps only those
+marked directories, and Retry clears the marker. A startup prune removes every other leftover
+directory, including completed/failed leftovers from a failed deletion attempt.
 
 ## Download History Persistence
 

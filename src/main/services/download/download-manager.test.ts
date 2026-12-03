@@ -75,6 +75,18 @@ function createMockHistory(records: Download[] = []) {
   return { history, load, save }
 }
 
+function createTempLocations() {
+  const prepare = vi.fn(async (id: string) => `C:\\Temp\\${id}`)
+  const remove = vi.fn().mockResolvedValue(undefined)
+  const prune = vi.fn().mockResolvedValue(undefined)
+  return {
+    tempLocations: { prepare, remove, prune },
+    prepare,
+    remove,
+    prune
+  }
+}
+
 function terminalRecord(overrides: Partial<Download> = {}): Download {
   return {
     id: 'dl-old',
@@ -1244,6 +1256,254 @@ describe('createDownloadManager', () => {
     await manager.create(OPTIONS)
 
     await expect(manager.retry('dl-1')).rejects.toThrow('Cannot retry a download in state "queued"')
+  })
+
+  it('merges a WebM video with its compatible Opus audio', async () => {
+    const ytDlp = createMockYtDlp()
+    ytDlp.inspect.mockResolvedValue({
+      id: 'abc',
+      title: 'Example Video',
+      formats: [
+        { format_id: '248', vcodec: 'vp9', acodec: 'none', ext: 'webm', height: 1080, url: 'https://example.com/v.webm' },
+        { format_id: '251', vcodec: 'none', acodec: 'opus', ext: 'webm', abr: 160, url: 'https://example.com/a.webm' },
+        { format_id: '140', vcodec: 'none', acodec: 'mp4a.40.2', ext: 'm4a', abr: 128, url: 'https://example.com/a.m4a' }
+      ]
+    })
+    const { handle } = downloadHandle({ exitCode: 0 })
+    ytDlp.startDownload.mockReturnValue(handle)
+    const checkFfmpeg = vi.fn().mockResolvedValue({ name: 'ffmpeg', available: true })
+    const manager = createDownloadManager({ ytDlp, generateId: () => 'dl-1', checkFfmpeg })
+
+    await manager.create({ ...OPTIONS, formatId: '248' })
+    await manager.start('dl-1')
+    await flush()
+
+    expect(ytDlp.startDownload).toHaveBeenCalledWith(
+      {
+        url: OPTIONS.url,
+        formatId: '248',
+        directory: OPTIONS.directory,
+        mergeAudio: true,
+        audioFormatId: '251',
+        mergeOutputFormat: 'webm'
+      },
+      expect.objectContaining({ onProgress: expect.any(Function) })
+    )
+    expect((await manager.get('dl-1')).extension).toBe('webm')
+  })
+
+  it('runs yt-dlp in a per-download temp directory and cleans it on cancel', async () => {
+    const ytDlp = createMockYtDlp()
+    ytDlp.inspect.mockResolvedValue({ id: 'abc', title: 'Example Video' })
+    const { handle, completion } = downloadHandle()
+    ytDlp.startDownload.mockReturnValue(handle)
+    const { tempLocations, prepare, remove } = createTempLocations()
+    const manager = createDownloadManager({
+      ytDlp,
+      generateId: () => 'dl-1',
+      tempLocations
+    })
+
+    await manager.create(OPTIONS)
+    await manager.start('dl-1')
+    await flush()
+
+    expect(prepare).toHaveBeenCalledWith('dl-1')
+    expect(ytDlp.startDownload).toHaveBeenCalledWith(
+      expect.objectContaining({ tempDirectory: 'C:\\Temp\\dl-1' }),
+      expect.anything()
+    )
+
+    await manager.cancel('dl-1')
+    completion.resolve({ exitCode: null, stdout: '', stderr: '', cancelled: true })
+    await flush()
+
+    expect(remove).toHaveBeenCalledWith('dl-1')
+    expect((await manager.get('dl-1')).status).toBe('cancelled')
+  })
+
+  it('cleans the temp directory when a download completes or fails', async () => {
+    const ytDlp = createMockYtDlp()
+    ytDlp.inspect.mockResolvedValue({ id: 'abc', title: 'Example Video' })
+    const completed = downloadHandle({ exitCode: 0, destination: 'D:\\Downloads\\video.mp4' })
+    const failed = downloadHandle()
+    ytDlp.startDownload.mockReturnValueOnce(completed.handle).mockReturnValueOnce(failed.handle)
+    const { tempLocations, remove } = createTempLocations()
+    let sequence = 0
+    const manager = createDownloadManager({
+      ytDlp,
+      generateId: () => `dl-${++sequence}`,
+      tempLocations,
+      getConcurrencyLimit: () => 2
+    })
+
+    await manager.create(OPTIONS)
+    await manager.create({ ...OPTIONS, formatId: '18' })
+    await manager.start('dl-1')
+    await manager.start('dl-2')
+    await flush()
+
+    completed.completion.resolve({
+      exitCode: 0,
+      stdout: '',
+      stderr: '',
+      cancelled: false
+    })
+    failed.completion.resolve({
+      exitCode: 1,
+      stdout: '',
+      stderr: 'ERROR: Something failed',
+      cancelled: false
+    })
+    await flush()
+
+    expect((await manager.get('dl-1')).status).toBe('completed')
+    expect((await manager.get('dl-2')).status).toBe('failed')
+    expect(remove).toHaveBeenCalledWith('dl-1')
+    expect(remove).toHaveBeenCalledWith('dl-2')
+  })
+
+  it('keeps the temp directory while a download is paused', async () => {
+    const ytDlp = createMockYtDlp()
+    ytDlp.inspect.mockResolvedValue({ id: 'abc', title: 'Example Video' })
+    const { handle, completion } = downloadHandle()
+    ytDlp.startDownload.mockReturnValue(handle)
+    const { tempLocations, remove } = createTempLocations()
+    const manager = createDownloadManager({
+      ytDlp,
+      generateId: () => 'dl-1',
+      tempLocations
+    })
+
+    await manager.create(OPTIONS)
+    await manager.start('dl-1')
+    await flush()
+    await manager.pause('dl-1')
+    completion.resolve({ exitCode: null, stdout: '', stderr: '', cancelled: false, paused: true })
+    await flush()
+
+    expect((await manager.get('dl-1')).status).toBe('paused')
+    expect(remove).not.toHaveBeenCalled()
+  })
+
+  it('keeps paused temp data across shutdown but removes active temp data', async () => {
+    const ytDlp = createMockYtDlp()
+    ytDlp.inspect.mockResolvedValue({ id: 'abc', title: 'Example Video' })
+    const first = downloadHandle()
+    const second = downloadHandle()
+    ytDlp.startDownload.mockReturnValueOnce(first.handle).mockReturnValueOnce(second.handle)
+    const { tempLocations, remove } = createTempLocations()
+    let sequence = 0
+    const manager = createDownloadManager({
+      ytDlp,
+      generateId: () => `dl-${++sequence}`,
+      tempLocations,
+      getConcurrencyLimit: () => 2
+    })
+
+    await manager.create(OPTIONS)
+    await manager.create({ ...OPTIONS, formatId: '18' })
+    await manager.start('dl-1')
+    await manager.start('dl-2')
+    await flush()
+    await manager.pause('dl-2')
+    second.completion.resolve({
+      exitCode: null,
+      stdout: '',
+      stderr: '',
+      cancelled: false,
+      paused: true
+    })
+    await flush()
+
+    const shuttingDown = manager.shutdown()
+    await flush()
+    first.completion.resolve({
+      exitCode: null,
+      stdout: '',
+      stderr: '',
+      cancelled: true
+    })
+    await shuttingDown
+
+    expect(remove).toHaveBeenCalledWith('dl-1')
+    expect(remove).not.toHaveBeenCalledWith('dl-2')
+    expect((await manager.get('dl-2')).tempRetained).toBe(true)
+  })
+
+  it('does not start yt-dlp when cancelled while preparing its temp directory', async () => {
+    const ytDlp = createMockYtDlp()
+    ytDlp.inspect.mockResolvedValue({ id: 'abc', title: 'Example Video' })
+    const { handle } = downloadHandle()
+    ytDlp.startDownload.mockReturnValue(handle)
+    const { tempLocations, prepare, remove } = createTempLocations()
+    const gate = deferred<string>()
+    prepare.mockImplementationOnce(() => gate.promise)
+    const manager = createDownloadManager({
+      ytDlp,
+      generateId: () => 'dl-1',
+      tempLocations
+    })
+
+    await manager.create(OPTIONS)
+    await manager.start('dl-1')
+    await flush()
+    expect(prepare).toHaveBeenCalledWith('dl-1')
+
+    await manager.cancel('dl-1')
+    gate.resolve('C:\\Temp\\dl-1')
+    await flush()
+
+    expect(ytDlp.startDownload).not.toHaveBeenCalled()
+    expect(await manager.get('dl-1')).toMatchObject({ status: 'cancelled' })
+    expect(remove).toHaveBeenCalledWith('dl-1')
+  })
+
+  it('cleans retained temp data when a queued retry is cancelled', async () => {
+    const ytDlp = createMockYtDlp()
+    ytDlp.inspect.mockResolvedValue({ id: 'abc', title: 'Example Video' })
+    const { handle, completion } = downloadHandle()
+    ytDlp.startDownload.mockReturnValue(handle)
+    const { tempLocations, remove } = createTempLocations()
+    const manager = createDownloadManager({
+      ytDlp,
+      generateId: () => 'dl-1',
+      tempLocations,
+      getRetryDelayMs: () => 60_000
+    })
+
+    await manager.create(OPTIONS)
+    await manager.start('dl-1')
+    await flush()
+    completion.resolve({
+      exitCode: 1,
+      stdout: '',
+      stderr: 'ERROR: HTTP Error 429: Too Many Requests',
+      cancelled: false
+    })
+    await flush()
+
+    expect((await manager.get('dl-1')).status).toBe('queued')
+    expect(remove).not.toHaveBeenCalled()
+
+    await manager.cancel('dl-1')
+
+    expect((await manager.get('dl-1')).status).toBe('cancelled')
+    expect(remove).toHaveBeenCalledWith('dl-1')
+  })
+
+  it('prunes stale temp directories not referenced by download history', async () => {
+    const ytDlp = createMockYtDlp()
+    const { history } = createMockHistory([
+      terminalRecord({ id: 'dl-old', tempRetained: true }),
+      terminalRecord({ id: 'dl-newer', updatedAt: 1 })
+    ])
+    const { tempLocations, prune } = createTempLocations()
+    const manager = createDownloadManager({ ytDlp, history, tempLocations })
+
+    await manager.list()
+
+    expect([...prune.mock.calls[0]![0]]).toEqual(['dl-old'])
   })
 
   it('requests a best-audio merge for a video-only format', async () => {

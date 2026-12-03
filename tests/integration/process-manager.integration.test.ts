@@ -131,7 +131,17 @@ describe('ProcessManager.startStreaming', () => {
     expect(() => process.kill(grandchildPid, 0)).not.toThrow()
 
     started.kill()
-    await new Promise((resolve) => setTimeout(resolve, 500))
+    await waitFor(
+      () => {
+        try {
+          process.kill(grandchildPid, 0)
+          return false
+        } catch {
+          return true
+        }
+      },
+      5_000
+    )
 
     expect(() => process.kill(grandchildPid, 0)).toThrow(/ESRCH/)
   }, 15_000)
