@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
-import type { AppSettings } from '../../../shared/types/settings'
+import type { AppSettings, SettingsPreferences } from '../../../shared/types/settings'
 import { DEFAULT_SETTINGS } from '../../../shared/constants/defaults'
 import { AppError } from '../../utils/errors'
 import { describeError, isMissingFileError } from '../../utils/fs-errors'
@@ -10,6 +10,8 @@ import { backupPathFor, writeFileAtomic } from '../../utils/atomic-file'
 export interface SettingsManager {
   load(): Promise<AppSettings>
   save(settings: AppSettings): Promise<AppSettings>
+  updatePreferences(preferences: SettingsPreferences): Promise<AppSettings>
+  setDownloadDirectory(directory: string): Promise<AppSettings>
 }
 
 export interface SettingsManagerOptions {
@@ -79,5 +81,19 @@ export function createSettingsManager(options: SettingsManagerOptions): Settings
     }
   }
 
-  return { load, save }
+  async function updatePreferences(preferences: SettingsPreferences): Promise<AppSettings> {
+    const current = await load()
+    return save({
+      ...current,
+      notificationsEnabled: preferences.notificationsEnabled,
+      concurrencyLimit: preferences.concurrencyLimit
+    })
+  }
+
+  async function setDownloadDirectory(directory: string): Promise<AppSettings> {
+    const current = await load()
+    return save({ ...current, downloadDirectory: directory })
+  }
+
+  return { load, save, updatePreferences, setDownloadDirectory }
 }

@@ -1,9 +1,11 @@
 import { existsSync } from 'node:fs'
+import { realpath, stat } from 'node:fs/promises'
 import { isAbsolute, relative, resolve } from 'node:path'
 import { AppError } from '../../utils/errors'
 
 export interface FileManager {
   selectDirectory(): Promise<string | null>
+  resolveDirectory(path: string): Promise<string>
   openFile(path: string): Promise<void>
   openDirectory(path: string): Promise<void>
   openFileLocation(path: string): Promise<void>
@@ -28,6 +30,27 @@ export function createFileManager(deps: FileManagerDeps): FileManager {
     return rel !== '' && !rel.startsWith('..') && !isAbsolute(rel)
   }
 
+  async function resolveDirectory(path: string): Promise<string> {
+    if (!path || !isAbsolute(path)) {
+      throw new AppError('FilesystemError', 'The selected directory is not an absolute path.')
+    }
+    let resolved: string
+    try {
+      resolved = await realpath(path)
+    } catch (err) {
+      throw new AppError(
+        'FilesystemError',
+        'The selected directory does not exist.',
+        err instanceof Error ? err.message : undefined
+      )
+    }
+    const info = await stat(resolved).catch(() => undefined)
+    if (!info?.isDirectory()) {
+      throw new AppError('FilesystemError', 'The selected path is not a directory.')
+    }
+    return resolved
+  }
+
   async function openPath(path: string): Promise<void> {
     const error = await deps.openPath(path)
     if (error !== '') {
@@ -48,6 +71,7 @@ export function createFileManager(deps: FileManagerDeps): FileManager {
 
   return {
     selectDirectory: deps.selectDirectory,
+    resolveDirectory,
     openFile: (path: string) => openPath(path),
     openDirectory: (path: string) => openPath(path),
     openFileLocation,

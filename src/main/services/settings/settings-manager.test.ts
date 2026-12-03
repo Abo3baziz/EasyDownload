@@ -110,6 +110,35 @@ describe('createSettingsManager', () => {
     })
   })
 
+  it('updates preferences without changing the download directory', async () => {
+    await withTempDir(async (dir) => {
+      const manager = createSettingsManager({ dir, defaults })
+
+      const updated = await manager.updatePreferences({
+        notificationsEnabled: false,
+        concurrencyLimit: 4
+      })
+
+      expect(updated).toEqual({
+        downloadDirectory: defaults.downloadDirectory,
+        notificationsEnabled: false,
+        concurrencyLimit: 4
+      })
+      await expect(manager.load()).resolves.toEqual(updated)
+    })
+  })
+
+  it('changes the download directory only through the dedicated operation', async () => {
+    await withTempDir(async (dir) => {
+      const manager = createSettingsManager({ dir, defaults })
+
+      const updated = await manager.setDownloadDirectory('C:\\Media')
+
+      expect(updated).toEqual({ ...defaults, downloadDirectory: 'C:\\Media' })
+      await expect(manager.load()).resolves.toEqual(updated)
+    })
+  })
+
   it('serves subsequent loads from the cache instead of re-reading disk', async () => {
     await withTempDir(async (dir) => {
       const manager = createSettingsManager({ dir, defaults })

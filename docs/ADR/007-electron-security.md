@@ -20,6 +20,7 @@ Adopt a hardened, defense-in-depth security model.
 - Browser windows use `contextIsolation: true` and `nodeIntegration: false`.
 - The preload script exposes only a minimal, explicit API (`window.mediaDownloader`) built on `contextBridge`; it never exposes `ipcRenderer`, `shell`, `fs`, `child_process`, `process`, or `require`.
 - IPC uses explicit channels with zod-validated payloads (ER-004) and returns a structured `IpcResult` rather than throwing across IPC.
+- The download directory is main-owned: the renderer can only change it through the native directory dialog, and the path guard trusts the current setting plus main-recorded historical roots — never a renderer-supplied path.
 - External commands are launched with argument arrays, never shell strings; URLs, format IDs, filenames, and paths are treated as untrusted input (SEC-003).
 - New windows are denied (`setWindowOpenHandler` returns `{ action: 'deny' }`) and external links open only through `shell.openExternal`.
 - The renderer never parses raw yt-dlp or FFmpeg output; the main process normalizes data before sending it over IPC.

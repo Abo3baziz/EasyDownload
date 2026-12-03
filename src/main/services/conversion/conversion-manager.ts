@@ -10,6 +10,7 @@ export interface ConversionManager {
   cancel(id: string): Promise<Conversion>
   removeForInput(input: string): Promise<Conversion[]>
   list(): Promise<Conversion[]>
+  getKnownDirectories(): Promise<string[]>
   clearHistory(): Promise<Conversion[]>
   shutdown(): Promise<void>
   onUpdate(listener: (conversion: Conversion) => void): () => void
@@ -334,6 +335,16 @@ export function createConversionManager(options: ConversionManagerOptions): Conv
     async list(): Promise<Conversion[]> {
       await ensureLoaded()
       return [...conversions.values()]
+    },
+
+    async getKnownDirectories(): Promise<string[]> {
+      await ensureLoaded()
+      const directories = new Set<string>()
+      for (const conversion of conversions.values()) {
+        directories.add(dirname(conversion.input))
+        directories.add(dirname(conversion.output))
+      }
+      return [...directories]
     },
 
     async clearHistory(): Promise<Conversion[]> {

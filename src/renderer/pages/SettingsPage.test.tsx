@@ -18,7 +18,7 @@ function createApiMock(): PreloadApi {
     getDownload: vi.fn(),
     listDownloads: vi.fn(),
     clearHistory: vi.fn(),
-    selectDirectory: vi.fn(),
+    selectDownloadDirectory: vi.fn(),
     openFile: vi.fn(),
     openDirectory: vi.fn(),
     openFileLocation: vi.fn(),
@@ -94,6 +94,43 @@ describe('SettingsPage', () => {
     })
     expect(screen.getByLabelText('Download directory')).toBeInTheDocument()
     expect(screen.getByLabelText('Enable desktop notifications')).toBeInTheDocument()
+  })
+
+  it('updates the directory only through the native selection flow', async () => {
+    api.selectDownloadDirectory = vi.fn().mockResolvedValue({
+      ok: true,
+      data: { ...defaultSettings(), downloadDirectory: 'D:\\Media' }
+    })
+    render(<SettingsPage />)
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('Download directory')).toHaveValue('C:\\Downloads')
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Choose…' }))
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('Download directory')).toHaveValue('D:\\Media')
+    })
+    expect(api.selectDownloadDirectory).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows an inline error when directory selection fails', async () => {
+    api.selectDownloadDirectory = vi.fn().mockResolvedValue({
+      ok: false,
+      error: { code: 'FilesystemError', message: 'The selected path is not a directory.' }
+    })
+    render(<SettingsPage />)
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('Download directory')).toHaveValue('C:\\Downloads')
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Choose…' }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent('FilesystemError')
+    })
   })
 
   it('clamps out-of-range concurrency values and saves the clamped value', async () => {

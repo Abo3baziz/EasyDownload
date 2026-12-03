@@ -19,7 +19,7 @@ function createApiMock(): PreloadApi {
     getDownload: vi.fn(),
     listDownloads: vi.fn().mockResolvedValue({ ok: true, data: [] }),
     clearHistory: vi.fn(),
-    selectDirectory: vi.fn(),
+    selectDownloadDirectory: vi.fn(),
     openFile: vi.fn(),
     openDirectory: vi.fn(),
     openFileLocation: vi.fn(),

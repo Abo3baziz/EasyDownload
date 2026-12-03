@@ -1,3 +1,5 @@
+import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { createFileManager, isPathWithin } from './file-manager'
@@ -54,6 +56,39 @@ describe('createFileManager', () => {
 
     it('rejects traversal escapes', () => {
       expect(isPathWithin(base, join(base, '..', 'secrets.txt'))).toBe(false)
+    })
+  })
+
+  describe('resolveDirectory', () => {
+    it('resolves an existing directory', async () => {
+      const dir = await mkdtemp(join(tmpdir(), 'ed-file-manager-'))
+      try {
+        await expect(manager.resolveDirectory(dir)).resolves.toBe(await realpath(dir))
+      } finally {
+        await rm(dir, { recursive: true, force: true })
+      }
+    })
+
+    it('rejects relative and missing directories', async () => {
+      await expect(manager.resolveDirectory('media/downloads')).rejects.toMatchObject({
+        code: 'FilesystemError'
+      })
+      await expect(
+        manager.resolveDirectory(join(tmpdir(), 'ed-missing-directory-xyz'))
+      ).rejects.toMatchObject({ code: 'FilesystemError' })
+    })
+
+    it('rejects files', async () => {
+      const dir = await mkdtemp(join(tmpdir(), 'ed-file-manager-'))
+      const file = join(dir, 'file.txt')
+      await writeFile(file, 'data', 'utf8')
+      try {
+        await expect(manager.resolveDirectory(file)).rejects.toMatchObject({
+          code: 'FilesystemError'
+        })
+      } finally {
+        await rm(dir, { recursive: true, force: true })
+      }
     })
   })
 

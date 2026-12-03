@@ -49,9 +49,14 @@ export function SettingsPage() {
   }, [api])
 
   async function handleChooseDirectory() {
-    const result = await api.selectDirectory()
-    if (result.ok && result.data) {
-      setSettings((current) => (current ? { ...current, downloadDirectory: result.data! } : current))
+    setSaveError(null)
+    const result = await api.selectDownloadDirectory()
+    if (result.ok) {
+      if (result.data) {
+        setSettings(result.data)
+      }
+    } else {
+      setSaveError(result.error)
     }
   }
 
@@ -61,7 +66,10 @@ export function SettingsPage() {
     setSaved(false)
     setSaveError(null)
     try {
-      const result = await api.updateSettings(settings)
+      const result = await api.updateSettings({
+        notificationsEnabled: settings.notificationsEnabled,
+        concurrencyLimit: settings.concurrencyLimit
+      })
       if (result.ok) {
         setSettings(result.data)
         setSaved(true)

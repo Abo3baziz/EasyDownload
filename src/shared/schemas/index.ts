@@ -34,9 +34,8 @@ export const pathSchema = z
   })
   .strict()
 
-export const settingsSchema = z
+export const settingsPreferencesSchema = z
   .object({
-    downloadDirectory: z.string().min(1),
     notificationsEnabled: z.boolean(),
     concurrencyLimit: z.number().int().min(1).max(10)
   })
