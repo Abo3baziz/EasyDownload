@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { DEFAULT_SETTINGS } from '../constants/defaults'
 import { isValidMediaUrl } from '../utils/url'
 
 export const urlSchema = z
@@ -37,7 +38,11 @@ export const pathSchema = z
 export const settingsPreferencesSchema = z
   .object({
     notificationsEnabled: z.boolean(),
-    concurrencyLimit: z.number().int().min(1).max(10)
+    concurrencyLimit: z
+      .number()
+      .int()
+      .min(DEFAULT_SETTINGS.minConcurrencyLimit)
+      .max(DEFAULT_SETTINGS.maxConcurrencyLimit)
   })
   .strict()
 

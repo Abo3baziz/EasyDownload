@@ -73,6 +73,7 @@ Each task has its own file. Update the Status column here when a task changes st
 | R-004 | Collapse duplicated action handlers and alert markup          | Low      | Done   | [R-004-renderer-handler-deduplication.md](R-004-renderer-handler-deduplication.md) |
 | R-005 | Remove dead code (spawnProcess, FfmpegService.merge, isPathInside decision) | Low | Done | [R-005-remove-dead-code.md](R-005-remove-dead-code.md) |
 | R-006 | Deduplicate main-process helper functions                     | Low      | Done   | [R-006-main-helper-deduplication.md](R-006-main-helper-deduplication.md) |
+| R-007 | Type and API drift cleanup                                    | Low      | In Review | [R-007-type-api-drift.md](R-007-type-api-drift.md) |
 
 ## Enhancements
 
@@ -91,6 +92,7 @@ Each task has its own file. Update the Status column here when a task changes st
 | E-011 | Add a "Clear queue" action (FR-012 gap)               | Medium   | In Review | [E-011-clear-queue-action.md](E-011-clear-queue-action.md) |
 | E-012 | Show the destination path for completed downloads (FR-013 gap) | Low | In Review | [E-012-show-download-destination.md](E-012-show-download-destination.md) |
 | E-013 | Allow WebM/VP9/Opus downloads                      | Medium   | In Review | [E-013-webm-format-support.md](E-013-webm-format-support.md) |
+| E-014 | Bound download history growth                     | Low      | In Review | [E-014-download-history-retention.md](E-014-download-history-retention.md) |
 | E-016 | Isolate and clean per-download temporary files    | Medium   | In Review | [E-016-isolate-download-temp-files.md](E-016-isolate-download-temp-files.md) |
 | E-015 | Enforce a single application instance                 | Medium   | In Review | [E-015-single-instance-lock.md](E-015-single-instance-lock.md) |
 

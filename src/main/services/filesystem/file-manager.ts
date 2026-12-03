@@ -9,7 +9,6 @@ export interface FileManager {
   openFile(path: string): Promise<void>
   openDirectory(path: string): Promise<void>
   openFileLocation(path: string): Promise<void>
-  isPathInside(parent: string, child: string): boolean
 }
 
 export interface FileManagerDeps {
@@ -40,11 +39,6 @@ async function nearestExistingDirectory(path: string): Promise<string | undefine
 }
 
 export function createFileManager(deps: FileManagerDeps): FileManager {
-  function isPathInside(parent: string, child: string): boolean {
-    const rel = relative(resolve(parent), resolve(child))
-    return rel !== '' && !rel.startsWith('..') && !isAbsolute(rel)
-  }
-
   async function resolveDirectory(
     path: string,
     options: { allowMissing?: boolean } = {}
@@ -98,7 +92,6 @@ export function createFileManager(deps: FileManagerDeps): FileManager {
     resolveDirectory,
     openFile: (path: string) => openPath(path),
     openDirectory: (path: string) => openPath(path),
-    openFileLocation,
-    isPathInside
+    openFileLocation
   }
 }

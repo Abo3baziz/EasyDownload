@@ -78,13 +78,27 @@ describe('selectMergeSource', () => {
     })
   })
 
-  it('falls back to size and format id when bitrate metadata is missing', () => {
-    const low = format('250', { ext: 'webm', vcodec: 'none', acodec: 'opus' })
-    const high = format('251', { ext: 'webm', vcodec: 'none', acodec: 'opus' })
-    expect(selectMergeSource(media(webmVideo, low, high), webmVideo)).toEqual({
-      audioFormatId: '251',
-      outputFormat: 'webm'
+  it('falls back to tbr and size when bitrate metadata is missing', () => {
+    const low = format('250', { ext: 'webm', vcodec: 'none', acodec: 'opus', tbr: 128 })
+    const high = format('251', { ext: 'webm', vcodec: 'none', acodec: 'opus', tbr: 160 })
+    expect(selectMergeSource(media(webmVideo, low, high), webmVideo).audioFormatId).toBe('251')
+
+    const largerButLowerId = format('250', {
+      ext: 'webm',
+      vcodec: 'none',
+      acodec: 'opus',
+      filesize: 2_000
     })
+    const smallerButHigherId = format('251', {
+      ext: 'webm',
+      vcodec: 'none',
+      acodec: 'opus',
+      filesize: 1_000
+    })
+    expect(
+      selectMergeSource(media(webmVideo, largerButLowerId, smallerButHigherId), webmVideo)
+        .audioFormatId
+    ).toBe('250')
   })
 
   it('ignores a chosen audio stream without an id', () => {

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { DependencyStatus } from '../../shared/types/dependencies'
 import type { AppError } from '../../shared/types/errors'
 import type { AppSettings } from '../../shared/types/settings'
 import { DEFAULT_SETTINGS } from '../../shared/constants/defaults'
@@ -12,13 +13,15 @@ export function parseConcurrencyLimit(raw: string): number {
   }
   return Math.min(
     DEFAULT_SETTINGS.maxConcurrencyLimit,
-    Math.max(1, Math.floor(parsed))
+    Math.max(DEFAULT_SETTINGS.minConcurrencyLimit, Math.floor(parsed))
   )
 }
 
 export function SettingsPage() {
   const api = useMediaDownloader()
   const [settings, setSettings] = useState<AppSettings | null>(null)
+  const [dependencies, setDependencies] = useState<DependencyStatus[] | null>(null)
+  const [dependencyError, setDependencyError] = useState<AppError | null>(null)
   const [loadError, setLoadError] = useState<AppError | null>(null)
   const [saveError, setSaveError] = useState<AppError | null>(null)
   const [saved, setSaved] = useState(false)
@@ -38,6 +41,30 @@ export function SettingsPage() {
       } catch (err) {
         if (cancelled) return
         setLoadError({
+          code: 'UnknownError',
+          message: err instanceof Error ? err.message : String(err)
+        })
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [api])
+
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      try {
+        const result = await api.getDependencies()
+        if (cancelled) return
+        if (result.ok) {
+          setDependencies(result.data)
+        } else {
+          setDependencyError(result.error)
+        }
+      } catch (err) {
+        if (cancelled) return
+        setDependencyError({
           code: 'UnknownError',
           message: err instanceof Error ? err.message : String(err)
         })
@@ -163,7 +190,7 @@ export function SettingsPage() {
           <span>Concurrent downloads</span>
           <input
             type="number"
-            min={1}
+            min={DEFAULT_SETTINGS.minConcurrencyLimit}
             max={DEFAULT_SETTINGS.maxConcurrencyLimit}
             value={settings.concurrencyLimit}
             aria-label="Concurrent downloads"
@@ -180,6 +207,30 @@ export function SettingsPage() {
           {saved && <span className="saved-note">Settings saved.</span>}
         </div>
       </form>
+
+      <section className="dependencies" aria-label="Dependencies">
+        <h2>Dependencies</h2>
+        {dependencyError && <ErrorAlert error={dependencyError} />}
+        {!dependencies && !dependencyError && <p>Checking dependencies…</p>}
+        {dependencies && (
+          <ul className="dependency-list">
+            {dependencies.map((dependency) => (
+              <li key={dependency.name}>
+                <span>{dependencyLabel(dependency.name)}</span>
+                <span className={dependency.available ? 'dependency-ok' : 'dependency-missing'}>
+                  {dependency.available
+                    ? (dependency.version ?? 'Available')
+                    : 'Not available'}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </section>
   )
+}
+
+function dependencyLabel(name: DependencyStatus['name']): string {
+  return name === 'yt-dlp' ? 'yt-dlp' : 'FFmpeg'
 }

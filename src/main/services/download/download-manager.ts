@@ -54,8 +54,9 @@ export interface DownloadManagerOptions {
   fileExistsAsync?: (path: string) => Promise<boolean>
   listDirectory?: (path: string) => Promise<string[]>
   getConcurrencyLimit?: () => number | Promise<number>
-  getRetryDelayMs?: () => number
+  getRetryDelayMs?: (attempt: number) => number
   tempLocations?: DownloadTempLocations
+  getProtectedHistoryInputs?: () => Promise<Set<string>>
   now?: () => number
   generateId?: () => string
 }
@@ -65,6 +66,8 @@ const TERMINAL_STATUSES: DownloadStatus[] = ['completed', 'failed', 'cancelled']
 const ACTIVE_STATUSES: Download['status'][] = ['inspecting', 'downloading', 'processing']
 
 const MAX_TRANSIENT_RETRIES = 4
+
+export const MAX_TERMINAL_HISTORY = 500
 
 const DEFAULT_RETRY_DELAYS = [2_000, 4_000, 8_000, 16_000]
 
@@ -132,6 +135,12 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
               .filter((download) => download.tempRetained === true)
               .map((download) => download.id)
           )
+          const terminalCount = [...jobs.values()].filter((download) =>
+            isTerminal(download.status)
+          ).length
+          if (terminalCount > MAX_TERMINAL_HISTORY) {
+            await persistHistory()
+          }
         })
         .catch(() => undefined)
         .finally(() => {
@@ -145,13 +154,65 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
     if (!options.history) {
       return Promise.resolve(true)
     }
-    const records = [...jobs.values()].filter((download) => isTerminal(download.status))
     persistChain = persistChain
       .catch(() => false)
-      .then(() => options.history!.save(records))
-      .then(() => true)
+      .then(async () => {
+        const { records, pruned } = await collectHistoryRecords()
+        await options.history!.save(records)
+        applyHistoryPrune(pruned)
+        return true
+      })
       .catch(() => false)
     return persistChain
+  }
+
+  async function collectHistoryRecords(): Promise<{
+    records: Download[]
+    pruned: Download[]
+  }> {
+    const terminal = [...jobs.values()].filter((download) => isTerminal(download.status))
+    if (terminal.length <= MAX_TERMINAL_HISTORY) {
+      return { records: terminal, pruned: [] }
+    }
+
+    let protectedInputs = new Set<string>()
+    if (options.getProtectedHistoryInputs) {
+      try {
+        protectedInputs = await options.getProtectedHistoryInputs()
+      } catch {
+        // If conversion metadata cannot be read, keep history intact rather
+        // than risking deletion of records that may still be linked to it.
+        return { records: terminal, pruned: [] }
+      }
+    }
+
+    const sorted = [...terminal].sort(
+      (a, b) => b.updatedAt - a.updatedAt || a.id.localeCompare(b.id)
+    )
+    const keep = new Set(sorted.slice(0, MAX_TERMINAL_HISTORY).map((download) => download.id))
+    for (const candidate of sorted.slice(MAX_TERMINAL_HISTORY)) {
+      if (candidate.destination && protectedInputs.has(candidate.destination)) {
+        keep.add(candidate.id)
+      }
+    }
+    return {
+      records: terminal.filter((download) => keep.has(download.id)),
+      pruned: terminal.filter((download) => !keep.has(download.id))
+    }
+  }
+
+  function applyHistoryPrune(pruned: Download[]): void {
+    for (const candidate of pruned) {
+      const current = jobs.get(candidate.id)
+      if (!current || !isTerminal(current.status)) {
+        continue
+      }
+      jobs.delete(current.id)
+      configs.delete(current.id)
+      mediaOptionsById.delete(current.id)
+      mediaMetaById.delete(current.id)
+      emitDelete(current)
+    }
   }
 
   async function pruneMissingFiles(): Promise<void> {

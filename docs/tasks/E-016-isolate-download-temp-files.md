@@ -30,7 +30,7 @@ not remove them either, because deletion is metadata-only.
 
 ## Resolution
 
-- Each download gets a dedicated directory under `<userData>/download-temp/<job-id>`; yt-dlp writes
+- Each download gets a dedicated directory under `<userData>/download-temp/<job-id>-<hash>`; yt-dlp writes
   partials, fragments, and merge inputs there via `--paths temp:`.
 - Temp directories are removed on completion, failure, cancellation (including queued jobs with
   retained retry data), history deletion, and for all jobs except paused ones on quit.
