@@ -58,6 +58,7 @@ Each task has its own file. Update the Status column here when a task changes st
 | S-001 | Validate URL scheme before `shell.openExternal`            | Low      | Done   | [S-001-open-external-scheme-check.md](S-001-open-external-scheme-check.md) |
 | S-002 | Sanitize unknown error messages crossing IPC boundary      | Low      | Done   | [S-002-ipc-error-sanitization.md](S-002-ipc-error-sanitization.md) |
 | S-003 | Settings update lets the renderer redefine the trusted download root | High | In Review | [S-003-settings-update-download-root-trust.md](S-003-settings-update-download-root-trust.md) |
+| S-004 | Harden navigation, Chromium sandbox, and CSP (ADR-007 follow-up) | High | In Review | [S-004-navigation-sandbox-csp-hardening.md](S-004-navigation-sandbox-csp-hardening.md) |
 
 ## Refactoring
 
@@ -82,6 +83,7 @@ Each task has its own file. Update the Status column here when a task changes st
 | E-006 | Async file existence checks in list path              | Low      | Done   | [E-006-async-existence-checks.md](E-006-async-existence-checks.md) |
 | E-007 | Accessibility improvements (progressbar, badges)      | Low      | Done   | [E-007-accessibility.md](E-007-accessibility.md) |
 | E-008 | Bundle/detect a JS runtime for yt-dlp                 | Medium   | Open   | [E-008-ytdlp-js-runtime.md](E-008-ytdlp-js-runtime.md) |
+| E-015 | Enforce a single application instance                 | Medium   | In Review | [E-015-single-instance-lock.md](E-015-single-instance-lock.md) |
 
 ## Features
 

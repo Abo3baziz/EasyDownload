@@ -2,6 +2,11 @@
 
 ## 2026-12-03
 
+### Security
+
+- Enabled the Chromium sandbox, restricted top-level navigation/redirects to the app renderer, denied webview attachment and web permissions, and tightened the CSP (S-004).
+- Enforced a single application instance; second launches focus the existing window instead of writing the same user-data stores concurrently (E-015).
+
 ### Fixed
 
 - The renderer can no longer change the download directory through `settings:update`; the directory is selected through the native dialog, canonicalized, and saved in the main process (S-003).
