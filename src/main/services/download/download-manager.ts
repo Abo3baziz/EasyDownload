@@ -103,6 +103,11 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
     return TERMINAL_STATUSES.includes(status)
   }
 
+  function isTerminalStatus(id: string): boolean {
+    const download = jobs.get(id)
+    return download !== undefined && isTerminal(download.status)
+  }
+
   function ensureLoaded(): Promise<void> {
     if (!options.history || historyLoaded) {
       return Promise.resolve()
@@ -395,11 +400,11 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
 
     const handle = options.ytDlp.startDownload(mediaOptions, {
       onProgress: (progress) => {
-        if (cancelRequests.has(id) || pauseRequests.has(id)) return
+        if (cancelRequests.has(id) || pauseRequests.has(id) || isTerminalStatus(id)) return
         update(id, { progress, status: 'downloading', retryCount: undefined })
       },
       onPhase: (phase) => {
-        if (cancelRequests.has(id) || pauseRequests.has(id)) return
+        if (cancelRequests.has(id) || pauseRequests.has(id) || isTerminalStatus(id)) return
         update(id, { status: phase === 'processing' ? 'processing' : 'downloading' })
       }
     })

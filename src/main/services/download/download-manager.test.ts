@@ -2230,11 +2230,15 @@ describe('createDownloadManager', () => {
 
     await manager.pause('dl-1')
     const shutdown = manager.shutdown()
+    await flush()
     callbacks?.onProgress?.({ percent: 50 })
     completion.resolve({ exitCode: null, stdout: '', stderr: '', cancelled: false, paused: true })
     await shutdown
 
     expect((await manager.get('dl-1')).status).toBe('cancelled')
+    expect(history.save).toHaveBeenLastCalledWith([
+      expect.objectContaining({ id: 'dl-1', status: 'cancelled' })
+    ])
   })
 
   it('shutdown persists a paused download as cancelled', async () => {
