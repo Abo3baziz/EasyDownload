@@ -49,9 +49,10 @@ Implemented with S-003 in `bugfix/download-root-trust`:
 - Conversion roots are derived from regular input/output files, never from arbitrary directory
   records. Download roots are exposed only for completed destinations that still exist inside their
   recorded directory.
-- Absolute missing directories remain usable for later downloads; relative or non-directory stored
-  values fall back to the default. Windows alias components (`link.`, `link `) are rejected anywhere
-  in the path, including after a non-existent component and `..`.
+- Absolute missing directories remain usable for later downloads when their nearest existing
+  ancestor is a directory; relative paths, paths under files, or completely absent volumes fall back
+  to the default. Windows alias components (`link.`, `link `) are rejected anywhere in the path,
+  including after a non-existent component and `..`.
 
 ## Acceptance Criteria
 

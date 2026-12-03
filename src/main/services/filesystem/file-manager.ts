@@ -24,11 +24,6 @@ export function isPathWithin(parent: string, child: string): boolean {
   return !rel.startsWith('..') && !isAbsolute(rel)
 }
 
-function isMissingPathError(err: unknown): boolean {
-  const code = (err as NodeJS.ErrnoException | undefined)?.code
-  return code === 'ENOENT' || code === 'ENOTDIR'
-}
-
 async function nearestExistingDirectory(path: string): Promise<string | undefined> {
   let current = dirname(path)
   while (true) {
