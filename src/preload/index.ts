@@ -15,6 +15,7 @@ const api: PreloadApi = {
   retryDownload: (id) => ipcRenderer.invoke(IPC_CHANNELS.downloadRetry, { id }),
   getDownload: (id) => ipcRenderer.invoke(IPC_CHANNELS.downloadGet, { id }),
   listDownloads: () => ipcRenderer.invoke(IPC_CHANNELS.downloadList),
+  clearQueue: () => ipcRenderer.invoke(IPC_CHANNELS.downloadClearQueue),
   clearHistory: () => ipcRenderer.invoke(IPC_CHANNELS.historyClear),
   onDownloadDeleted: (listener) => subscribe(IPC_CHANNELS.downloadDeletedEvent, listener),
   selectDownloadDirectory: () => ipcRenderer.invoke(IPC_CHANNELS.settingsSelectDownloadDirectory),

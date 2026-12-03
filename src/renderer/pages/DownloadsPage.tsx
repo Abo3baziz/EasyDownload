@@ -183,6 +183,15 @@ export function DownloadsPage({ section }: { section: DownloadSection }) {
 
   const handleCancelConversion = (id: string) => runAction(() => api.cancelConversion(id))
 
+  async function handleClearQueue() {
+    const result = await api.clearQueue()
+    if (!result.ok) {
+      setError(result.error)
+      return
+    }
+    replaceDownloads(result.data)
+  }
+
   async function handleClearHistory() {
     const result = await api.clearHistory()
     if (!result.ok) {
@@ -224,6 +233,11 @@ export function DownloadsPage({ section }: { section: DownloadSection }) {
       {section === 'downloads' && hasHistory && (
         <button type="button" className="btn" onClick={() => void handleClearHistory()}>
           Clear history
+        </button>
+      )}
+      {section === 'queue' && items.length > 0 && (
+        <button type="button" className="btn" onClick={() => void handleClearQueue()}>
+          Clear queue
         </button>
       )}
     </div>
@@ -700,6 +714,11 @@ function DownloadMetadata({ download }: { download: Download }) {
   if (download.fps != null) {
     items.push({ label: 'FPS', value: String(download.fps) })
   }
+  if (download.destination) {
+    items.push({ label: 'Location', value: download.destination })
+  } else if (download.directory) {
+    items.push({ label: 'Location', value: download.directory })
+  }
   const downloaded = formatDate(download.createdAt)
   if (downloaded) {
     items.push({ label: 'Downloaded', value: downloaded })
@@ -712,7 +731,9 @@ function DownloadMetadata({ download }: { download: Download }) {
       {items.map((item) => (
         <div key={item.label} className="download-metadata-item">
           <dt>{item.label}</dt>
-          <dd>{item.value}</dd>
+          <dd className={item.label === 'Location' ? 'download-location' : undefined}>
+            {item.value}
+          </dd>
         </div>
       ))}
     </dl>

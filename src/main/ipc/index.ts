@@ -78,6 +78,9 @@ export function registerIpc(services: Services): void {
   registerIpcHandler(ipcMain, IPC_CHANNELS.downloadList, undefined, () =>
     services.downloads.list()
   )
+  registerIpcHandler(ipcMain, IPC_CHANNELS.downloadClearQueue, undefined, () =>
+    services.downloads.clearQueue()
+  )
   registerIpcHandler(ipcMain, IPC_CHANNELS.historyClear, undefined, async () => {
     const downloads = await services.downloads.clearHistory()
     await services.conversions.clearHistory()

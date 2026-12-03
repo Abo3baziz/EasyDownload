@@ -9,6 +9,7 @@ export const IPC_CHANNELS = {
   downloadDelete: 'download:delete',
   downloadGet: 'download:get',
   downloadList: 'download:list',
+  downloadClearQueue: 'download:clear-queue',
   downloadRetry: 'download:retry',
   playlistDownload: 'playlist:download',
   playlistCancel: 'playlist:cancel',

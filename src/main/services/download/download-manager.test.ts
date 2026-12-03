@@ -1745,6 +1745,34 @@ describe('createDownloadManager', () => {
     await expect(manager.get('dl-old')).resolves.toMatchObject({ status: 'completed' })
   })
 
+  it('clearQueue cancels queued and paused downloads but leaves active ones', async () => {
+    const ytDlp = createMockYtDlp()
+    ytDlp.inspect.mockResolvedValue({ id: 'abc', title: 'Example Video' })
+    const first = downloadHandle()
+    const second = downloadHandle()
+    ytDlp.startDownload.mockReturnValueOnce(first.handle).mockReturnValueOnce(second.handle)
+    let sequence = 0
+    const manager = createDownloadManager({
+      ytDlp,
+      generateId: () => `dl-${++sequence}`,
+      getConcurrencyLimit: () => 2
+    })
+    await manager.create(OPTIONS)
+    await manager.create({ ...OPTIONS, formatId: '18' })
+    await manager.create({ ...OPTIONS, formatId: '22' })
+    await manager.start('dl-1')
+    await manager.start('dl-2')
+    await flush()
+    await manager.pause('dl-2')
+    await flush()
+
+    const remaining = await manager.clearQueue()
+
+    expect(remaining.find((download) => download.id === 'dl-1')?.status).toBe('downloading')
+    expect(remaining.find((download) => download.id === 'dl-2')?.status).toBe('cancelled')
+    expect(remaining.find((download) => download.id === 'dl-3')?.status).toBe('cancelled')
+  })
+
   it('clears terminal downloads from history and keeps active ones', async () => {
     const records = [terminalRecord({ id: 'dl-old' })]
     const { history, save } = createMockHistory(records)

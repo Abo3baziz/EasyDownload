@@ -88,6 +88,8 @@ Each task has its own file. Update the Status column here when a task changes st
 | E-008 | Bundle/detect a JS runtime for yt-dlp                 | Medium   | Open   | [E-008-ytdlp-js-runtime.md](E-008-ytdlp-js-runtime.md) |
 | E-009 | Surface completed video conversions with open/location actions | Medium | In Review | [E-009-surface-video-conversions.md](E-009-surface-video-conversions.md) |
 | E-010 | Throttle conversion progress IPC broadcasts           | Low      | In Review | [E-010-throttle-conversion-progress.md](E-010-throttle-conversion-progress.md) |
+| E-011 | Add a "Clear queue" action (FR-012 gap)               | Medium   | In Review | [E-011-clear-queue-action.md](E-011-clear-queue-action.md) |
+| E-012 | Show the destination path for completed downloads (FR-013 gap) | Low | In Review | [E-012-show-download-destination.md](E-012-show-download-destination.md) |
 | E-015 | Enforce a single application instance                 | Medium   | In Review | [E-015-single-instance-lock.md](E-015-single-instance-lock.md) |
 
 ## Features

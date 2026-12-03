@@ -34,6 +34,7 @@ export interface DownloadManager {
   get(id: string): Promise<Download>
   list(): Promise<Download[]>
   getKnownDirectories(): Promise<string[]>
+  clearQueue(): Promise<Download[]>
   clearHistory(): Promise<Download[]>
   downloadPlaylist(options: PlaylistDownloadOptions): Promise<PlaylistStartResult>
   cancelPlaylist(playlistId: string): Promise<void>
@@ -994,6 +995,15 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
         directories.add(dirname(download.destination))
       }
       return [...directories]
+    },
+
+    async clearQueue(): Promise<Download[]> {
+      await ensureLoaded()
+      const targets = [...jobs.values()]
+        .filter((download) => download.status === 'queued' || download.status === 'paused')
+        .map((download) => download.id)
+      await Promise.allSettled(targets.map((id) => doCancel(id)))
+      return [...jobs.values()]
     },
 
     async clearHistory(): Promise<Download[]> {
