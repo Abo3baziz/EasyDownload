@@ -184,12 +184,19 @@ export function DownloadsPage({ section }: { section: DownloadSection }) {
   const handleCancelConversion = (id: string) => runAction(() => api.cancelConversion(id))
 
   async function handleClearQueue() {
-    const result = await api.clearQueue()
-    if (!result.ok) {
-      setError(result.error)
-      return
+    try {
+      const result = await api.clearQueue()
+      if (!result.ok) {
+        setError(result.error)
+        return
+      }
+      replaceDownloads(result.data)
+    } catch (err) {
+      setError({
+        code: 'UnknownError',
+        message: err instanceof Error ? err.message : String(err)
+      })
     }
-    replaceDownloads(result.data)
   }
 
   async function handleClearHistory() {
@@ -227,6 +234,7 @@ export function DownloadsPage({ section }: { section: DownloadSection }) {
       : downloads.filter((download) => statuses.includes(download.status))
   const groups = GROUPED_SECTIONS.has(section) ? groupByDay(items) : undefined
   const hasHistory = hasTerminalStatus(downloads)
+  const hasQueuedDownloads = downloads.some((download) => download.status === 'queued')
   const header = (
     <div className="page-header">
       <h1>{definition.title}</h1>
@@ -235,8 +243,13 @@ export function DownloadsPage({ section }: { section: DownloadSection }) {
           Clear history
         </button>
       )}
-      {section === 'queue' && items.length > 0 && (
-        <button type="button" className="btn" onClick={() => void handleClearQueue()}>
+      {section === 'queue' && hasQueuedDownloads && (
+        <button
+          type="button"
+          className="btn"
+          title="Cancels queued downloads; active and paused downloads keep running."
+          onClick={() => void handleClearQueue()}
+        >
           Clear queue
         </button>
       )}

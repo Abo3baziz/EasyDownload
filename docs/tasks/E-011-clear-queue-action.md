@@ -29,10 +29,13 @@ is no queue-level action in the Queue section.
 
 ## Resolution
 
-- Added `download:clear-queue`, which cancels every `queued` and `paused` download through the
-  existing cancel path and returns the updated list.
-- The Queue section shows a Clear queue action; active downloads are left running.
-- Added manager and renderer tests; no confirmation step (consistent with Clear history).
+- Added `download:clear-queue`, which cancels every `queued` download through the existing cancel
+  path and returns the updated list. Active and paused downloads are left untouched, so paused
+  partial files are not deleted by a bulk action.
+- Cancellations are persisted once at the end rather than one write per job.
+- The Queue section shows Clear queue only when a queued download exists; the button tooltip
+  clarifies that active/paused downloads keep running.
+- Added manager and renderer tests (mixed, empty, queued-only) and updated architecture docs.
 
 ## Acceptance Criteria
 
