@@ -532,7 +532,7 @@ describe('createConversionManager', () => {
       tempPathFor: (output) => `${output}.part`,
       publishFile,
       deleteFile,
-      statFile: async () => ({ size: 42 })
+      statFile: async () => ({ size: 42, isFile: true })
     })
 
     await manager.start(OPTIONS)
