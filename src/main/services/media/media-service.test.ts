@@ -60,6 +60,7 @@ describe('createMediaService', () => {
       _type: 'playlist',
       webpage_url_domain: 'www.youtube.com',
       entries: [
+        null,
         {
           id: 'v1',
           title: 'First Video',

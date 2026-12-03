@@ -17,7 +17,8 @@ import {
   parsePlaylistOutput,
   parseProgressLine,
   parseSize,
-  toDownloadError
+  toDownloadError,
+  toInspectionError
 } from './ytdlp-service'
 
 const SAMPLE_JSON = {
@@ -457,6 +458,16 @@ describe('toDownloadError', () => {
     )
   })
 
+  it('prioritizes filesystem failures over the generic download wording', () => {
+    expect(
+      toDownloadError(result('ERROR: unable to download video data: [Errno 28] No space left on device'))
+        .code
+    ).toBe('FilesystemError')
+    expect(
+      toDownloadError(result('ERROR: unable to download video data: [Errno 13] Permission denied')).code
+    ).toBe('FilesystemError')
+  })
+
   it('maps processing failures to ProcessingError', () => {
     expect(
       toDownloadError(result('ERROR: [Merger] ffmpeg exited with code 1')).code
@@ -512,6 +523,62 @@ describe('isTransientDownloadFailure', () => {
 
   it('does not classify an unrelated failure as transient', () => {
     expect(isTransientDownloadFailure(result('ERROR: [foo] 123: Unexpected failure'))).toBe(false)
+  })
+
+  it('does not treat a progress Destination line as a filesystem failure', () => {
+    expect(
+      isTransientDownloadFailure({
+        stdout: '[download] Destination: D:\\Downloads\\video.mp4',
+        stderr: 'ERROR: unable to download video data: HTTP Error 503'
+      })
+    ).toBe(true)
+  })
+
+  it('does not classify disk or permission failures as transient', () => {
+    expect(
+      isTransientDownloadFailure(
+        result('ERROR: unable to download video data: [Errno 28] No space left on device')
+      )
+    ).toBe(false)
+    expect(
+      isTransientDownloadFailure(
+        result('ERROR: unable to download video data: [Errno 13] Permission denied')
+      )
+    ).toBe(false)
+  })
+})
+
+describe('toInspectionError', () => {
+  function result(stderr: string): ProcessResult {
+    return { stdout: '', stderr, exitCode: 1, timedOut: false }
+  }
+
+  it('does not classify a permanently unavailable video as a transient network error', () => {
+    expect(toInspectionError(result('ERROR: [youtube] abc: Video unavailable')).code).toBe(
+      'DownloadError'
+    )
+    expect(
+      toInspectionError(result('ERROR: [youtube] abc: The video is not available in this country'))
+        .code
+    ).toBe('DownloadError')
+    expect(
+      toInspectionError(result('ERROR: Sign in to confirm you are not a bot')).code
+    ).toBe('DownloadError')
+  })
+
+  it('keeps transient network failures as NetworkError', () => {
+    expect(
+      toInspectionError(result('ERROR: unable to download webpage: HTTP Error 503')).code
+    ).toBe('NetworkError')
+    expect(
+      toInspectionError(result('ERROR: unable to download webpage: Read timed out')).code
+    ).toBe('NetworkError')
+  })
+
+  it('keeps non-transient HTTP failures from being retried', () => {
+    expect(
+      toInspectionError(result('ERROR: Unable to download webpage: HTTP Error 404')).code
+    ).toBe('DownloadError')
   })
 })
 

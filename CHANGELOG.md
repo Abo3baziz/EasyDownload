@@ -7,6 +7,10 @@
 - The renderer can no longer change the download directory through `settings:update`; the directory is selected through the native dialog, canonicalized, and saved in the main process (S-003).
 - File actions and conversions keep working for downloads created before a download-directory change; the path guard now accepts main-recorded historical roots (B-019).
 - Path validation rejects relative paths and symlink escapes outside trusted roots.
+- Permanent inspection failures (unavailable, private, geo-restricted, bot check) are no longer retried four times; only genuine transient network failures are retried (B-021).
+- Disk/permission failures are reported as `FilesystemError` instead of `NetworkError` and are not auto-retried (B-022).
+- Destination recovery now matches yt-dlp's full-width filename sanitization and falls back to a unique `[mediaId] [formatId]` suffix match (B-023).
+- Nullable yt-dlp metadata (`duration`, `fps`, playlist entries) is normalized instead of rendering `00:00`/`null` or crashing on null entries (B-035).
 
 ## 2026-08-26 (v1.3.1)
 

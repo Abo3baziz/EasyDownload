@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sanitizeFilename } from './filename'
+import { sanitizeFilename, sanitizeYtDlpFilename } from './filename'
 
 describe('sanitizeFilename', () => {
   it('leaves clean titles untouched', () => {
@@ -24,5 +24,21 @@ describe('sanitizeFilename', () => {
 
   it('replaces control characters', () => {
     expect(sanitizeFilename('bad\u0007title')).toBe('bad_title')
+  })
+})
+
+describe('sanitizeYtDlpFilename', () => {
+  it('leaves clean titles untouched', () => {
+    expect(sanitizeYtDlpFilename('Me at the zoo')).toBe('Me at the zoo')
+  })
+
+  it('uses the full-width replacements yt-dlp writes to disk', () => {
+    expect(sanitizeYtDlpFilename('A: B/C * D? E" F< G> H| I \\ J')).toBe(
+      'A\uFF1A B\u29F8C \uFF0A D\uFF1F E\uFF02 F\uFF1C G\uFF1E H\uFF5C I \u29F9 J'
+    )
+  })
+
+  it('replaces newlines with spaces and strips control characters', () => {
+    expect(sanitizeYtDlpFilename('line\none\u0007two')).toBe('line onetwo')
   })
 })

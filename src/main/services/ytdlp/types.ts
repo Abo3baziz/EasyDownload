@@ -3,43 +3,43 @@ export interface YtDlpFormat {
   format_note?: string
   format?: string
   ext?: string
-  height?: number
-  width?: number
-  fps?: number
-  vcodec?: string
-  acodec?: string
+  height?: number | null
+  width?: number | null
+  fps?: number | null
+  vcodec?: string | null
+  acodec?: string | null
   filesize?: number | null
   filesize_approx?: number | null
   tbr?: number
   abr?: number
   vbr?: number
-  url?: string
+  url?: string | null
   protocol?: string
 }
 
 export interface YtDlpMedia {
   id: string
   title: string
-  thumbnail?: string
-  thumbnails?: Array<{ url?: string }>
-  duration?: number
-  uploader?: string
-  channel?: string
-  webpage_url?: string
-  webpage_url_domain?: string
-  extractor?: string
-  extractor_key?: string
-  formats?: YtDlpFormat[]
+  thumbnail?: string | null
+  thumbnails?: Array<{ url?: string | null }> | null
+  duration?: number | null
+  uploader?: string | null
+  channel?: string | null
+  webpage_url?: string | null
+  webpage_url_domain?: string | null
+  extractor?: string | null
+  extractor_key?: string | null
+  formats?: Array<YtDlpFormat | null>
   _type?: string
-  entries?: YtDlpPlaylistEntry[]
-  playlist_id?: string
-  playlist_title?: string
+  entries?: Array<YtDlpPlaylistEntry | null>
+  playlist_id?: string | null
+  playlist_title?: string | null
 }
 
 export interface YtDlpPlaylistEntry {
-  id?: string
-  title?: string
-  url?: string
-  duration?: number
-  thumbnails?: Array<{ url?: string }>
+  id?: string | null
+  title?: string | null
+  url?: string | null
+  duration?: number | null
+  thumbnails?: Array<{ url?: string | null }> | null
 }

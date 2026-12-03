@@ -11,7 +11,7 @@ import type {
 import type { DependencyStatus } from '../../../shared/types/dependencies'
 import { normalizeUrl } from '../../../shared/utils/url'
 import { AppError, toAppError } from '../../utils/errors'
-import { sanitizeFilename } from '../../utils/filename'
+import { sanitizeYtDlpFilename } from '../../utils/filename'
 import type { HistoryManager } from '../history/history-manager'
 import { isPathWithin } from '../filesystem/file-manager'
 import { buildResolution, isRealCodec, resolvePlaylistFormat } from '../media/normalize'
@@ -334,7 +334,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
         mediaOptions = buildDownloadMediaOptions(config, media, formatId)
         mediaOptionsById.set(id, mediaOptions)
         const format = (media.formats ?? []).find(
-          (candidate) => candidate.format_id === formatId
+          (candidate) => candidate?.format_id === formatId
         )
         mediaMetaById.set(id, {
           id: media.id,
@@ -344,8 +344,8 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
         update(id, {
           formatId,
           title: media.title,
-          thumbnail: media.thumbnail,
-          duration: media.duration,
+          thumbnail: media.thumbnail ?? undefined,
+          duration: media.duration ?? undefined,
           ...formatMetadata(media, formatId),
           status: 'downloading'
         })
@@ -414,7 +414,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
           update(id, { destination: result.destination })
         }
       } else if (result.exitCode === 0) {
-        const destination = result.destination ?? deriveCompletedDestination(id)
+        const destination = result.destination ?? (await deriveCompletedDestination(id))
         const fileSize = await readFileSize(destination)
         transientAttempts.delete(id)
         update(id, {
@@ -468,13 +468,14 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
     }
   }
 
-  function deriveCompletedDestination(id: string): string | undefined {
+  async function deriveCompletedDestination(id: string): Promise<string | undefined> {
     const meta = mediaMetaById.get(id)
     const config = configs.get(id)
     if (!meta || !config || !options.fileExists) {
       return undefined
     }
-    for (const title of titleVariants(meta.title)) {
+    const titles = new Set([meta.title, sanitizeYtDlpFilename(meta.title)])
+    for (const title of titles) {
       const candidate = join(
         config.directory,
         `${title} [${meta.id}] [${config.formatId}].${meta.extension}`
@@ -483,7 +484,21 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
         return candidate
       }
     }
-    return undefined
+
+    if (!options.listDirectory || !config.formatId) {
+      return undefined
+    }
+    const match = await findMatchingFile(
+      config.directory,
+      config.formatId,
+      meta.extension,
+      meta.id
+    )
+    if (!match) {
+      return undefined
+    }
+    const destination = join(config.directory, match.fileName)
+    return options.fileExists(destination) ? destination : undefined
   }
 
   async function backfillMissingDestinations(): Promise<void> {
@@ -495,12 +510,11 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       if (download.status !== 'completed' || download.destination) {
         continue
       }
-      if (!download.directory || !download.title || !download.formatId || !download.extension) {
+      if (!download.directory || !download.formatId || !download.extension) {
         continue
       }
       const match = await findMatchingFile(
         download.directory,
-        download.title,
         download.formatId,
         download.extension
       )
@@ -526,9 +540,9 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
 
   async function findMatchingFile(
     directory: string,
-    title: string,
     formatId: string,
-    extension: string
+    extension: string,
+    mediaId?: string
   ): Promise<{ fileName: string; fileSize?: number } | undefined> {
     let names: string[]
     try {
@@ -536,10 +550,10 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
     } catch {
       return undefined
     }
+    const mediaIdPattern = mediaId ? escapeRegExp(mediaId) : '[^\\]]+'
     const pattern = new RegExp(
-      `^(?:${titleVariants(title)
-        .map(escapeRegExp)
-        .join('|')}) \\[[^\\]]+\\] \\[${escapeRegExp(formatId)}\\][. ]*${escapeRegExp(extension)}$`
+      ` \\[${mediaIdPattern}\\] \\[${escapeRegExp(formatId)}\\][. ]*${escapeRegExp(extension)}$`,
+      'i'
     )
     const matches = names.filter((name) => pattern.test(name))
     if (matches.length !== 1) {
@@ -958,7 +972,7 @@ function buildDownloadMediaOptions(
     directory: config.directory
   }
   const format = (media.formats ?? []).find(
-    (candidate) => candidate.format_id === formatId
+    (candidate) => candidate?.format_id === formatId
   )
   if (format && isRealCodec(format.vcodec) && !isRealCodec(format.acodec)) {
     optionsPayload.mergeAudio = true
@@ -977,7 +991,7 @@ function formatMetadata(
   'resolution' | 'extension' | 'videoCodec' | 'audioCodec' | 'fps'
 > {
   const format = (media.formats ?? []).find(
-    (candidate) => candidate.format_id === formatId
+    (candidate) => candidate?.format_id === formatId
   )
   if (!format) {
     return {
@@ -993,7 +1007,7 @@ function formatMetadata(
     extension: format.ext,
     videoCodec: isRealCodec(format.vcodec) ? format.vcodec : undefined,
     audioCodec: isRealCodec(format.acodec) ? format.acodec : undefined,
-    fps: format.fps
+    fps: format.fps ?? undefined
   }
 }
 
@@ -1001,22 +1015,22 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-function normalizePlaylistEntries(entries: YtDlpPlaylistEntry[]): Array<{
+function normalizePlaylistEntries(entries: Array<YtDlpPlaylistEntry | null>): Array<{
   url: string
   title: string
   duration?: number
   thumbnail?: string
 }> {
   return entries.flatMap((entry) => {
-    if (!entry.url) {
+    if (!entry?.url) {
       return []
     }
     return [
       {
         url: entry.url,
         title: entry.title ?? entry.id ?? 'Untitled',
-        duration: entry.duration,
-        thumbnail: entry.thumbnails?.find((t) => t.url)?.url
+        duration: entry.duration ?? undefined,
+        thumbnail: entry.thumbnails?.find((t) => t.url)?.url ?? undefined
       }
     ]
   })
@@ -1031,7 +1045,3 @@ function sanitizeFolderName(value: string): string {
   return cleaned.length > 0 ? cleaned : 'Playlist'
 }
 
-function titleVariants(title: string): string[] {
-  const sanitized = sanitizeFilename(title)
-  return sanitized === title ? [title] : [title, sanitized]
-}

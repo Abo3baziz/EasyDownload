@@ -45,18 +45,18 @@ function isPlaylist(raw: unknown): boolean {
 }
 
 function normalizePlaylist(raw: {
-  id?: string
-  title?: string
-  thumbnail?: string
-  thumbnails?: Array<{ url?: string }>
-  webpage_url_domain?: string
-  webpage_url?: string
-  extractor_key?: string
-  extractor?: string
-  entries?: YtDlpPlaylistEntry[]
+  id?: string | null
+  title?: string | null
+  thumbnail?: string | null
+  thumbnails?: Array<{ url?: string | null }> | null
+  webpage_url_domain?: string | null
+  webpage_url?: string | null
+  extractor_key?: string | null
+  extractor?: string | null
+  entries?: Array<YtDlpPlaylistEntry | null>
 }): PlaylistInfo {
   const entries: PlaylistInfo['entries'] = (raw.entries ?? []).flatMap((entry) => {
-    if (!entry.url) {
+    if (!entry?.url) {
       return []
     }
     return [
@@ -64,8 +64,8 @@ function normalizePlaylist(raw: {
         id: entry.id ?? '',
         title: entry.title ?? entry.id ?? 'Untitled',
         url: entry.url,
-        duration: entry.duration,
-        thumbnail: entry.thumbnails?.find((t) => t.url)?.url
+        duration: entry.duration ?? undefined,
+        thumbnail: entry.thumbnails?.find((t) => t.url)?.url ?? undefined
       }
     ]
   })
@@ -73,13 +73,13 @@ function normalizePlaylist(raw: {
   return {
     id: raw.id ?? '',
     title: raw.title ?? 'Playlist',
-    thumbnail: raw.thumbnail ?? raw.thumbnails?.find((t) => t.url)?.url,
+    thumbnail: raw.thumbnail ?? raw.thumbnails?.find((t) => t.url)?.url ?? undefined,
     website: raw.webpage_url_domain ?? extractHostname(raw.webpage_url) ?? raw.extractor_key ?? raw.extractor ?? 'Unknown',
     entries
   }
 }
 
-function extractHostname(webpageUrl: string | undefined): string | undefined {
+function extractHostname(webpageUrl: string | null | undefined): string | undefined {
   if (!webpageUrl) {
     return undefined
   }

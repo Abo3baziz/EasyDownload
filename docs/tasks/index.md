@@ -37,6 +37,10 @@ Each task has its own file. Update the Status column here when a task changes st
 | B-018 | Progress bar not showing (--print implies quiet mode)            | High     | Done   | [B-018-download-progress-suppressed.md](B-018-download-progress-suppressed.md) |
 | B-016 | Renderer downloads state never reconciles (deletedIds, merge)     | Medium   | Done   | [B-016-downloads-state-reconciliation.md](B-016-downloads-state-reconciliation.md) |
 | B-019 | Changing the download directory breaks file actions for existing downloads | High | In Review | [B-019-download-directory-change-breaks-paths.md](B-019-download-directory-change-breaks-paths.md) |
+| B-021 | Permanent inspection failures are auto-retried as transient       | Medium   | In Review | [B-021-permanent-inspection-failures-retried.md](B-021-permanent-inspection-failures-retried.md) |
+| B-022 | Disk and permission failures are misclassified as network errors  | Medium   | In Review | [B-022-filesystem-errors-misclassified-as-network.md](B-022-filesystem-errors-misclassified-as-network.md) |
+| B-023 | Destination-fallback filenames do not match yt-dlp sanitization   | Medium   | In Review | [B-023-destination-fallback-filename-sanitization.md](B-023-destination-fallback-filename-sanitization.md) |
+| B-035 | Nullable yt-dlp fields are not normalized                        | Low      | In Review | [B-035-ytdlp-nullable-fields.md](B-035-ytdlp-nullable-fields.md) |
 
 ## Security Hardening
 

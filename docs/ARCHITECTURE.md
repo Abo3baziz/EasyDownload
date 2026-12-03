@@ -787,6 +787,8 @@ flowchart TD
 
 The renderer should not receive unnecessary raw stack traces or internal process details.
 
+yt-dlp failures are classified once, close to the process boundary. Filesystem and disk/permission errors take precedence over network wording; permanent media failures (unavailable, private, geo-restricted, bot check) are non-retryable, while genuine rate-limit/connection/timeout failures remain `NetworkError` and may be retried. The Download Manager only auto-retries the transient classification.
+
 ---
 
 # 25. Error Categories

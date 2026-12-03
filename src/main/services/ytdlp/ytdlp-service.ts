@@ -250,14 +250,28 @@ export function toInspectionError(result: ProcessResult): AppError {
       detail
     )
   }
+  if (PERMANENT_FAILURE_PATTERNS.test(output)) {
+    return new AppError(
+      'DownloadError',
+      'The media is unavailable, private, geo-restricted, or requires authentication.',
+      detail
+    )
+  }
+  if (TRANSIENT_FAILURE_PATTERNS.test(output)) {
+    return new AppError(
+      'NetworkError',
+      'yt-dlp could not fetch media information. The network request failed.',
+      detail
+    )
+  }
   if (
-    /unable to (download|fetch|extract)|network|connection|timed out|http error|\b403\b|\b404\b|geo[- ]?restricted|video (is )?unavailable/i.test(
+    /unable to (download|fetch|extract)|network|connection|timed out|http error|\b403\b|\b404\b/i.test(
       output
     )
   ) {
     return new AppError(
-      'NetworkError',
-      'yt-dlp could not fetch media information. The video may be unavailable or the network request failed.',
+      'DownloadError',
+      'yt-dlp could not fetch media information. The video may be unavailable.',
       detail
     )
   }
@@ -279,6 +293,9 @@ export function toDownloadError(
       detail
     )
   }
+  if (FILESYSTEM_FAILURE_PATTERNS.test(output)) {
+    return new AppError('FilesystemError', 'yt-dlp could not write the downloaded file.', detail)
+  }
   if (
     /unable to (download|fetch|extract)|network|connection|timed out|http error|\b403\b|\b404\b|geo[- ]?restricted|video (is )?unavailable/i.test(
       output
@@ -289,9 +306,6 @@ export function toDownloadError(
       'yt-dlp could not complete the download. The video may be unavailable or the network request failed.',
       detail
     )
-  }
-  if (/no space|disk|permission|access denied|destination|unable to write/i.test(output)) {
-    return new AppError('FilesystemError', 'yt-dlp could not write the downloaded file.', detail)
   }
   if (/ffmpeg|postprocess|merger|video conver|extract audio|unable to fix/i.test(output)) {
     return new AppError(
@@ -309,11 +323,14 @@ const PERMANENT_FAILURE_PATTERNS =
 const TRANSIENT_FAILURE_PATTERNS =
   /HTTP Error (403|429|5\d\d)|\b429\b|too many requests|rate[- ]?limit|connection (reset|closed|refused|aborted|timed out)|timed out|read timed out|unable to download video data|unable to (fetch|extract) (data|media|webpage): (HTTP )?error/i
 
+const FILESYSTEM_FAILURE_PATTERNS =
+  /no space|disk full|no disk|permission|access denied|read-only file system|unable to write|error writing|destination (directory|folder|path)|invalid destination|errno (13|28)\b/i
+
 export function isTransientDownloadFailure(
   result: Pick<ProcessResult, 'stdout' | 'stderr'>
 ): boolean {
   const output = `${result.stdout}\n${result.stderr}`
-  if (PERMANENT_FAILURE_PATTERNS.test(output)) {
+  if (PERMANENT_FAILURE_PATTERNS.test(output) || FILESYSTEM_FAILURE_PATTERNS.test(output)) {
     return false
   }
   return TRANSIENT_FAILURE_PATTERNS.test(output)
