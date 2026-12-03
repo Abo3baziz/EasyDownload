@@ -42,6 +42,9 @@ export function HistoryStateProvider({ children }: { children: ReactNode }) {
     let cancelled = false
     const unsubscribe = api.onInspectionHistoryChange((entry) => {
       if (!loadedRef.current) {
+        if (deletedWhileLoadingRef.current.has(entry.id)) {
+          return
+        }
         pendingRef.current.push(entry)
       }
       commitEntries(mergeHistory([...entriesRef.current, entry]))
@@ -56,21 +59,30 @@ export function HistoryStateProvider({ children }: { children: ReactNode }) {
     })
 
     void (async () => {
-      const result = await api.listInspectionHistory()
-      if (cancelled) return
-      if (result.ok) {
-        const pending = pendingRef.current
-        const deleted = deletedWhileLoadingRef.current
-        pendingRef.current = []
-        commitEntries(
-          mergeHistory([
-            ...result.data.filter((entry) => !deleted.has(entry.id)),
-            ...pending
-          ])
-        )
-        deletedWhileLoadingRef.current = new Set()
-      } else {
-        setError(result.error)
+      try {
+        const result = await api.listInspectionHistory()
+        if (cancelled) return
+        if (result.ok) {
+          const deleted = deletedWhileLoadingRef.current
+          const pending = pendingRef.current.filter((entry) => !deleted.has(entry.id))
+          pendingRef.current = []
+          commitEntries(
+            mergeHistory([
+              ...result.data.filter((entry) => !deleted.has(entry.id)),
+              ...pending
+            ])
+          )
+          deletedWhileLoadingRef.current = new Set()
+        } else {
+          setError(result.error)
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError({
+            code: 'UnknownError',
+            message: err instanceof Error ? err.message : String(err)
+          })
+        }
       }
       if (!cancelled) {
         loadedRef.current = true

@@ -81,6 +81,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
   const mediaMetaById = new Map<string, { id: string; title: string; extension: string }>()
   const pauseRequests = new Set<string>()
   const cancelRequests = new Set<string>()
+  const shutdownRequests = new Set<string>()
   const listeners = new Set<(download: Download) => void>()
   const deleteListeners = new Set<(download: Download) => void>()
   const transientAttempts = new Map<string, number>()
@@ -450,7 +451,9 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
   }
 
   async function finishCancelled(id: string, destination?: string): Promise<void> {
-    await cleanupFiles(destination)
+    if (!shutdownRequests.has(id)) {
+      await cleanupFiles(destination)
+    }
     const status = getOrThrow(id).status
     if (status !== 'cancelled' && !isTerminal(status) && status !== 'queued') {
       update(id, { status: 'cancelled', progress: {}, retryCount: undefined })
@@ -938,12 +941,21 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       retryTimers.clear()
       transientAttempts.clear()
       for (const [id, download] of [...jobs]) {
-        if (download.status === 'queued' || download.status === 'paused') {
+        if (download.status === 'queued') {
           const index = queue.indexOf(id)
           if (index >= 0) {
             queue.splice(index, 1)
           }
+          update(id, { status: 'cancelled', progress: {}, retryCount: undefined })
+          continue
+        }
+        if (download.status === 'paused') {
+          // A paused job may still have a live inspection. Cancel it so the
+          // download cannot start during quit, but keep partial files for Retry.
+          shutdownRequests.add(id)
           pauseRequests.delete(id)
+          cancelRequests.add(id)
+          handles.get(id)?.cancel()
           update(id, { status: 'cancelled', progress: {}, retryCount: undefined })
           continue
         }
@@ -956,6 +968,12 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
         update(id, { status: 'cancelled', progress: {} })
       }
       await Promise.allSettled([...executionPromises.values()])
+      // An inspection failure may have scheduled a retry while settling.
+      for (const timer of retryTimers.values()) {
+        clearTimeout(timer)
+      }
+      retryTimers.clear()
+      transientAttempts.clear()
       await persistHistory()
     },
 

@@ -9,6 +9,7 @@ export interface ConversionManager {
   start(options: ConversionStartOptions): Promise<Conversion>
   cancel(id: string): Promise<Conversion>
   removeForInput(input: string): Promise<Conversion[]>
+  hasActiveForInput(input: string): Promise<boolean>
   list(): Promise<Conversion[]>
   getKnownDirectories(): Promise<string[]>
   clearHistory(): Promise<Conversion[]>
@@ -305,6 +306,15 @@ export function createConversionManager(options: ConversionManagerOptions): Conv
         handle.cancel()
       }
       return conversion
+    },
+
+    async hasActiveForInput(input: string): Promise<boolean> {
+      await ensureLoaded()
+      return [...conversions.values()].some(
+        (conversion) =>
+          conversion.input === input &&
+          (conversion.status === 'running' || conversion.status === 'queued')
+      )
     },
 
     async removeForInput(input: string): Promise<Conversion[]> {

@@ -30,11 +30,14 @@ The reverse order has a smaller failure surface: leaving stale conversion metada
 
 ## Resolution
 
-- Extracted `deleteDownloadWithLinkedConversions`: it removes the download first and only then
-  deletes linked conversion metadata.
+- Extracted `deleteDownloadWithLinkedConversions`: it preflights linked active conversions (refusing
+  the deletion before anything is changed), removes the download first, and only then deletes linked
+  conversion metadata.
 - If download removal fails, conversion cleanup is never called; the existing record and metadata
-  remain intact.
-- Added unit tests for ordering, download-removal failure, and records without a destination.
+  remain intact. If post-removal cleanup fails, the download stays deleted and the stale metadata is
+  logged rather than reported as a false deletion failure.
+- Added unit tests for ordering, active-conversion refusal, download-removal failure, post-removal
+  cleanup failure, and records without a destination.
 
 ## Acceptance Criteria
 

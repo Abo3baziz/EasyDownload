@@ -27,6 +27,7 @@ describe('deleteDownloadWithLinkedConversions', () => {
       })
     }
     const conversions = {
+      hasActiveForInput: vi.fn().mockResolvedValue(false),
       removeForInput: vi.fn(async () => {
         calls.push('conversions')
         return []
@@ -47,7 +48,10 @@ describe('deleteDownloadWithLinkedConversions', () => {
       get: vi.fn().mockResolvedValue(download),
       remove: vi.fn().mockRejectedValue(new Error('history write failed'))
     }
-    const conversions = { removeForInput: vi.fn() }
+    const conversions = {
+      hasActiveForInput: vi.fn().mockResolvedValue(false),
+      removeForInput: vi.fn()
+    }
 
     await expect(
       deleteDownloadWithLinkedConversions('dl-1', downloads, conversions)
@@ -56,13 +60,55 @@ describe('deleteDownloadWithLinkedConversions', () => {
     expect(conversions.removeForInput).not.toHaveBeenCalled()
   })
 
+  it('does not remove the download while a linked conversion is active', async () => {
+    const download = completedDownload()
+    const downloads = {
+      get: vi.fn().mockResolvedValue(download),
+      remove: vi.fn()
+    }
+    const conversions = {
+      hasActiveForInput: vi.fn().mockResolvedValue(true),
+      removeForInput: vi.fn()
+    }
+
+    await expect(
+      deleteDownloadWithLinkedConversions('dl-1', downloads, conversions)
+    ).rejects.toMatchObject({ code: 'ProcessingError' })
+
+    expect(downloads.remove).not.toHaveBeenCalled()
+    expect(conversions.removeForInput).not.toHaveBeenCalled()
+  })
+
+  it('keeps the download deletion successful when conversion cleanup fails', async () => {
+    const download = completedDownload()
+    const downloads = {
+      get: vi.fn().mockResolvedValue(download),
+      remove: vi.fn().mockResolvedValue(download)
+    }
+    const conversions = {
+      hasActiveForInput: vi.fn().mockResolvedValue(false),
+      removeForInput: vi.fn().mockRejectedValue(new Error('metadata write failed'))
+    }
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+
+    await expect(
+      deleteDownloadWithLinkedConversions('dl-1', downloads, conversions)
+    ).resolves.toBe(true)
+
+    expect(errorSpy).toHaveBeenCalled()
+    errorSpy.mockRestore()
+  })
+
   it('does not remove conversions for terminal records without a destination', async () => {
     const download = completedDownload({ status: 'failed', destination: undefined })
     const downloads = {
       get: vi.fn().mockResolvedValue(download),
       remove: vi.fn().mockResolvedValue(download)
     }
-    const conversions = { removeForInput: vi.fn() }
+    const conversions = {
+      hasActiveForInput: vi.fn().mockResolvedValue(false),
+      removeForInput: vi.fn()
+    }
 
     await expect(
       deleteDownloadWithLinkedConversions('dl-1', downloads, conversions)

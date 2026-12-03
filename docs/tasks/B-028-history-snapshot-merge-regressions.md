@@ -33,9 +33,11 @@ snapshot can reintroduce the record because no tombstone is recorded (contrast w
 ## Resolution
 
 - Pending events are now applied after the snapshot, so a refresh during initial load wins.
-- Delete events received while loading populate a tombstone set that filters the snapshot, so a
-  deleted entry cannot be resurrected.
-- Added a provider test covering a refresh and a delete interleaved with a slow list response.
+- Delete events received while loading populate a tombstone set that filters both the snapshot and
+  pending updates, so an update arriving after a delete cannot resurrect the entry.
+- A rejected IPC list request now sets an error and finishes loading instead of leaving the section
+  stuck on "Loading history…".
+- Added provider tests covering refresh + delete + update-after-delete and a rejected list request.
 
 ## Acceptance Criteria
 

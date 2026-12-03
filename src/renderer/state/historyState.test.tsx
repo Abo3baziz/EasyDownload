@@ -51,10 +51,11 @@ function entry(id: string, createdAt: number): HistoryEntry {
 }
 
 function Probe() {
-  const { entries, loaded } = useHistoryState()
+  const { entries, loaded, error } = useHistoryState()
   return (
     <ul>
       <li data-testid="loaded">{String(loaded)}</li>
+      <li data-testid="error">{error?.code ?? 'none'}</li>
       {entries.map((item) => (
         <li key={item.id} data-testid="history-entry">
           {item.id}:{item.createdAt}
@@ -103,6 +104,7 @@ describe('HistoryStateProvider snapshot reconciliation', () => {
     act(() => {
       emitUpdate?.(entry('refreshed', 200))
       emitDelete?.(entry('deleted', 50))
+      emitUpdate?.(entry('deleted', 300))
     })
 
     await act(async () => {
@@ -111,6 +113,22 @@ describe('HistoryStateProvider snapshot reconciliation', () => {
 
     expect(await screen.findByText('refreshed:200')).toBeInTheDocument()
     expect(screen.queryByText('deleted:50')).not.toBeInTheDocument()
+    expect(screen.queryByText('deleted:300')).not.toBeInTheDocument()
     expect(screen.getByTestId('loaded')).toHaveTextContent('true')
+  })
+
+  it('finishes loading with an error when the list request rejects', async () => {
+    api.listInspectionHistory = vi.fn().mockRejectedValue(new Error('IPC unavailable'))
+
+    render(
+      <HistoryStateProvider>
+        <Probe />
+      </HistoryStateProvider>
+    )
+
+    await act(async () => {})
+
+    expect(screen.getByTestId('loaded')).toHaveTextContent('true')
+    expect(screen.getByTestId('error')).toHaveTextContent('UnknownError')
   })
 })

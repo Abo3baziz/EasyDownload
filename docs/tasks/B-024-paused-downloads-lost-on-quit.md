@@ -32,12 +32,13 @@ jobs are the outlier.
 
 ## Resolution
 
-- `shutdown()` now treats `paused` like `queued`: it clears the pause request, marks the record
-  `cancelled`, and persists it (Retry remains available and yt-dlp's default `--continue` resumes the
-  partial file).
-- Pending transient-retry timers and attempt counters are cleared on shutdown so they cannot fire
-  after the app starts quitting.
-- Added a shutdown test covering a paused download.
+- `shutdown()` now marks `paused` records `cancelled` and persists them, while adding a shutdown
+  cancellation flag so a live inspection cannot start the download during quit and late progress
+  callbacks are ignored. Partial files are kept for Retry (yt-dlp's default `--continue` resumes).
+- Pending transient-retry timers and attempt counters are cleared before and after executions settle,
+  so an inspection failure cannot schedule a retry during shutdown.
+- Added tests for pause-during-inspection, paused-download shutdown, and late progress after
+  shutdown.
 
 ## Acceptance Criteria
 
