@@ -41,6 +41,10 @@ Each task has its own file. Update the Status column here when a task changes st
 | B-022 | Disk and permission failures are misclassified as network errors  | Medium   | In Review | [B-022-filesystem-errors-misclassified-as-network.md](B-022-filesystem-errors-misclassified-as-network.md) |
 | B-023 | Destination-fallback filenames do not match yt-dlp sanitization   | Medium   | In Review | [B-023-destination-fallback-filename-sanitization.md](B-023-destination-fallback-filename-sanitization.md) |
 | B-035 | Nullable yt-dlp fields are not normalized                        | Low      | In Review | [B-035-ytdlp-nullable-fields.md](B-035-ytdlp-nullable-fields.md) |
+| B-024 | Paused downloads are silently discarded on quit                   | Medium   | In Review | [B-024-paused-downloads-lost-on-quit.md](B-024-paused-downloads-lost-on-quit.md) |
+| B-028 | History snapshot merge can overwrite pending refreshes            | Low      | In Review | [B-028-history-snapshot-merge-regressions.md](B-028-history-snapshot-merge-regressions.md) |
+| B-033 | Download deletion removes conversion metadata before the download | Low      | In Review | [B-033-download-delete-conversion-metadata-order.md](B-033-download-delete-conversion-metadata-order.md) |
+| B-034 | Create + start is not atomic; a failed start leaves an orphan queued job | Low | In Review | [B-034-create-start-not-atomic.md](B-034-create-start-not-atomic.md) |
 
 ## Security Hardening
 

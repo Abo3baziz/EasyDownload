@@ -31,6 +31,7 @@ export function HistoryStateProvider({ children }: { children: ReactNode }) {
   const loadedRef = useRef(false)
   const entriesRef = useRef<HistoryEntry[]>([])
   const deletedIdsRef = useRef<Set<string>>(new Set())
+  const deletedWhileLoadingRef = useRef<Set<string>>(new Set())
 
   function commitEntries(next: HistoryEntry[]): void {
     entriesRef.current = next
@@ -46,6 +47,9 @@ export function HistoryStateProvider({ children }: { children: ReactNode }) {
       commitEntries(mergeHistory([...entriesRef.current, entry]))
     })
     const unsubscribeDelete = api.onInspectionHistoryDeleted((entry) => {
+      if (!loadedRef.current) {
+        deletedWhileLoadingRef.current.add(entry.id)
+      }
       pendingRef.current = pendingRef.current.filter((item) => item.id !== entry.id)
       deletedIdsRef.current.delete(entry.id)
       commitEntries(entriesRef.current.filter((item) => item.id !== entry.id))
@@ -56,8 +60,15 @@ export function HistoryStateProvider({ children }: { children: ReactNode }) {
       if (cancelled) return
       if (result.ok) {
         const pending = pendingRef.current
+        const deleted = deletedWhileLoadingRef.current
         pendingRef.current = []
-        commitEntries(mergeHistory([...pending, ...result.data]))
+        commitEntries(
+          mergeHistory([
+            ...result.data.filter((entry) => !deleted.has(entry.id)),
+            ...pending
+          ])
+        )
+        deletedWhileLoadingRef.current = new Set()
       } else {
         setError(result.error)
       }

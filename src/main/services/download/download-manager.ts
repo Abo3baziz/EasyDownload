@@ -932,13 +932,19 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
 
     async shutdown(): Promise<void> {
       await ensureLoaded()
+      for (const timer of retryTimers.values()) {
+        clearTimeout(timer)
+      }
+      retryTimers.clear()
+      transientAttempts.clear()
       for (const [id, download] of [...jobs]) {
-        if (download.status === 'queued') {
+        if (download.status === 'queued' || download.status === 'paused') {
           const index = queue.indexOf(id)
           if (index >= 0) {
             queue.splice(index, 1)
           }
-          update(id, { status: 'cancelled', progress: {} })
+          pauseRequests.delete(id)
+          update(id, { status: 'cancelled', progress: {}, retryCount: undefined })
           continue
         }
         if (!ACTIVE_STATUSES.includes(download.status)) {

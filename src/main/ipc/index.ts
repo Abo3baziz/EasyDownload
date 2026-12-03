@@ -10,7 +10,9 @@ import {
   settingsPreferencesSchema
 } from '../../shared/schemas'
 import type { InspectionResult } from '../../shared/types/media'
+import { createAndStartDownload } from '../services/download/create-and-start'
 import type { Services } from '../services'
+import { deleteDownloadWithLinkedConversions } from './download-deletion'
 import { registerIpcHandler } from './handle'
 import { createPathGuard } from './path-guard'
 import { createBroadcastThrottle } from './broadcast-throttle'
@@ -35,6 +37,15 @@ export function registerIpc(services: Services): void {
     const directory = await pathGuard.assertWithinDownloadDirectory(options.directory)
     return services.downloads.create({ ...options, directory })
   })
+  registerIpcHandler(
+    ipcMain,
+    IPC_CHANNELS.downloadCreateAndStart,
+    downloadOptionsSchema,
+    async (options) => {
+      await pathGuard.assertWithinDownloadDirectory(options.directory)
+      return createAndStartDownload(services.downloads, options)
+    }
+  )
   registerIpcHandler(ipcMain, IPC_CHANNELS.playlistDownload, playlistDownloadSchema, async (options) => {
     const directory = await pathGuard.assertWithinDownloadDirectory(options.directory)
     return services.downloads.downloadPlaylist({ ...options, directory })
@@ -54,14 +65,9 @@ export function registerIpc(services: Services): void {
   registerIpcHandler(ipcMain, IPC_CHANNELS.downloadCancel, idSchema, ({ id }) =>
     services.downloads.cancel(id)
   )
-  registerIpcHandler(ipcMain, IPC_CHANNELS.downloadDelete, idSchema, async ({ id }) => {
-    const download = await services.downloads.get(id)
-    if (download.status === 'completed' && download.destination) {
-      await services.conversions.removeForInput(download.destination)
-    }
-    const removed = await services.downloads.remove(id)
-    return removed !== undefined
-  })
+  registerIpcHandler(ipcMain, IPC_CHANNELS.downloadDelete, idSchema, ({ id }) =>
+    deleteDownloadWithLinkedConversions(id, services.downloads, services.conversions)
+  )
   registerIpcHandler(ipcMain, IPC_CHANNELS.downloadRetry, idSchema, ({ id }) =>
     services.downloads.retry(id)
   )
