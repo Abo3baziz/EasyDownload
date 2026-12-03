@@ -1,0 +1,35 @@
+# E-011: Add a "Clear queue" action (FR-012 gap)
+
+- **Status:** Open
+- **Priority:** Medium
+- **Category:** Feature / Queue
+- **Branch:** `feature/clear-queue`
+
+## Source
+
+- `docs/REQUIREMENTS.md:312-324` — FR-012 requires "Allow clearing the queue"
+- `src/shared/constants/ipc.ts:2-32` — no clear-queue channel
+- `src/main/services/download/download-manager.ts:788-794` — only per-playlist cancellation exists
+- `src/renderer/pages/DownloadsPage.tsx:489-529` — only per-item Cancel
+
+## Problem
+
+FR-012 explicitly requires clearing the queue, but the app only supports cancelling downloads one at a
+time. With a large playlist or many queued downloads, the user must click Cancel for every row. There
+is no queue-level action in the Queue section.
+
+## Fix
+
+- Add a main-process operation (e.g. `download:clear-queue`) that:
+  - cancels/removes all `queued` jobs (and optionally `paused` jobs, clearly defined),
+  - leaves active downloads running unless explicitly included,
+  - emits state updates and persists terminal records exactly like per-item cancel.
+- Add a Queue header action with a confirmation and a result summary (e.g. "5 downloads cancelled").
+- Keep playlist-level semantics intact.
+
+## Acceptance Criteria
+
+- [ ] The Queue section offers a Clear queue action when queued downloads exist.
+- [ ] All queued jobs move to cancelled (or the agreed terminal state) and are persisted.
+- [ ] Active downloads are not silently killed unless the UX says so.
+- [ ] Tests cover empty queue, queued jobs, and mixed active/queued states.

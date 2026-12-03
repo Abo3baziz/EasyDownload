@@ -1,0 +1,46 @@
+# S-003: Settings update lets the renderer redefine the trusted download root
+
+- **Status:** Open
+- **Priority:** High
+- **Category:** Security / IPC boundary
+- **Branch:** `bugfix/settings-download-root-trust`
+
+## Source
+
+- `src/shared/schemas/index.ts:37-43` — `downloadDirectory` is only `z.string().min(1)`
+- `src/main/ipc/index.ts:91-93` — `settings:update` accepts the full settings object from the renderer
+- `src/main/services/settings/settings-manager.ts:72-80` — persists it without filesystem validation
+- `src/main/ipc/path-guard.ts:13-21` — every file/download/conversion check uses that stored value as the root
+- `src/main/ipc/index.ts:30-37,78-100` — `download:create`, `playlist:download`, `file:open`,
+  `file:open-location`, and `conversion:start` then trust it
+
+## Problem
+
+The renderer is treated as untrusted (ADR-007), but it can change the root of the path guard with one
+`settings:update` call. For example, a compromised renderer can:
+
+1. Save `downloadDirectory: "C:\\"` (or any existing directory).
+2. Call `file:open` with any path under it, or start a download writing anywhere under it.
+
+The containment added for B-001 is therefore only as strong as the renderer-controlled setting.
+Relative and non-existent paths are also accepted, and the settings UI's native-directory-dialog
+constraint is not enforced at the IPC boundary.
+
+## Fix
+
+> Related: B-001 (IPC path validation) — that fix is undermined while the renderer controls the root.
+
+- Do not accept `downloadDirectory` from the general `settings:update` payload.
+- Add a dedicated channel bound to the native directory dialog: either update the setting inside the
+  dialog handler, or return a short-lived token/nonce the renderer must present.
+- Validate the path server-side: absolute, existing, directory (not file), canonicalized via
+  `realpath`; keep a main-owned allowlist of roots the user has actually selected.
+- Keep the path guard consumed by file/download/conversion actions; never let renderer input define
+  the trusted root directly.
+
+## Acceptance Criteria
+
+- [ ] A forged `settings:update` cannot change the download root.
+- [ ] The user can still change it through the native dialog flow.
+- [ ] Relative/non-directory paths are rejected with a clear error.
+- [ ] Tests cover forged settings, traversal, and the valid dialog flow.

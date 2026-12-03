@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-03
+
+### Documentation
+
+- Added the 2026-12-03 deep-review task set to `docs/tasks/` (B-019–B-035, S-003–S-004, E-009–E-016, R-007) covering download-path trust, retry/error classification, destination recovery, conversion races, renderer reconciliation, and filesystem hygiene.
+- Corrected the release version and requirement range referenced in `PROJECT_PROGRESS.md`.
+
 ## 2026-08-26 (v1.3.1)
 
 ### Fixed
