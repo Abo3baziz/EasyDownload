@@ -299,6 +299,7 @@ interface PlaylistProgress {
   total: number
   skipped: number
   activeCredit: number
+  runId?: string
 }
 
 function playlistProgressById(downloads: Download[]): Map<string, PlaylistProgress> {
@@ -328,7 +329,13 @@ function playlistProgressById(downloads: Download[]): Map<string, PlaylistProgre
         (download) => download.status === 'downloading' || download.status === 'processing'
       )
       .reduce((sum, download) => sum + (download.progress.percent ?? 0) / 100, 0)
-    progress.set(playlistId, { completed, total, skipped, activeCredit })
+    progress.set(playlistId, {
+      completed,
+      total,
+      skipped,
+      activeCredit,
+      runId: latest.playlistRunId
+    })
   }
   return progress
 }
@@ -357,6 +364,13 @@ function groupByPlaylist(downloads: Download[]): PlaylistGroupEntry[] {
     }
     group.items.push(download)
   }
+  for (const group of groups) {
+    if (group.playlistId) {
+      group.items.sort(
+        (a, b) => (a.playlistIndex ?? Number.MAX_SAFE_INTEGER) - (b.playlistIndex ?? Number.MAX_SAFE_INTEGER)
+      )
+    }
+  }
   return groups
 }
 
@@ -367,14 +381,27 @@ function DownloadList({
   ...props
 }: DownloadListProps) {
   const progressById = playlistProgressById(playlistProgress)
+  const ownProgressById = playlistProgressById(downloads)
   return (
     <ul className='download-list'>
-      {groupByPlaylist(downloads).map((group) =>
-        group.playlistId ? (
+      {groupByPlaylist(downloads).map((group) => {
+        const global = progressById.get(group.playlistId ?? '')
+        const own = ownProgressById.get(group.playlistId ?? '')
+        const runIds = new Set(
+          group.items
+            .map((download) => download.playlistRunId)
+            .filter((runId): runId is string => runId !== undefined)
+        )
+        const progress =
+          global &&
+          (runIds.size === 0 || !global.runId || runIds.has(global.runId))
+            ? global
+            : own
+        return group.playlistId ? (
           <PlaylistGroup
             key={group.key}
             group={group}
-            progress={progressById.get(group.playlistId)}
+            progress={progress}
             onCancelPlaylist={onCancelPlaylist}
             {...props}
           />
@@ -385,7 +412,7 @@ function DownloadList({
             {...props}
           />
         )
-      )}
+      })}
     </ul>
   )
 }

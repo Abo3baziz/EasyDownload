@@ -32,7 +32,8 @@ the app restarts or the list is refreshed.
   completed file is re-downloaded.
 - Pruned records now emit `download:deleted` events and drop their pending media/config state, so the
   renderer also stops showing them.
-- Added a test for a completed playlist entry whose file disappeared.
+- Added tests for a completed playlist entry whose file disappeared and for the emitted deletion
+  event.
 
 ## Acceptance Criteria
 

@@ -55,7 +55,7 @@ export function HomeStateProvider({ children }: { children: ReactNode }) {
 
   const applyDownload = useCallback((download: Download, fromSnapshot = false) => {
     const latest = latestByIdRef.current.get(download.id)
-    if (fromSnapshot && latest !== undefined && download.updatedAt < latest) {
+    if (fromSnapshot && latest !== undefined && download.updatedAt <= latest) {
       return
     }
     latestByIdRef.current.set(download.id, Math.max(download.updatedAt, latest ?? 0))
@@ -69,7 +69,9 @@ export function HomeStateProvider({ children }: { children: ReactNode }) {
       }
       if (ids.size === 0) {
         entries.delete(download.playlistId)
-        playlistGuard.current.delete(download.playlistId)
+        if (!fromSnapshot) {
+          playlistGuard.current.delete(download.playlistId)
+        }
       } else {
         entries.set(download.playlistId, ids)
       }

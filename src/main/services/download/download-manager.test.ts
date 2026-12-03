@@ -1486,6 +1486,51 @@ describe('createDownloadManager', () => {
     )
   })
 
+  it('rejects a single download for an active playlist entry', async () => {
+    const ytDlp = createMockYtDlp()
+    const playlistInspection = deferred<YtDlpMedia>()
+    ytDlp.inspectFlat.mockResolvedValue({
+      id: 'PL123',
+      title: 'My Playlist',
+      _type: 'playlist',
+      entries: [
+        { id: 'v1', title: 'Video One', url: 'https://example.com/watch?v=1' }
+      ]
+    })
+    ytDlp.inspect.mockReturnValue(playlistInspection.promise)
+    const manager = createDownloadManager({ ytDlp, generateId: () => 'dl-1' })
+
+    await manager.downloadPlaylist({
+      url: 'https://www.youtube.com/playlist?list=PL123',
+      preset: '720',
+      directory: 'D:\\Downloads'
+    })
+    await flush()
+
+    await expect(
+      manager.create({
+        url: 'https://example.com/watch?v=1',
+        formatId: '18',
+        directory: 'D:\\Downloads'
+      })
+    ).rejects.toThrow('This video is already queued or downloading in this format.')
+
+    playlistInspection.resolve({
+      id: 'v1',
+      title: 'Video One',
+      formats: [
+        {
+          format_id: '18',
+          ext: 'mp4',
+          height: 360,
+          vcodec: 'avc1',
+          acodec: 'mp4a',
+          url: 'https://example.com/18.mp4'
+        }
+      ]
+    })
+  })
+
   it('allows downloading the same video at a different format after completion', async () => {
     const records = [terminalRecord({ id: 'dl-old', status: 'completed' })]
     const { history } = createMockHistory(records)
@@ -1561,6 +1606,21 @@ describe('createDownloadManager', () => {
     await expect(existing.getKnownDirectories()).resolves.toEqual(['D:\\Downloads'])
     await expect(missing.getKnownDirectories()).resolves.toEqual([])
     await expect(failed.getKnownDirectories()).resolves.toEqual([])
+  })
+
+  it('emits a deletion when pruning a completed download with a missing file', async () => {
+    const record = terminalRecord({ destination: 'D:\\Downloads\\gone.mp4' })
+    const { history } = createMockHistory([record])
+    const manager = createDownloadManager({
+      ytDlp: createMockYtDlp(),
+      history,
+      fileExistsAsync: async () => false
+    })
+    const deleted = vi.fn()
+    manager.onDelete(deleted)
+
+    await expect(manager.list()).resolves.toEqual([])
+    expect(deleted).toHaveBeenCalledWith(expect.objectContaining({ id: record.id }))
   })
 
   it('removes a completed download from history when its file no longer exists', async () => {
@@ -1842,6 +1902,33 @@ describe('createDownloadManager', () => {
       })
     })
 
+    it('skips playlist entries already active as individual downloads', async () => {
+      const ytDlp = createMockYtDlp()
+      const singleInspection = deferred<YtDlpMedia>()
+      ytDlp.inspect.mockReturnValue(singleInspection.promise)
+      ytDlp.inspectFlat.mockResolvedValue(
+        playlist({ id: 'v1', title: 'Video One', url: 'https://example.com/watch?v=1' })
+      )
+      const manager = createDownloadManager({ ytDlp, generateId: () => 'dl-1' })
+
+      await manager.create({
+        url: 'https://example.com/watch?v=1',
+        formatId: '18',
+        directory: 'D:\\Downloads'
+      })
+      await manager.start('dl-1')
+      await flush()
+
+      const result = await manager.downloadPlaylist({
+        url: PLAYLIST_URL,
+        preset: '720',
+        directory: 'D:\\Downloads'
+      })
+
+      expect(result).toEqual({ playlistId: 'PL123', created: 0, skipped: 1 })
+      singleInspection.resolve({ id: 'v1', title: 'Video One', formats: MEDIA_FORMATS })
+    })
+
     it('rejects starting a playlist that is already active', async () => {
       const ytDlp = createMockYtDlp()
       ytDlp.inspectFlat.mockResolvedValue(
@@ -1978,8 +2065,8 @@ describe('createDownloadManager', () => {
       const ytDlp = createMockYtDlp()
       ytDlp.inspectFlat.mockResolvedValue(
         playlist(
-          { id: 'v1', title: 'Video One', url: 'https://example.com/watch?v=1' },
-          { id: 'v2', title: 'Video Two', url: 'https://example.com/watch?v=2' }
+          { id: 'v2', title: 'Video Two', url: 'https://example.com/watch?v=2' },
+          { id: 'v3', title: 'Video Three', url: 'https://example.com/watch?v=3' }
         )
       )
       ytDlp.inspect.mockResolvedValue({ id: 'v1', title: 'Video One', formats: MEDIA_FORMATS })

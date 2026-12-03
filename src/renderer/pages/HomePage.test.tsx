@@ -3,6 +3,7 @@ import '@testing-library/jest-dom/vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Download } from '../../shared/types/download'
+import type { IpcResult } from '../../shared/types/ipc'
 import type { MediaInfo } from '../../shared/types/media'
 import type { PreloadApi } from '../../shared/types/preload'
 import { HomeStateProvider } from '../state/homeState'
@@ -309,6 +310,68 @@ describe('HomePage', () => {
     await submitUrl(url)
 
     expect(await screen.findByRole('button', { name: 'Downloading' })).toBeDisabled()
+  })
+
+  it('does not let a stale snapshot override a newer completed event', async () => {
+    const url = 'https://www.youtube.com/watch?v=abc'
+    window.mediaDownloader.inspectUrl = vi.fn().mockResolvedValue(
+      inspectResult({
+        id: 'abc',
+        title: 'Example Video',
+        website: 'www.youtube.com',
+        formats: [
+          { id: '18', label: '360p MP4', extension: 'mp4', hasVideo: true, hasAudio: true }
+        ]
+      })
+    )
+    let resolveList!: (value: IpcResult<Download[]>) => void
+    window.mediaDownloader.listDownloads = vi.fn(
+      () =>
+        new Promise<IpcResult<Download[]>>((resolve) => {
+          resolveList = resolve
+        })
+    )
+    const listeners: Array<(download: Download) => void> = []
+    window.mediaDownloader.onDownloadStateChange = vi.fn((listener) => {
+      listeners.push(listener)
+      return () => undefined
+    })
+
+    await submitUrl(url)
+
+    act(() => {
+      for (const listener of listeners) {
+        listener({
+          id: 'dl-1',
+          url,
+          formatId: '18',
+          status: 'completed',
+          progress: { percent: 100 },
+          createdAt: 1,
+          updatedAt: 2
+        })
+      }
+    })
+
+    await act(async () => {
+      resolveList({
+        ok: true,
+        data: [
+          {
+            id: 'dl-1',
+            url,
+            formatId: '18',
+            status: 'downloading',
+            progress: {},
+            createdAt: 1,
+            updatedAt: 2
+          }
+        ]
+      })
+    })
+
+    expect(screen.queryByRole('button', { name: 'Downloading' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Download' })).not.toBeDisabled()
   })
 
   it('restores active playlist progress from the snapshot', async () => {

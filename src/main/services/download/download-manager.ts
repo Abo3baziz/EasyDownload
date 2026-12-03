@@ -624,6 +624,14 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
     )
   }
 
+  function hasActiveUrl(url: string): boolean {
+    const normalized = normalizeUrl(url)
+    return [...jobs.values()].some(
+      (download) =>
+        !isTerminal(download.status) && normalizeUrl(download.url) === normalized
+    )
+  }
+
   async function doCancel(id: string): Promise<Download> {
     clearTransientRetry(id)
     const download = getOrThrow(id)
@@ -674,8 +682,10 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       const alreadyActive = [...jobs.values()].some(
         (download) =>
           normalizeUrl(download.url) === normalizeUrl(optionsPayload.url) &&
-          download.formatId === optionsPayload.formatId &&
-          !isTerminal(download.status)
+          !isTerminal(download.status) &&
+          (download.formatId === optionsPayload.formatId ||
+            download.formatId === undefined ||
+            optionsPayload.formatId === undefined)
       )
       if (alreadyActive) {
         throw new AppError(
@@ -805,7 +815,11 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       const candidates: Array<{ entry: (typeof entries)[number]; index: number }> = []
       for (const [index, entry] of entries.entries()) {
         const normalizedUrl = normalizeUrl(entry.url)
-        if (seenUrls.has(normalizedUrl) || hasCompletedUrl(entry.url)) {
+        if (
+          seenUrls.has(normalizedUrl) ||
+          hasCompletedUrl(entry.url) ||
+          hasActiveUrl(entry.url)
+        ) {
           skipped += 1
           continue
         }

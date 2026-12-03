@@ -43,8 +43,11 @@ entries can appear in reverse/inconsistent playlist order.
 - Playlist jobs now carry `playlistRunId` and `playlistSkipped` (flat, backward-compatible fields).
 - The Home card and Downloads group compute totals from the latest run, count skipped entries as
   completed, and show "N skipped".
+- Day/section groups choose the aggregate for the run represented by their own entries, so an older
+  day group no longer shows the newest run's counters.
+- Playlist entries are sorted by `playlistIndex` for stable display.
 - Backfill/retry config reconstruction preserves the run id and skip count.
-- Added renderer tests for skipped entries and mixed runs.
+- Added renderer tests for skipped entries, mixed runs, and per-day group aggregates.
 
 ## Acceptance Criteria
 

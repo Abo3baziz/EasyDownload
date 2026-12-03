@@ -41,8 +41,13 @@ The downloads list itself is correct (it pulls a snapshot), so Home and Download
 - `HomeStateProvider` now hydrates from `listDownloads()` after subscribing to live events, using the
   latest `updatedAt` per id so a stale snapshot cannot override a newer terminal event. Paused jobs
   count as in progress for both format buttons and playlist activity.
-- The server now rejects a duplicate video+format while an identical job is queued/in progress, and
-  rejects a playlist start while that playlist has non-terminal entries.
+- The server now rejects a duplicate video while an identical job is queued/in progress, including
+  playlist entries whose concrete format is not resolved yet, and rejects a playlist start while
+  that playlist has non-terminal entries.
+- Playlist starts also skip entries that are already active as single downloads or in another
+  playlist.
+- Snapshot records at the same `updatedAt` as a live event are ignored, and snapshot terminal records
+  never clear the in-flight playlist guard.
 
 ## Acceptance Criteria
 

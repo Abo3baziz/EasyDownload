@@ -902,6 +902,50 @@ describe('DownloadsPage', () => {
     ).toBeInTheDocument()
   })
 
+  it("keeps each day group's own playlist aggregate", async () => {
+    const now = Date.now()
+    const oldEntry = (id: string, index: number): Download => ({
+      id,
+      url: `https://www.youtube.com/watch?v=old-${id}`,
+      title: `Old ${index}`,
+      status: 'completed',
+      progress: { percent: 100 },
+      playlistId: 'PL123',
+      playlistTitle: 'My Playlist',
+      playlistRunId: 'run-0',
+      playlistIndex: index,
+      playlistCount: 3,
+      createdAt: now - 86_400_000,
+      updatedAt: now - 86_400_000
+    })
+    const newEntry: Download = {
+      id: 'dl-new',
+      url: 'https://www.youtube.com/watch?v=new',
+      title: 'New video',
+      status: 'completed',
+      progress: { percent: 100 },
+      playlistId: 'PL123',
+      playlistTitle: 'My Playlist',
+      playlistRunId: 'run-1',
+      playlistIndex: 1,
+      playlistCount: 2,
+      playlistSkipped: 1,
+      createdAt: now,
+      updatedAt: now
+    }
+    window.mediaDownloader.listDownloads = vi.fn().mockResolvedValue({
+      ok: true,
+      data: [oldEntry('dl-old-1', 1), oldEntry('dl-old-2', 2), newEntry]
+    })
+
+    renderSection('completed')
+
+    expect(await screen.findByText('2 of 3 videos · 67%')).toBeInTheDocument()
+    expect(
+      screen.getByText('2 of 2 videos · 100% · 1 skipped')
+    ).toBeInTheDocument()
+  })
+
   it('shows a progress bar for every active playlist entry even without progress data yet', async () => {
     const entry = (id: string, status: Download['status'], percent?: number): Download => ({
       id,
