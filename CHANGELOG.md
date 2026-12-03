@@ -19,6 +19,7 @@
 - The Home page now restores in-progress download/playlist state from the download snapshot after a renderer reload, and the manager rejects duplicate active jobs (B-025).
 - Playlist aggregates use the latest run, count skipped entries as completed, show the skipped count, and keep re-run totals consistent (B-027).
 - Playlist starts prune missing completed files first, so entries whose files disappeared are downloaded again; pruned records are broadcast to the renderer (B-029).
+- Conversion output paths are reserved across queued jobs, FFmpeg writes to a unique temp file, and publication never overwrites an existing file; a collision or external file can no longer hang FFmpeg or delete another conversion's output (B-026).
 
 ## 2026-08-26 (v1.3.1)
 

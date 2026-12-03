@@ -14,6 +14,14 @@ import type {
 } from '../ffmpeg/ffmpeg-service'
 import { buildConversionOutputPath, createConversionManager } from './conversion-manager'
 
+function createTestManager(options: Parameters<typeof createConversionManager>[0]) {
+  return createConversionManager({
+    tempPathFor: (output) => output,
+    publishFile: async () => undefined,
+    ...options
+  })
+}
+
 function deferred<T>() {
   let resolve!: (value: T) => void
   let reject!: (reason?: unknown) => void
@@ -113,7 +121,7 @@ describe('createConversionManager', () => {
     const ffmpeg = createMockFfmpeg()
     const { handle } = mockHandle()
     ffmpeg.extractAudio.mockReturnValue(handle)
-    const manager = createConversionManager({ ffmpeg, generateId: () => 'cv-1' })
+    const manager = createTestManager({ ffmpeg, generateId: () => 'cv-1' })
     const updates: string[] = []
     manager.onUpdate((conversion) => updates.push(`${conversion.id}:${conversion.status}`))
 
@@ -142,7 +150,7 @@ describe('createConversionManager', () => {
     const ffmpeg = createMockFfmpeg()
     const { handle } = mockHandle()
     ffmpeg.convert.mockReturnValue(handle)
-    const manager = createConversionManager({ ffmpeg, generateId: () => 'cv-1' })
+    const manager = createTestManager({ ffmpeg, generateId: () => 'cv-1' })
     const options: ConversionStartOptions = {
       type: 'convert',
       input: 'C:\\Downloads\\in.mkv',
@@ -168,7 +176,7 @@ describe('createConversionManager', () => {
     const ffmpeg = createMockFfmpeg()
     const { handle, completion } = mockHandle()
     ffmpeg.extractAudio.mockReturnValue(handle)
-    const manager = createConversionManager({ ffmpeg, generateId: () => 'cv-1' })
+    const manager = createTestManager({ ffmpeg, generateId: () => 'cv-1' })
     await manager.start(OPTIONS)
 
     completion.resolve({ exitCode: 0, stdout: '', stderr: '', cancelled: false })
@@ -189,7 +197,7 @@ describe('createConversionManager', () => {
         return handle
       }
     )
-    const manager = createConversionManager({ ffmpeg, generateId: () => 'cv-1' })
+    const manager = createTestManager({ ffmpeg, generateId: () => 'cv-1' })
     await manager.start(OPTIONS)
 
     const progress: ConversionProgress[] = []
@@ -206,7 +214,7 @@ describe('createConversionManager', () => {
     const ffmpeg = createMockFfmpeg()
     const { handle, completion } = mockHandle()
     ffmpeg.extractAudio.mockReturnValue(handle)
-    const manager = createConversionManager({ ffmpeg, generateId: () => 'cv-1' })
+    const manager = createTestManager({ ffmpeg, generateId: () => 'cv-1' })
     await manager.start(OPTIONS)
 
     completion.reject(new AppError('ProcessingError', 'FFmpeg could not process the media file.'))
@@ -221,7 +229,7 @@ describe('createConversionManager', () => {
     const ffmpeg = createMockFfmpeg()
     const { handle, completion } = mockHandle()
     ffmpeg.extractAudio.mockReturnValue(handle)
-    const manager = createConversionManager({ ffmpeg, generateId: () => 'cv-1' })
+    const manager = createTestManager({ ffmpeg, generateId: () => 'cv-1' })
     await manager.start(OPTIONS)
 
     await manager.cancel('cv-1')
@@ -236,7 +244,7 @@ describe('createConversionManager', () => {
     const ffmpeg = createMockFfmpeg()
     const { handle, cancel, completion } = mockHandle()
     ffmpeg.extractAudio.mockReturnValue(handle)
-    const manager = createConversionManager({ ffmpeg, generateId: () => 'cv-1' })
+    const manager = createTestManager({ ffmpeg, generateId: () => 'cv-1' })
     await manager.start(OPTIONS)
 
     await manager.cancel('cv-1')
@@ -249,7 +257,7 @@ describe('createConversionManager', () => {
   it('rejects cancelling a completed conversion', async () => {    const ffmpeg = createMockFfmpeg()
     const { handle, completion } = mockHandle()
     ffmpeg.extractAudio.mockReturnValue(handle)
-    const manager = createConversionManager({ ffmpeg, generateId: () => 'cv-1' })
+    const manager = createTestManager({ ffmpeg, generateId: () => 'cv-1' })
     await manager.start(OPTIONS)
     completion.resolve({ exitCode: 0, stdout: '', stderr: '', cancelled: false })
     await flush()
@@ -306,7 +314,7 @@ describe('createConversionManager', () => {
   it('rejects a start when the source file does not exist', async () => {
     const ffmpeg = createMockFfmpeg()
     const statFile = vi.fn().mockResolvedValue(undefined)
-    const manager = createConversionManager({ ffmpeg, generateId: () => 'cv-1', statFile })
+    const manager = createTestManager({ ffmpeg, generateId: () => 'cv-1', statFile })
 
     await expect(manager.start(OPTIONS)).rejects.toMatchObject({ code: 'FilesystemError' })
     expect(ffmpeg.extractAudio).not.toHaveBeenCalled()
@@ -317,7 +325,7 @@ describe('createConversionManager', () => {
     const { handle } = mockHandle()
     ffmpeg.extractAudio.mockReturnValue(handle)
     let sequence = 0
-    const manager = createConversionManager({ ffmpeg, generateId: () => `cv-${++sequence}` })
+    const manager = createTestManager({ ffmpeg, generateId: () => `cv-${++sequence}` })
 
     await manager.start(OPTIONS)
     await manager.start({
@@ -334,7 +342,7 @@ describe('createConversionManager', () => {
     const { handle, completion } = mockHandle()
     ffmpeg.extractAudio.mockReturnValue(handle)
     const { history, save } = createMockHistory()
-    const manager = createConversionManager({ ffmpeg, history, generateId: () => 'cv-1' })
+    const manager = createTestManager({ ffmpeg, history, generateId: () => 'cv-1' })
     await manager.start(OPTIONS)
 
     completion.resolve({ exitCode: 0, stdout: '', stderr: '', cancelled: false })
@@ -356,7 +364,7 @@ describe('createConversionManager', () => {
       .fn()
       .mockResolvedValueOnce({ size: 100, isFile: true })
       .mockResolvedValueOnce({ size: 5_000, isFile: true })
-    const manager = createConversionManager({ ffmpeg, generateId: () => 'cv-1', statFile })
+    const manager = createTestManager({ ffmpeg, generateId: () => 'cv-1', statFile })
     const options: ConversionStartOptions = {
       ...OPTIONS,
       title: 'Example Video',
@@ -383,7 +391,7 @@ describe('createConversionManager', () => {
     const { handle, completion } = mockHandle()
     ffmpeg.extractAudio.mockReturnValue(handle)
     const { history, save } = createMockHistory()
-    const manager = createConversionManager({ ffmpeg, history, generateId: () => 'cv-1' })
+    const manager = createTestManager({ ffmpeg, history, generateId: () => 'cv-1' })
     await manager.start(OPTIONS)
 
     completion.reject(new AppError('ProcessingError', 'FFmpeg could not process the media file.'))
@@ -398,7 +406,7 @@ describe('createConversionManager', () => {
     const { handle, completion } = mockHandle()
     ffmpeg.extractAudio.mockReturnValue(handle)
     const { history, save } = createMockHistory()
-    const manager = createConversionManager({ ffmpeg, history, generateId: () => 'cv-1' })
+    const manager = createTestManager({ ffmpeg, history, generateId: () => 'cv-1' })
     await manager.start(OPTIONS)
 
     await manager.cancel('cv-1')
@@ -414,7 +422,7 @@ describe('createConversionManager', () => {
     const { handle, completion } = mockHandle()
     ffmpeg.convert.mockReturnValue(handle)
     const { history, save } = createMockHistory()
-    const manager = createConversionManager({ ffmpeg, history, generateId: () => 'cv-1' })
+    const manager = createTestManager({ ffmpeg, history, generateId: () => 'cv-1' })
     await manager.start({
       type: 'convert',
       input: 'C:\\Downloads\\in.mkv',
@@ -432,7 +440,7 @@ describe('createConversionManager', () => {
   it('loads persisted conversions on startup', async () => {
     const { history } = createMockHistory([completedConversionRecord()])
     const ffmpeg = createMockFfmpeg()
-    const manager = createConversionManager({ ffmpeg, history, generateId: () => 'cv-new' })
+    const manager = createTestManager({ ffmpeg, history, generateId: () => 'cv-new' })
 
     await expect(manager.list()).resolves.toEqual([
       expect.objectContaining({ id: 'cv-old', status: 'completed' })
@@ -447,7 +455,7 @@ describe('createConversionManager', () => {
       output: 'C:\\Downloads\\Other.mp3'
     })
     const { history, save } = createMockHistory([linked, unrelated])
-    const manager = createConversionManager({ ffmpeg: createMockFfmpeg(), history })
+    const manager = createTestManager({ ffmpeg: createMockFfmpeg(), history })
 
     await expect(manager.removeForInput(linked.input)).resolves.toEqual([linked])
 
@@ -459,7 +467,7 @@ describe('createConversionManager', () => {
     const ffmpeg = createMockFfmpeg()
     const { handle } = mockHandle()
     ffmpeg.extractAudio.mockReturnValue(handle)
-    const manager = createConversionManager({ ffmpeg, generateId: () => 'cv-1' })
+    const manager = createTestManager({ ffmpeg, generateId: () => 'cv-1' })
     await manager.start(OPTIONS)
 
     await expect(manager.removeForInput(OPTIONS.input)).rejects.toThrow(
@@ -475,7 +483,7 @@ describe('createConversionManager', () => {
     const { handle, completion } = mockHandle()
     ffmpeg.extractAudio.mockReturnValue(handle)
     const { history, save } = createMockHistory()
-    const manager = createConversionManager({ ffmpeg, history, generateId: () => 'cv-1' })
+    const manager = createTestManager({ ffmpeg, history, generateId: () => 'cv-1' })
     await manager.start(OPTIONS)
     completion.resolve({ exitCode: 0, stdout: '', stderr: '', cancelled: false })
     await flush()
@@ -492,7 +500,7 @@ describe('createConversionManager', () => {
     const { handle, completion, cancel } = mockHandle()
     ffmpeg.extractAudio.mockReturnValue(handle)
     const { history, save } = createMockHistory()
-    const manager = createConversionManager({ ffmpeg, history, generateId: () => 'cv-1' })
+    const manager = createTestManager({ ffmpeg, history, generateId: () => 'cv-1' })
     await manager.start(OPTIONS)
 
     const shutdown = manager.shutdown()
@@ -507,9 +515,127 @@ describe('createConversionManager', () => {
   })
 
   it('shutdown completes when there are no running conversions', async () => {
-    const manager = createConversionManager({ ffmpeg: createMockFfmpeg() })
+    const manager = createTestManager({ ffmpeg: createMockFfmpeg() })
 
     await expect(manager.shutdown()).resolves.toBeUndefined()
+  })
+
+  it('writes to a temp file and publishes it on success', async () => {
+    const ffmpeg = createMockFfmpeg()
+    const { handle, completion } = mockHandle()
+    ffmpeg.extractAudio.mockReturnValue(handle)
+    const publishFile = vi.fn().mockResolvedValue(undefined)
+    const deleteFile = vi.fn()
+    const manager = createTestManager({
+      ffmpeg,
+      generateId: () => 'cv-1',
+      tempPathFor: (output) => `${output}.part`,
+      publishFile,
+      deleteFile,
+      statFile: async () => ({ size: 42 })
+    })
+
+    await manager.start(OPTIONS)
+    await flush()
+    const finalOutput = join('C:\\Downloads', 'Example [abc].mp3')
+    expect(ffmpeg.extractAudio).toHaveBeenCalledWith(
+      expect.objectContaining({ output: `${finalOutput}.part`, overwrite: false }),
+      expect.any(Object)
+    )
+
+    completion.resolve({ exitCode: 0, stdout: '', stderr: '', cancelled: false })
+    await flush()
+
+    expect(publishFile).toHaveBeenCalledWith(`${finalOutput}.part`, finalOutput)
+    expect(deleteFile).not.toHaveBeenCalled()
+    await expect(manager.list()).resolves.toEqual([
+      expect.objectContaining({ status: 'completed', output: finalOutput, fileSize: 42 })
+    ])
+  })
+
+  it('deletes only the temp attempt when a conversion fails', async () => {
+    const ffmpeg = createMockFfmpeg()
+    const { handle, completion } = mockHandle()
+    ffmpeg.extractAudio.mockReturnValue(handle)
+    const deleteFile = vi.fn().mockResolvedValue(undefined)
+    const manager = createTestManager({
+      ffmpeg,
+      generateId: () => 'cv-1',
+      tempPathFor: (output) => `${output}.part`,
+      deleteFile
+    })
+    const finalOutput = join('C:\\Downloads', 'Example [abc].mp3')
+
+    await manager.start(OPTIONS)
+    await flush()
+    completion.reject(new Error('ffmpeg failed'))
+    await flush()
+
+    expect(deleteFile).toHaveBeenCalledWith(`${finalOutput}.part`)
+    expect(deleteFile).not.toHaveBeenCalledWith(finalOutput)
+    await expect(manager.list()).resolves.toEqual([
+      expect.objectContaining({ status: 'failed', output: finalOutput })
+    ])
+  })
+
+  it('reserves distinct output paths for queued conversions', async () => {
+    const ffmpeg = createMockFfmpeg()
+    const { handle, completion } = mockHandle()
+    ffmpeg.convert.mockReturnValue(handle)
+    const manager = createTestManager({
+      ffmpeg,
+      maxConcurrent: 1,
+      generateId: (() => {
+        let sequence = 0
+        return () => `cv-${++sequence}`
+      })(),
+      fileExists: () => false
+    })
+    const base = join('C:\\Downloads', 'clip')
+    const first = { type: 'convert' as const, input: `${base}.webm`, videoCodec: 'h264' as const }
+    const second = { type: 'convert' as const, input: `${base}.mov`, videoCodec: 'h264' as const }
+
+    await manager.start(first)
+    await manager.start(second)
+
+    const conversions = await manager.list()
+    expect(conversions[0]?.output).toBe(`${base}.mp4`)
+    expect(conversions[1]?.output).toBe(`${base} [2].mp4`)
+    completion.resolve({ exitCode: 0, stdout: '', stderr: '', cancelled: false })
+    await flush()
+  })
+
+  it('picks a fresh output when the final file appears while encoding', async () => {
+    const ffmpeg = createMockFfmpeg()
+    const { handle, completion } = mockHandle()
+    ffmpeg.extractAudio.mockReturnValue(handle)
+    let encoding = false
+    const publishFile = vi.fn().mockResolvedValue(undefined)
+    const manager = createTestManager({
+      ffmpeg,
+      generateId: () => 'cv-1',
+      tempPathFor: (output) => `${output}.part`,
+      publishFile,
+      fileExists: (path) => encoding && path === join('C:\\Downloads', 'Example [abc].mp3')
+    })
+    const finalOutput = join('C:\\Downloads', 'Example [abc].mp3')
+
+    await manager.start(OPTIONS)
+    await flush()
+    encoding = true
+    completion.resolve({ exitCode: 0, stdout: '', stderr: '', cancelled: false })
+    await flush()
+
+    expect(publishFile).toHaveBeenCalledWith(
+      `${finalOutput}.part`,
+      join('C:\\Downloads', 'Example [abc] [2].mp3')
+    )
+    await expect(manager.list()).resolves.toEqual([
+      expect.objectContaining({
+        status: 'completed',
+        output: join('C:\\Downloads', 'Example [abc] [2].mp3')
+      })
+    ])
   })
 
   it('picks a non-colliding output path when the default already exists', async () => {
@@ -518,7 +644,7 @@ describe('createConversionManager', () => {
     ffmpeg.extractAudio.mockReturnValue(handle)
     const defaultOutput = join('C:\\Downloads', 'Example [abc].mp3')
     const suffixedOutput = join('C:\\Downloads', 'Example [abc] [2].mp3')
-    const manager = createConversionManager({
+    const manager = createTestManager({
       ffmpeg,
       generateId: () => 'cv-1',
       fileExists: (path) => path === defaultOutput
@@ -537,7 +663,7 @@ describe('createConversionManager', () => {
     const ffmpeg = createMockFfmpeg()
     const { handle } = mockHandle()
     ffmpeg.extractAudio.mockReturnValue(handle)
-    const manager = createConversionManager({
+    const manager = createTestManager({
       ffmpeg,
       generateId: () => 'cv-1',
       fileExists: (path) => !/\[4\]\.mp3$/.test(path)
@@ -552,7 +678,7 @@ describe('createConversionManager', () => {
     const ffmpeg = createMockFfmpeg()
     const { handle } = mockHandle()
     ffmpeg.convert.mockReturnValue(handle)
-    const manager = createConversionManager({
+    const manager = createTestManager({
       ffmpeg,
       generateId: () => 'cv-1',
       fileExists: () => false
@@ -576,7 +702,7 @@ describe('createConversionManager', () => {
     const { handle, completion } = mockHandle()
     ffmpeg.extractAudio.mockReturnValue(handle)
     const deleteFile = vi.fn().mockResolvedValue(undefined)
-    const manager = createConversionManager({
+    const manager = createTestManager({
       ffmpeg,
       generateId: () => 'cv-1',
       deleteFile
@@ -598,7 +724,7 @@ describe('createConversionManager', () => {
     const { handle, completion } = mockHandle()
     ffmpeg.extractAudio.mockReturnValue(handle)
     const deleteFile = vi.fn().mockResolvedValue(undefined)
-    const manager = createConversionManager({
+    const manager = createTestManager({
       ffmpeg,
       generateId: () => 'cv-1',
       deleteFile
@@ -616,7 +742,7 @@ describe('createConversionManager', () => {
     const ffmpeg = createMockFfmpeg()
     const { handle } = mockHandle()
     ffmpeg.extractAudio.mockReturnValue(handle)
-    const manager = createConversionManager({ ffmpeg, generateId: () => 'cv-1' })
+    const manager = createTestManager({ ffmpeg, generateId: () => 'cv-1' })
     await manager.start(OPTIONS)
 
     await expect(manager.start(OPTIONS)).rejects.toMatchObject({
@@ -631,7 +757,7 @@ describe('createConversionManager', () => {
     const ffmpeg = createMockFfmpeg()
     const { handle, completion } = mockHandle()
     ffmpeg.extractAudio.mockReturnValue(handle)
-    const manager = createConversionManager({ ffmpeg, generateId: () => 'cv-1' })
+    const manager = createTestManager({ ffmpeg, generateId: () => 'cv-1' })
     await manager.start(OPTIONS)
 
     completion.resolve({ exitCode: 0, stdout: '', stderr: '', cancelled: false })

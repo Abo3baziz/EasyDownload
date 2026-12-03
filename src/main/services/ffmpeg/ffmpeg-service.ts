@@ -53,6 +53,7 @@ export interface FfmpegServiceOptions {
 const PROGRESS_ARGS = ['-progress', 'pipe:1', '-nostats'] as const
 
 const OVERWRITE_ARG = ['-y'] as const
+const NO_OVERWRITE_ARG = ['-n'] as const
 
 export const VIDEO_CODEC_ARGS: Record<FfmpegVideoCodec, readonly string[]> = {
   copy: ['-c:v', 'copy'],
@@ -70,7 +71,7 @@ export const AUDIO_CODEC_ARGS: Record<FfmpegAudioCodec, readonly string[]> = {
 }
 
 function overwriteArgs(overwrite: boolean | undefined): readonly string[] {
-  return overwrite === false ? [] : OVERWRITE_ARG
+  return overwrite === false ? NO_OVERWRITE_ARG : OVERWRITE_ARG
 }
 
 export function buildConvertArgs(options: FfmpegConvertOptions): readonly string[] {

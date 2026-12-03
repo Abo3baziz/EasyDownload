@@ -46,6 +46,12 @@ describe('buildConvertArgs', () => {
     ])
   })
 
+  it('uses -n instead of prompting when overwrite is disabled', () => {
+    expect(
+      buildConvertArgs({ input: 'in.mkv', output: 'out.mp4', overwrite: false }).slice(0, 2)
+    ).toEqual(['-n', '-progress'])
+  })
+
   it('applies the requested video and audio codecs', () => {
     expect(
       buildConvertArgs({ input: 'in.mkv', output: 'out.mp4', videoCodec: 'h264', audioCodec: 'aac' })
@@ -87,6 +93,15 @@ describe('buildExtractAudioArgs', () => {
       '2',
       'audio.mp3'
     ])
+  })
+
+  it('uses -n instead of prompting when overwrite is disabled', () => {
+    expect(
+      buildExtractAudioArgs({ input: 'video.mp4', output: 'audio.mp3', overwrite: false }).slice(
+        0,
+        2
+      )
+    ).toEqual(['-n', '-progress'])
   })
 
   it('applies the requested audio codec', () => {
