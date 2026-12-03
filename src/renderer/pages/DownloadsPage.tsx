@@ -619,9 +619,17 @@ function ConvertedFilesList({
   onOpen: (path: string) => void
   onOpenLocation: (path: string) => void
 }) {
+  const seenOutputs = new Set<string>()
   const items = Object.values(conversions)
     .filter((conversion) => conversion.status === 'completed' && conversion.input === source)
     .sort((a, b) => b.createdAt - a.createdAt)
+    .filter((conversion) => {
+      if (seenOutputs.has(conversion.output)) {
+        return false
+      }
+      seenOutputs.add(conversion.output)
+      return true
+    })
   if (items.length === 0) {
     return null
   }

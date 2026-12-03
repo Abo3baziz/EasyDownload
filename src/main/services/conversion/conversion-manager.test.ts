@@ -449,6 +449,24 @@ describe('createConversionManager', () => {
     ])
   })
 
+  it('loads persisted video conversions on startup', async () => {
+    const video = completedConversionRecord({
+      id: 'cv-video',
+      type: 'convert',
+      output: 'C:\\Downloads\\Example [abc].mkv'
+    })
+    const { history } = createMockHistory([video])
+    const manager = createTestManager({
+      ffmpeg: createMockFfmpeg(),
+      history,
+      generateId: () => 'cv-new'
+    })
+
+    await expect(manager.list()).resolves.toEqual([
+      expect.objectContaining({ id: 'cv-video', type: 'convert', status: 'completed' })
+    ])
+  })
+
   it('clears completed video conversion history too', async () => {
     const video = completedConversionRecord({
       id: 'cv-video',

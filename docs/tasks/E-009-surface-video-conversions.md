@@ -39,7 +39,9 @@ the same treatment for video conversions.
   kind label, output format, size, date, Open converted file, and Open File Location actions.
 - Completed video conversions are now persisted alongside audio extractions and cleared with
   download history.
-- Added renderer tests for a completed video conversion and its open action.
+- The converted-file list deduplicates records that share an output path, keeping the newest.
+- Added renderer tests for a completed video conversion/open action, persisted video reload, and
+  output-path dedupe.
 
 ## Acceptance Criteria
 
