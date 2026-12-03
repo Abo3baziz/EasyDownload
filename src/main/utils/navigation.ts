@@ -24,13 +24,22 @@ export function isAllowedRendererNavigation(
 
   if (policy.devServerUrl) {
     try {
-      return target.origin === new URL(policy.devServerUrl).origin
+      const devServer = new URL(policy.devServerUrl)
+      const isHttp = (protocol: string): boolean =>
+        protocol === 'http:' || protocol === 'https:'
+      if (!isHttp(devServer.protocol) || !isHttp(target.protocol)) {
+        return false
+      }
+      return target.origin === devServer.origin
     } catch {
       return false
     }
   }
 
   if (target.protocol !== 'file:') {
+    return false
+  }
+  if (/%2f|%5c|%00/i.test(target.pathname)) {
     return false
   }
 

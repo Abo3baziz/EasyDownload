@@ -91,7 +91,7 @@ The user interface never touches the download engines or the file system directl
 
 **Persistence.** No database: four small JSON files in the OS user-data directory (`history.json`, `inspection-history.json`, `conversions.json`, `settings.json`) owned by main-process stores. Records are backward compatible (features were added as optional fields), deletion is metadata-only (files stay on disk), writes are chained to avoid interleaving, and persistence failures roll back and never break the download workflow.
 
-**Security (verified in source).** `contextIsolation: true`, `nodeIntegration: false`; the preload exposes only the typed bridge and never raw `ipcRenderer`, `shell`, `fs`, `child_process`, `process`, or `require`; new windows are denied (`setWindowOpenHandler` returns `{ action: 'deny' }`) and external links open only via `shell.openExternal`; URLs must parse as `http:`/`https:`; conversions accept only a structured operation and derive the output path next to the source; child processes use safe argument arrays so user input is never executed as a shell command. One documented hardening gap remains: the Chromium sandbox is currently disabled (`sandbox: false`) and is tracked as future work.
+**Security (verified in source).** `contextIsolation: true`, `nodeIntegration: false`; the preload exposes only the typed bridge and never raw `ipcRenderer`, `shell`, `fs`, `child_process`, `process`, or `require`; new windows are denied (`setWindowOpenHandler` returns `{ action: 'deny' }`) and external links open only via `shell.openExternal`; URLs must parse as `http:`/`https:`; conversions accept only a structured operation and derive the output path next to the source; child processes use safe argument arrays so user input is never executed as a shell command. The Chromium sandbox is enabled, top-level navigation/redirects are restricted to the app renderer, web permissions and webviews are denied, and the CSP blocks objects/frames/base changes.
 
 **Bundled dependencies.** Build scripts fetch platform binaries into `resources/bin/`; electron-builder packages them as `extraResources`; a runtime resolver finds the bundled binary with a PATH fallback, and yt-dlp is pointed at the bundled FFmpeg via `--ffmpeg-location`. The bundled yt-dlp adds roughly 15–20 MB and FFmpeg roughly 30 MB (uncompressed) to the installer — the deliberate trade-off that removes all setup burden from users.
 
@@ -123,7 +123,7 @@ Confirmed directly from the codebase:
 
 - Stack and versions: Electron 43.3, React 19.2, zod 4.4, electron-vite 5 / Vite 7.3, Vitest 4.1, React Testing Library, electron-builder 26, TypeScript `strict: true` in both `tsconfig.node.json` and `tsconfig.web.json`.
 - **326 tests passing today** (222 unit + 10 integration + 94 renderer) — from an actual `npm test` run. The case study's `docs/PORTFOLIO.md` states "371 tests (255 unit, 10 integration, 106 renderer)"; the current codebase numbers differ, so the copy above uses the live, verified numbers.
-- Security claims: `contextIsolation: true`, `nodeIntegration: false`, `sandbox: false`, `setWindowOpenHandler` deny + `shell.openExternal`, minimal preload API, zod-validated IPC payloads, `spawn` argument arrays — all verified in `src/main/index.ts`, `src/preload/index.ts`, `src/main/ipc/index.ts`, `src/shared/schemas/index.ts`, `src/main/services/process/process-manager.ts`.
+- Security claims: `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, restricted `will-navigate`/`will-redirect`, denied webviews/permissions, `setWindowOpenHandler` deny + `shell.openExternal`, minimal preload API, zod-validated IPC payloads, `spawn` argument arrays — all verified in `src/main/index.ts`, `src/main/utils/navigation.ts`, `src/preload/index.ts`, `src/main/ipc/index.ts`, `src/shared/schemas/index.ts`, `src/main/services/process/process-manager.ts`.
 - Download engine: eight-status state machine, central concurrency enforcement (1–10), manual retry, duplicate prevention, file-path capture (`--print after_move:filepath`), backfill — verified in `src/main/services/download/download-manager.ts`.
 - yt-dlp integration: `--no-playlist`, `--encoding utf-8`, `--ffmpeg-location`, format-ID-in-filename template, progress parsing — verified in `src/main/services/ytdlp/ytdlp-service.ts`.
 - JSON stores named `history.json`, `inspection-history.json`, `conversions.json`, `settings.json` — verified via grep across `src/main/services/`.
@@ -141,7 +141,7 @@ Not verified / honestly omitted:
 
 - No benchmarks exist in the repository, so no performance or throughput numbers are claimed.
 - The claim "eleven single-purpose services" matches the documented service list in `PROJECT_PROGRESS.md` / `docs/ARCHITECTURE.md` (eleven services named); it was cross-checked against `src/main/services/` structure.
-- The Chromium sandbox gap (`sandbox: false`) is real and documented as future work in ADR-007; it is stated as such in the copy rather than hidden.
+- The Chromium sandbox, navigation restrictions, denied permissions/webviews, and tightened CSP are implemented and documented in ADR-007; future browser/extension work must preserve them.
 
 ## Rationale
 

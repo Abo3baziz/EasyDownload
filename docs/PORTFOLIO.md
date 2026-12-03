@@ -367,7 +367,7 @@ The repository documents its decisions in `docs/ADR/` (nine records). The six de
 
 **Alternatives considered:** Native per-platform apps (three codebases — rejected for maintenance cost), a web app (no local process/filesystem capability — incompatible with the local-first requirement), Tauri (smaller binaries, but a Rust backend that diverges from the chosen stack).
 
-**Trade-offs:** Larger installers and higher memory use than native apps; all privileged work must be routed through the main process, which adds a security surface to maintain (see ADR-4).
+**Trade-offs:** All privileged work must be routed through the main process with no escape hatch; the preload/IPC surface must stay minimal and reviewed.
 
 ### ADR-2: Local-first architecture with JSON-file persistence
 
@@ -423,7 +423,7 @@ The repository documents its decisions in `docs/ADR/` (nine records). The six de
 
 **Alternatives considered:** A relaxed model (enabling Node integration or exposing raw `ipcRenderer` for convenience) — rejected as it dramatically widens the attack surface.
 
-**Trade-offs:** All privileged work must be routed through the main process with no escape hatch; the preload/IPC surface must stay minimal and reviewed. (Known hardening gap, documented in the ADR: the Chromium sandbox is currently disabled — `sandbox: false` — with enabling it tracked as future work.)
+**Trade-offs:** All privileged work must be routed through the main process with no escape hatch; the preload/IPC surface must stay minimal and reviewed. The Chromium sandbox is enabled, navigation/redirects are restricted to the app renderer, web permissions and webviews are denied, and the CSP is hardened (ADR-007).
 
 ### ADR-6: Playlists fan out into ordinary per-video download jobs
 
@@ -572,7 +572,7 @@ All verified in the code:
 
 Not implemented — realistic next steps given the current architecture:
 
-- Enable the Chromium sandbox and add a `will-navigate` guard (documented hardening candidates).
+- Preserve the implemented sandbox, navigation, permission, and CSP hardening when adding future browser/extension features.
 - Configure end-to-end tests (Playwright) for critical download workflows.
 - Proxy configuration (FR-018) and dependency auto-update detection (FR-019) — deferred by design.
 - Windows application auto-updates (the release workflow already uploads the installer).

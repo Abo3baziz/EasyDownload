@@ -111,10 +111,15 @@ function setupServices(): void {
 const hasSingleInstanceLock = app.requestSingleInstanceLock()
 
 if (!hasSingleInstanceLock) {
+  console.log('[main] Another instance is already running; exiting this launch.')
   app.quit()
 } else {
   app.on('second-instance', () => {
-    focusMainWindow()
+    if (mainWindow) {
+      focusMainWindow()
+    } else if (app.isReady() && activeServices) {
+      createMainWindow()
+    }
   })
 
   app.whenReady().then(() => {
