@@ -879,6 +879,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       const directories = new Set<string>()
       for (const download of jobs.values()) {
         if (
+          download.status !== 'completed' ||
           !download.directory ||
           !download.destination ||
           !isAbsolute(download.directory) ||

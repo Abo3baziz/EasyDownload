@@ -348,7 +348,6 @@ export function createConversionManager(options: ConversionManagerOptions): Conv
           continue
         }
         if (!options.statFile) {
-          directories.add(dirname(conversion.input))
           continue
         }
         const inputInfo = await options.statFile(conversion.input).catch(() => undefined)

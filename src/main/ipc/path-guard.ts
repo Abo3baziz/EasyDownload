@@ -88,23 +88,24 @@ async function canonicalize(path: string): Promise<string> {
   }
 
   const separatorPattern = sep === '\\' ? /[\\/]+/ : /\//g
-  let current = root
   const parts = path
     .slice(root.length)
     .split(separatorPattern)
     .filter((part) => part !== '' && part !== '.')
+
+  // Windows strips trailing dots/spaces in shell/path aliases, which can turn
+  // `link.` into `link` and bypass the symlink check. Check every component
+  // (including the non-existent tail) before resolving anything.
+  if (sep === '\\' && parts.some((part) => part !== '..' && /[. ]$/.test(part))) {
+    throw new Error('Windows path component ends with a dot or space.')
+  }
+
+  let current = root
   for (let index = 0; index < parts.length; index += 1) {
     const part = parts[index]!
     if (part === '..') {
       current = dirname(current)
       continue
-    }
-
-    // Windows strips trailing dots/spaces in shell/path aliases, which can turn
-    // `link.` into `link` and bypass the symlink check. Such names are not
-    // representable as normal files on Windows anyway.
-    if (sep === '\\' && /[. ]$/.test(part)) {
-      throw new Error('Windows path component ends with a dot or space.')
     }
 
     const candidate = join(current, part)
@@ -144,8 +145,7 @@ async function canonicalize(path: string): Promise<string> {
 }
 
 function isMissingPathError(err: unknown): boolean {
-  const code = (err as NodeJS.ErrnoException | undefined)?.code
-  return code === 'ENOENT' || code === 'ENOTDIR'
+  return (err as NodeJS.ErrnoException | undefined)?.code === 'ENOENT'
 }
 
 function reject(path: string): AppError {

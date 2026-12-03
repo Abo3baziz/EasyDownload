@@ -1486,9 +1486,21 @@ describe('createDownloadManager', () => {
       history: createMockHistory([record]).history,
       fileExists: () => false
     })
+    const failed = createDownloadManager({
+      ytDlp: createMockYtDlp(),
+      history: createMockHistory([
+        terminalRecord({
+          status: 'failed',
+          destination: 'D:\\Downloads\\failed.mp4',
+          directory: 'D:\\Downloads'
+        })
+      ]).history,
+      fileExists: () => true
+    })
 
     await expect(existing.getKnownDirectories()).resolves.toEqual(['D:\\Downloads'])
     await expect(missing.getKnownDirectories()).resolves.toEqual([])
+    await expect(failed.getKnownDirectories()).resolves.toEqual([])
   })
 
   it('removes a completed download from history when its file no longer exists', async () => {

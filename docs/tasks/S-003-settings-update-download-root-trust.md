@@ -61,6 +61,12 @@ Implemented in `bugfix/download-root-trust`:
   resolution, and canonicalization no longer swallows non-missing filesystem errors.
 - Historical download roots are only exposed for completed destinations that still exist and are
   inside their recorded directory; conversion roots require verified regular input/output files.
+- Windows dot/space aliases are rejected across the whole path (including a non-existent tail), so
+  `missing/../link.` cannot reach a junction target.
+- Accepted residual: legacy profile data written before this fix is shape-validated, not
+  provenance-validated. A pre-upgrade `downloadDirectory` (or record) that already points at a real
+  directory remains trusted. Resetting settings/history, or a future one-time migration, is required
+  to close that historical case.
 
 ## Acceptance Criteria
 

@@ -50,7 +50,8 @@ Implemented with S-003 in `bugfix/download-root-trust`:
   records. Download roots are exposed only for completed destinations that still exist inside their
   recorded directory.
 - Absolute missing directories remain usable for later downloads; relative or non-directory stored
-  values fall back to the default.
+  values fall back to the default. Windows alias components (`link.`, `link `) are rejected anywhere
+  in the path, including after a non-existent component and `..`.
 
 ## Acceptance Criteria
 

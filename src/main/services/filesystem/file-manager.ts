@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
 import { realpath, stat } from 'node:fs/promises'
-import { isAbsolute, relative, resolve } from 'node:path'
+import { dirname, isAbsolute, relative, resolve } from 'node:path'
 import { AppError } from '../../utils/errors'
 
 export interface FileManager {
@@ -29,6 +29,21 @@ function isMissingPathError(err: unknown): boolean {
   return code === 'ENOENT' || code === 'ENOTDIR'
 }
 
+async function nearestExistingDirectory(path: string): Promise<string | undefined> {
+  let current = dirname(path)
+  while (true) {
+    const info = await stat(current).catch(() => undefined)
+    if (info) {
+      return info.isDirectory() ? current : undefined
+    }
+    const parent = dirname(current)
+    if (parent === current) {
+      return undefined
+    }
+    current = parent
+  }
+}
+
 export function createFileManager(deps: FileManagerDeps): FileManager {
   function isPathInside(parent: string, child: string): boolean {
     const rel = relative(resolve(parent), resolve(child))
@@ -46,8 +61,11 @@ export function createFileManager(deps: FileManagerDeps): FileManager {
     try {
       resolved = await realpath(path)
     } catch (err) {
-      if (options.allowMissing && isMissingPathError(err)) {
-        return resolve(path)
+      if (options.allowMissing && (err as NodeJS.ErrnoException).code === 'ENOENT') {
+        const ancestor = await nearestExistingDirectory(path)
+        if (ancestor) {
+          return resolve(path)
+        }
       }
       throw new AppError(
         'FilesystemError',

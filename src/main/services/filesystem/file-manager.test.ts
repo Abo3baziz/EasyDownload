@@ -1,6 +1,6 @@
 import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { createFileManager, isPathWithin } from './file-manager'
 
@@ -76,6 +76,26 @@ describe('createFileManager', () => {
       await expect(
         manager.resolveDirectory(join(tmpdir(), 'ed-missing-directory-xyz'))
       ).rejects.toMatchObject({ code: 'FilesystemError' })
+    })
+
+    it('allows a missing absolute directory only when requested', async () => {
+      const missing = join(tmpdir(), 'ed-missing-directory-xyz')
+      await expect(
+        manager.resolveDirectory(missing, { allowMissing: true })
+      ).resolves.toBe(resolve(missing))
+    })
+
+    it('rejects a path below a file even when missing directories are allowed', async () => {
+      const dir = await mkdtemp(join(tmpdir(), 'ed-file-manager-'))
+      const file = join(dir, 'file.txt')
+      await writeFile(file, 'data', 'utf8')
+      try {
+        await expect(
+          manager.resolveDirectory(join(file, 'child'), { allowMissing: true })
+        ).rejects.toMatchObject({ code: 'FilesystemError' })
+      } finally {
+        await rm(dir, { recursive: true, force: true })
+      }
     })
 
     it('rejects files', async () => {
