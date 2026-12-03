@@ -2,6 +2,11 @@
 
 ## 2026-12-03
 
+### Changed
+
+- Completed video conversions are now shown and persisted like audio extractions, with open-file/location actions (E-009).
+- Conversion progress IPC broadcasts are throttled to one update per conversion every 200 ms; terminal transitions are always sent (E-010).
+
 ### Fixed
 
 - Download and converted-audio dates use the local calendar date instead of UTC (B-030).

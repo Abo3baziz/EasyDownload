@@ -570,7 +570,7 @@ function DownloadListItem({
         )}
       </div>
       {download.status === 'completed' && download.destination && (
-        <ConvertedAudioList
+        <ConvertedFilesList
           conversions={conversions}
           source={download.destination}
           onOpen={(path) => onOpenConversion(path)}
@@ -608,7 +608,7 @@ function DownloadThumbnail({ download }: { download: Download }) {
   return <MediaThumbnail src={download.thumbnail} alt={download.title ?? 'Video thumbnail'} />
 }
 
-function ConvertedAudioList({
+function ConvertedFilesList({
   conversions,
   source,
   onOpen,
@@ -620,39 +620,38 @@ function ConvertedAudioList({
   onOpenLocation: (path: string) => void
 }) {
   const items = Object.values(conversions)
-    .filter(
-      (conversion) =>
-        conversion.type === 'extractAudio' &&
-        conversion.status === 'completed' &&
-        conversion.input === source
-    )
+    .filter((conversion) => conversion.status === 'completed' && conversion.input === source)
     .sort((a, b) => b.createdAt - a.createdAt)
   if (items.length === 0) {
     return null
   }
   return (
     <div className="converted-list">
-      <span className="converted-list-label">Converted audio</span>
-      {items.map((item) => (
-        <div key={item.id} className="converted-item">
-          <MediaThumbnail src={item.thumbnail} alt="Converted audio thumbnail" />
-          <div className="converted-main">
-            <span className="download-title">{item.title ?? 'Converted audio'}</span>
-            <span className="converted-metadata">
-              {formatDuration(item.duration) && <span>{formatDuration(item.duration)}</span>}
-              {outputFormat(item.output) && <span>{outputFormat(item.output)}</span>}
-              {item.fileSize != null && <span>{formatBytes(item.fileSize)}</span>}
-              {formatDate(item.createdAt) && <span>{formatDate(item.createdAt)}</span>}
-            </span>
+      <span className="converted-list-label">Converted files</span>
+      {items.map((item) => {
+        const kind = item.type === 'extractAudio' ? 'Audio' : 'Video'
+        return (
+          <div key={item.id} className="converted-item">
+            <MediaThumbnail src={item.thumbnail} alt={`${kind} thumbnail`} />
+            <div className="converted-main">
+              <span className="download-title">{item.title ?? `Converted ${kind.toLowerCase()}`}</span>
+              <span className="converted-metadata">
+                <span>{kind}</span>
+                {formatDuration(item.duration) && <span>{formatDuration(item.duration)}</span>}
+                {outputFormat(item.output) && <span>{outputFormat(item.output)}</span>}
+                {item.fileSize != null && <span>{formatBytes(item.fileSize)}</span>}
+                {formatDate(item.createdAt) && <span>{formatDate(item.createdAt)}</span>}
+              </span>
+            </div>
+            <button type="button" className="btn" onClick={() => onOpen(item.output)}>
+              Open converted file
+            </button>
+            <button type="button" className="btn" onClick={() => onOpenLocation(item.output)}>
+              Open File Location
+            </button>
           </div>
-          <button type="button" className="btn" onClick={() => onOpen(item.output)}>
-            Open audio file
-          </button>
-          <button type="button" className="btn" onClick={() => onOpenLocation(item.output)}>
-            Open File Location
-          </button>
-        </div>
-      ))}
+        )
+      })}
     </div>
   )
 }

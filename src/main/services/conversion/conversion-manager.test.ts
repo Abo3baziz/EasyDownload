@@ -417,7 +417,7 @@ describe('createConversionManager', () => {
     expect(save).not.toHaveBeenCalled()
   })
 
-  it('does not persist video conversions', async () => {
+  it('persists completed video conversions', async () => {
     const ffmpeg = createMockFfmpeg()
     const { handle, completion } = mockHandle()
     ffmpeg.convert.mockReturnValue(handle)
@@ -434,7 +434,9 @@ describe('createConversionManager', () => {
     await flush()
     await flush()
 
-    expect(save).not.toHaveBeenCalled()
+    expect(save).toHaveBeenLastCalledWith([
+      expect.objectContaining({ id: 'cv-1', type: 'convert', status: 'completed' })
+    ])
   })
 
   it('loads persisted conversions on startup', async () => {
@@ -445,6 +447,19 @@ describe('createConversionManager', () => {
     await expect(manager.list()).resolves.toEqual([
       expect.objectContaining({ id: 'cv-old', status: 'completed' })
     ])
+  })
+
+  it('clears completed video conversion history too', async () => {
+    const video = completedConversionRecord({
+      id: 'cv-video',
+      type: 'convert',
+      output: 'C:\\Downloads\\Example [abc].mkv'
+    })
+    const { history, save } = createMockHistory([video])
+    const manager = createTestManager({ ffmpeg: createMockFfmpeg(), history })
+
+    await expect(manager.clearHistory()).resolves.toEqual([])
+    expect(save).toHaveBeenLastCalledWith([])
   })
 
   it('removes completed conversions linked to a download and persists the cleanup', async () => {

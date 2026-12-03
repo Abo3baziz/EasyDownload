@@ -16,6 +16,7 @@ import { deleteDownloadWithLinkedConversions } from './download-deletion'
 import { registerIpcHandler } from './handle'
 import { createPathGuard } from './path-guard'
 import { createBroadcastThrottle } from './broadcast-throttle'
+import { createConversionBroadcastThrottle } from './conversion-broadcast-throttle'
 
 export function registerIpc(services: Services): void {
   const pathGuard = createPathGuard({
@@ -146,7 +147,11 @@ export function registerIpc(services: Services): void {
     }
   })
 
+  const conversionThrottle = createConversionBroadcastThrottle(200)
   services.conversions.onUpdate((conversion) => {
+    if (!conversionThrottle.shouldSend(conversion)) {
+      return
+    }
     for (const window of BrowserWindow.getAllWindows()) {
       window.webContents.send(IPC_CHANNELS.conversionStateEvent, conversion)
     }

@@ -82,7 +82,7 @@ export function createConversionManager(options: ConversionManagerOptions): Conv
       return Promise.resolve(true)
     }
     const records = [...conversions.values()].filter(
-      (conversion) => conversion.type === 'extractAudio' && conversion.status === 'completed'
+      (conversion) => conversion.status === 'completed'
     )
     persistChain = persistChain
       .catch(() => false)
@@ -100,7 +100,7 @@ export function createConversionManager(options: ConversionManagerOptions): Conv
     const updated: Conversion = { ...conversion, ...changes, updatedAt: now() }
     conversions.set(id, updated)
     emit(updated)
-    if (updated.status === 'completed' && updated.type === 'extractAudio') {
+    if (updated.status === 'completed') {
       void persistHistory()
     }
     return updated
@@ -437,7 +437,7 @@ export function createConversionManager(options: ConversionManagerOptions): Conv
     async clearHistory(): Promise<Conversion[]> {
       await ensureLoaded()
       for (const [id, conversion] of conversions) {
-        if (conversion.type === 'extractAudio' && conversion.status === 'completed') {
+        if (conversion.status === 'completed') {
           conversions.delete(id)
         }
       }
