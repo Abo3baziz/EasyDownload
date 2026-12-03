@@ -29,6 +29,7 @@ export function createInspectionHistoryManager(
   const deleteListeners = new Set<(entry: HistoryEntry) => void>()
   let historyLoaded = false
   let loadingHistory: Promise<void> | undefined
+  let persistChain: Promise<boolean> = Promise.resolve(true)
 
   function emit(entry: HistoryEntry): void {
     for (const listener of listeners) {
@@ -49,7 +50,7 @@ export function createInspectionHistoryManager(
     if (!loadingHistory) {
       loadingHistory = options.history
         .load()
-        .then((records) => {
+        .then(async (records) => {
           const newestByUrl = new Map<string, HistoryEntry>()
           for (const record of records) {
             const key = normalizeUrl(record.url)
@@ -63,6 +64,9 @@ export function createInspectionHistoryManager(
               entries.set(record.id, record)
             }
           }
+          if (newestByUrl.size !== records.length) {
+            await persist()
+          }
         })
         .catch((err) => {
           console.error('[inspectionHistory] Failed to load persisted entries.', err)
@@ -74,17 +78,20 @@ export function createInspectionHistoryManager(
     return loadingHistory
   }
 
-  async function persist(): Promise<boolean> {
+  function persist(): Promise<boolean> {
     if (!options.history) {
-      return true
+      return Promise.resolve(true)
     }
-    try {
-      await options.history.save([...entries.values()])
-      return true
-    } catch (err) {
-      console.error('[inspectionHistory] Failed to save history entries.', err)
-      return false
-    }
+    const records = [...entries.values()]
+    persistChain = persistChain
+      .catch(() => false)
+      .then(() => options.history!.save(records))
+      .then(() => true)
+      .catch((err) => {
+        console.error('[inspectionHistory] Failed to save history entries.', err)
+        return false
+      })
+    return persistChain
   }
 
   function collectExpired(): HistoryEntry[] {

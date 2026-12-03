@@ -5,6 +5,7 @@ import type { Download } from '../../shared/types/download'
 import type { InspectionResult, MediaFormat, MediaInfo, PlaylistInfo } from '../../shared/types/media'
 import { formatBytes, formatDuration } from '../../shared/utils/format'
 import { ErrorAlert } from '../components/ErrorAlert'
+import { MediaThumbnail } from '../components/MediaThumbnail'
 import { useDownloadsData } from '../state/downloadState'
 import { useMediaDownloader } from '../hooks/useMediaDownloader'
 import { useHomeState } from '../state/homeState'
@@ -234,13 +235,12 @@ function MediaDetails({
   return (
     <div className='media-card'>
       <div className='media-header'>
-        {media.thumbnail && (
-          <img
-            className='media-thumbnail'
-            src={media.thumbnail}
-            alt=''
-          />
-        )}
+        <MediaThumbnail
+          src={media.thumbnail}
+          alt=''
+          imgClassName='media-thumbnail'
+          fallbackClassName='media-thumbnail media-thumbnail-fallback'
+        />
         <div className='media-heading'>
           <h2>{media.title}</h2>
           {meta.length > 0 && <p className='media-meta'>{meta.join(' · ')}</p>}
@@ -329,13 +329,12 @@ function PlaylistCard({
   return (
     <div className='media-card'>
       <div className='media-header'>
-        {playlist.thumbnail && (
-          <img
-            className='media-thumbnail'
-            src={playlist.thumbnail}
-            alt=''
-          />
-        )}
+        <MediaThumbnail
+          src={playlist.thumbnail}
+          alt=''
+          imgClassName='media-thumbnail'
+          fallbackClassName='media-thumbnail media-thumbnail-fallback'
+        />
         <div className='media-heading'>
           <h2>{playlist.title}</h2>
           {meta.length > 0 && <p className='media-meta'>{meta.join(' · ')}</p>}

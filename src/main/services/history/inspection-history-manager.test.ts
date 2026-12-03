@@ -8,6 +8,12 @@ import { createInspectionHistoryManager } from './inspection-history-manager'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
+async function flushMicrotasks(): Promise<void> {
+  for (let index = 0; index < 20; index += 1) {
+    await Promise.resolve()
+  }
+}
+
 describe('createInspectionHistoryManager', () => {
   let dir: string
 
@@ -163,6 +169,14 @@ describe('createInspectionHistoryManager', () => {
         createdAt: newerCreatedAt
       }
     ])
+    await expect(store.load()).resolves.toEqual([
+      {
+        id: 'new',
+        url: 'https://example.com/video',
+        operation: 'INSPECTED',
+        createdAt: newerCreatedAt
+      }
+    ])
   })
 
   it('keeps the previous entry when refreshing an existing URL fails to persist', async () => {
@@ -268,6 +282,40 @@ describe('createInspectionHistoryManager', () => {
 
     expect(listener).toHaveBeenCalledTimes(1)
     expect(listener).toHaveBeenCalledWith(old)
+  })
+
+  it('serializes concurrent adds so the final save contains both entries', async () => {
+    const saves: HistoryEntry[][] = []
+    const resolvers: Array<() => void> = []
+    const store = {
+      load: async () => [],
+      save: (items: HistoryEntry[]) =>
+        new Promise<void>((resolve) => {
+          saves.push([...items])
+          resolvers.push(resolve)
+        })
+    }
+    let sequence = 0
+    const history = createInspectionHistoryManager({
+      history: store,
+      generateId: () => `entry-${++sequence}`
+    })
+
+    const first = history.add({ url: 'https://example.com/first' })
+    const second = history.add({ url: 'https://example.com/second' })
+    await flushMicrotasks()
+
+    expect(saves).toHaveLength(1)
+    resolvers[0]!()
+    await flushMicrotasks()
+    expect(saves).toHaveLength(2)
+    resolvers[1]!()
+
+    await expect(Promise.all([first, second])).resolves.toEqual([
+      expect.objectContaining({ id: 'entry-1' }),
+      expect.objectContaining({ id: 'entry-2' })
+    ])
+    expect(saves[1]!.map((entry) => entry.id)).toEqual(['entry-1', 'entry-2'])
   })
 
   it('removes an entry and persists the deletion', async () => {

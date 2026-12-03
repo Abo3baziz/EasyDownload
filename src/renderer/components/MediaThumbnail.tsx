@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 export interface MediaThumbnailProps {
   src?: string
@@ -14,6 +14,11 @@ export function MediaThumbnail({
   fallbackClassName = 'download-thumbnail-fallback'
 }: MediaThumbnailProps) {
   const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    setFailed(false)
+  }, [src])
+
   if (!src || failed) {
     return (
       <div className={fallbackClassName} aria-hidden="true">
