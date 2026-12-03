@@ -49,6 +49,7 @@ Each task has its own file. Update the Status column here when a task changes st
 | B-025 | Renderer reload loses in-progress state and allows duplicate downloads | Medium | In Review | [B-025-renderer-reload-duplicate-downloads.md](B-025-renderer-reload-duplicate-downloads.md) |
 | B-027 | Playlist aggregate counts include skipped entries and stale run totals | Medium | In Review | [B-027-playlist-aggregate-counts-skipped-entries.md](B-027-playlist-aggregate-counts-skipped-entries.md) |
 | B-029 | Playlist skip check relies on stale completed records             | Low      | In Review | [B-029-playlist-skip-stale-completed-files.md](B-029-playlist-skip-stale-completed-files.md) |
+| B-026 | Conversion output race can hang FFmpeg and delete another file    | High     | In Review | [B-026-conversion-output-race-and-overwrite-prompt.md](B-026-conversion-output-race-and-overwrite-prompt.md) |
 
 ## Security Hardening
 

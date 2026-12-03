@@ -22,6 +22,14 @@ function createQueuingFfmpeg() {
   return { ffmpeg: { extractAudio } as unknown as FfmpegService & { extractAudio: Mock }, pending }
 }
 
+function createTestManager(options: Parameters<typeof createConversionManager>[0]) {
+  return createConversionManager({
+    tempPathFor: (output) => output,
+    publishFile: async () => undefined,
+    ...options
+  })
+}
+
 function startOptions(input: string): ConversionStartOptions {
   return { type: 'extractAudio', input, audioCodec: 'mp3' }
 }
@@ -41,7 +49,7 @@ describe('conversion concurrency queue', () => {
   it('runs one conversion at a time by default and queues the rest', async () => {
     const { ffmpeg, pending } = createQueuingFfmpeg()
     let seq = 0
-    const manager = createConversionManager({ ffmpeg, generateId: () => `cv-${++seq}` })
+    const manager = createTestManager({ ffmpeg, generateId: () => `cv-${++seq}` })
 
     await manager.start(startOptions('C:\\Downloads\\A.mp4'))
     const secondId = (await manager.start(startOptions('C:\\Downloads\\B.mp4'))).id
@@ -61,7 +69,7 @@ describe('conversion concurrency queue', () => {
   it('respects a configured concurrency limit', async () => {
     const { ffmpeg, pending } = createQueuingFfmpeg()
     let seq = 0
-    const manager = createConversionManager({
+    const manager = createTestManager({
       ffmpeg,
       generateId: () => `cv-${++seq}`,
       maxConcurrent: 2
@@ -85,7 +93,7 @@ describe('conversion concurrency queue', () => {
   it('cancels a queued conversion without starting it', async () => {
     const { ffmpeg, pending } = createQueuingFfmpeg()
     let seq = 0
-    const manager = createConversionManager({ ffmpeg, generateId: () => `cv-${++seq}` })
+    const manager = createTestManager({ ffmpeg, generateId: () => `cv-${++seq}` })
 
     await manager.start(startOptions('C:\\Downloads\\A.mp4'))
     const secondId = (await manager.start(startOptions('C:\\Downloads\\B.mp4'))).id
