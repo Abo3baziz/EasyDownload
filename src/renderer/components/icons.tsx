@@ -32,28 +32,6 @@ export function HomeIcon(props: IconProps) {
   )
 }
 
-export function ConsoleMarkIcon({ className }: IconProps) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 32 32"
-      width="32"
-      height="32"
-      fill="none"
-      aria-hidden="true"
-    >
-      <rect x="2" y="2" width="28" height="28" rx="3" stroke="currentColor" strokeWidth="1.5" />
-      <path
-        d="M8 23v-7M13 23V9M18 23v-5M23 23V12"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="square"
-      />
-      <circle cx="24" cy="7.5" r="2" fill="currentColor" />
-    </svg>
-  )
-}
-
 export function DownloadIcon(props: IconProps) {
   return (
     <Icon {...props}>
@@ -73,16 +51,6 @@ export function QueueIcon(props: IconProps) {
       <line x1="3" x2="3.01" y1="6" y2="6" />
       <line x1="3" x2="3.01" y1="12" y2="12" />
       <line x1="3" x2="3.01" y1="18" y2="18" />
-    </Icon>
-  )
-}
-
-export function LayersIcon(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <path d="m12 2 9 5-9 5-9-5z" />
-      <path d="m3 12 9 5 9-5" />
-      <path d="m3 17 9 5 9-5" />
     </Icon>
   )
 }

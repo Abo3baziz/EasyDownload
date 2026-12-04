@@ -43,13 +43,7 @@ export function HistorySection({ onInspect }: { onInspect: (url: string) => void
         <div
           key={group.key}
           className='history-day-group'>
-          <div className='history-day-head'>
-            <h3 className='history-day-label'>{group.label}</h3>
-            <span className='history-day-count'>
-              {group.entries.length.toString().padStart(2, '0')}{' '}
-              {group.entries.length === 1 ? 'entry' : 'entries'}
-            </span>
-          </div>
+          <h3 className='history-day-label'>{group.label}</h3>
           <ul className='history-list'>
             {group.entries.map((entry) => (
               <HistoryEntryItem

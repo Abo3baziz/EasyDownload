@@ -31,13 +31,6 @@ export function HomePage({ onNavigateDownloads }: { onNavigateDownloads?: () => 
   const [notice, setNotice] = useState<string | null>(null)
 
   const inspection = url.trim() === '' ? null : (getInspection(url) ?? null)
-  const captureStatus = busy
-    ? 'Scanning source'
-    : inspection
-      ? 'Signal locked'
-      : error
-        ? 'Signal error'
-        : 'Awaiting signal'
 
   async function handleInspect() {
     const targetUrl = url
@@ -146,91 +139,39 @@ export function HomePage({ onNavigateDownloads }: { onNavigateDownloads?: () => 
   }
 
   return (
-    <section className="page home-page">
-      <header className="home-hero">
-        <div className="home-hero-copy">
-          <span className="page-eyebrow">Media ingest / local</span>
-          <h1>EasyDownload</h1>
-          <p className="home-lede">
-            Route a link into the console. Choose the signal. Keep the file.
-          </p>
-        </div>
-        <div className="signal-monitor" aria-hidden="true">
-          {Array.from({ length: 16 }, (_, index) => (
-            <span key={index} style={{ height: `${18 + ((index * 17) % 38)}%` }} />
-          ))}
-        </div>
-      </header>
-
+    <section className='page'>
+      <h1>EasyDownload</h1>
       <form
-        className="capture-panel"
+        className='inspect-form'
         onSubmit={(event) => {
           event.preventDefault()
           void handleInspect()
-        }}
-      >
-        <div className="capture-panel-head">
-          <span className="panel-code">Input 01</span>
-          <span className="capture-panel-label">Source URL</span>
-          <span className="capture-ready">{captureStatus}</span>
-        </div>
-        <div className="field-group">
-          <label className="field capture-field">
+        }}>
+        <div className='field-group'>
+          <label className='field'>
             <span>Media URL</span>
             <input
-              type="url"
+              type='url'
               value={url}
               onChange={(event) => setUrl(event.target.value)}
-              placeholder="https://example.com/watch?v=..."
-              aria-label="Media URL"
+              placeholder='https://example.com/watch?v=...'
+              aria-label='Media URL'
               required
             />
           </label>
-          <button type="submit" className="btn primary" disabled={busy || url.trim() === ''}>
+          <button
+            type='submit'
+            disabled={busy || url.trim() === ''}>
             {busy ? 'Inspecting…' : 'Inspect'}
           </button>
           <button
-            type="button"
-            className="btn ghost"
+            type='button'
             disabled={busy || url.trim() === ''}
-            onClick={clearUrl}
-          >
+            onClick={clearUrl}>
             Clear
           </button>
         </div>
-        <p className="capture-hint">
-          Paste a video, playlist, or audio link. Formats are read before anything is written to
-          disk.
-        </p>
       </form>
-
-      {!inspection && (
-        <section className="workflow-strip" aria-label="How EasyDownload works">
-          <div className="workflow-step">
-            <span className="workflow-index">01</span>
-            <div>
-              <h2>Source</h2>
-              <p>Paste a video, audio, or playlist URL into the input channel.</p>
-            </div>
-          </div>
-          <span className="workflow-link" aria-hidden="true" />
-          <div className="workflow-step">
-            <span className="workflow-index">02</span>
-            <div>
-              <h2>Signal</h2>
-              <p>Read the available formats, codecs, and file sizes before choosing.</p>
-            </div>
-          </div>
-          <span className="workflow-link" aria-hidden="true" />
-          <div className="workflow-step">
-            <span className="workflow-index">03</span>
-            <div>
-              <h2>Archive</h2>
-              <p>Transfer to your local folder, then convert or open it from the log.</p>
-            </div>
-          </div>
-        </section>
-      )}
 
       {notice && (
         <div
@@ -238,7 +179,7 @@ export function HomePage({ onNavigateDownloads }: { onNavigateDownloads?: () => 
           role='status'>
           {notice}
           {onNavigateDownloads && (
-            <button type="button" className="btn primary" onClick={onNavigateDownloads}>
+            <button type='button' className='btn' onClick={onNavigateDownloads}>
               Go to Downloads
             </button>
           )}
@@ -292,48 +233,31 @@ function MediaDetails({
   }
 
   return (
-    <article className="media-card source-panel">
-      <div className="panel-head">
-        <span className="panel-code">Source / locked</span>
-        <span className="panel-code panel-code-muted">{media.website ?? 'Media'}</span>
-      </div>
-      <div className="media-header">
+    <div className='media-card'>
+      <div className='media-header'>
         <MediaThumbnail
           src={media.thumbnail}
-          alt=""
-          imgClassName="media-thumbnail"
-          fallbackClassName="media-thumbnail media-thumbnail-fallback"
+          alt=''
+          imgClassName='media-thumbnail'
+          fallbackClassName='media-thumbnail media-thumbnail-fallback'
         />
-        <div className="media-heading">
-          <span className="media-kind">Video source</span>
+        <div className='media-heading'>
           <h2>{media.title}</h2>
-          {meta.length > 0 && <p className="media-meta">{meta.join(' · ')}</p>}
+          {meta.length > 0 && <p className='media-meta'>{meta.join(' · ')}</p>}
         </div>
       </div>
 
-      <div className="panel-section-head">
-        <h3>Formats</h3>
-        <span className="panel-code panel-code-muted">
-          {media.formats.length.toString().padStart(2, '0')}{' '}
-          {media.formats.length === 1 ? 'channel' : 'channels'}
-        </span>
-      </div>
-      <ul className="format-list">
-        {media.formats.map((format, index) => {
+      <h3>Formats</h3>
+      <ul className='format-list'>
+        {media.formats.map((format) => {
           const downloading = isFormatDownloading(format.id)
           return (
             <li
               key={format.id}
-              className="format-item"
-              data-kind={format.hasVideo ? 'video' : 'audio'}
-            >
-              <span className="format-channel" aria-hidden="true">
-                {String(index + 1).padStart(2, '0')}
-              </span>
-              <div className="format-info">
-                <span className="format-label">{format.label}</span>
-                <span className="format-details">
-                  <span className="format-kind">{format.hasVideo ? 'Video' : 'Audio'}</span>
+              className='format-item'>
+              <div className='format-info'>
+                <span className='format-label'>{format.label}</span>
+                <span className='format-details'>
                   {format.hasVideo && format.resolution && <span>{format.resolution}</span>}
                   {format.videoCodec && <span>{format.videoCodec}</span>}
                   {format.audioCodec && <span>{format.audioCodec}</span>}
@@ -341,19 +265,17 @@ function MediaDetails({
                 </span>
               </div>
               <button
-                type="button"
-                className="btn primary"
+                type='button'
+                className='btn'
                 disabled={downloading}
-                aria-label={downloading ? `Downloading ${format.label}` : `Download ${format.label}`}
-                onClick={() => onDownload(format)}
-              >
+                onClick={() => onDownload(format)}>
                 {downloading ? 'Downloading' : 'Download'}
               </button>
             </li>
           )
         })}
       </ul>
-    </article>
+    </div>
   )
 }
 
@@ -405,40 +327,32 @@ function PlaylistCard({
     total > 0 ? Math.min(100, Math.round(((completed + activeCredit) / total) * 100)) : 0
 
   return (
-    <article className="media-card source-panel playlist-panel">
-      <div className="panel-head">
-        <span className="panel-code">Source / playlist</span>
-        <span className="panel-code panel-code-muted">
-          {playlist.entries.length} {playlist.entries.length === 1 ? 'entry' : 'entries'}
-        </span>
-      </div>
-      <div className="media-header">
+    <div className='media-card'>
+      <div className='media-header'>
         <MediaThumbnail
           src={playlist.thumbnail}
-          alt=""
-          imgClassName="media-thumbnail"
-          fallbackClassName="media-thumbnail media-thumbnail-fallback"
+          alt=''
+          imgClassName='media-thumbnail'
+          fallbackClassName='media-thumbnail media-thumbnail-fallback'
         />
-        <div className="media-heading">
-          <span className="media-kind">Playlist source</span>
+        <div className='media-heading'>
           <h2>{playlist.title}</h2>
-          {meta.length > 0 && <p className="media-meta">{meta.join(' · ')}</p>}
+          {meta.length > 0 && <p className='media-meta'>{meta.join(' · ')}</p>}
         </div>
       </div>
 
-      <div className="panel-section-head">
-        <h3>Playlist quality</h3>
-        <span className="panel-code panel-code-muted">Signal routing</span>
-      </div>
-      <div className="playlist-presets" role="radiogroup" aria-label="Playlist quality">
+      <h3>Playlist quality</h3>
+      <div
+        className='playlist-presets'
+        role='radiogroup'
+        aria-label='Playlist quality'>
         {PRESETS.map((option) => (
           <label
             key={option.value}
-            className={preset === option.value ? 'playlist-preset selected' : 'playlist-preset'}
-          >
+            className={preset === option.value ? 'playlist-preset selected' : 'playlist-preset'}>
             <input
-              type="radio"
-              name="playlist-preset"
+              type='radio'
+              name='playlist-preset'
               value={option.value}
               checked={preset === option.value}
               onChange={() => setPreset(option.value)}
@@ -448,26 +362,27 @@ function PlaylistCard({
         ))}
       </div>
       {active ? (
-        <div className="playlist-download-progress">
-          <div className="progress-track">
-            <div className="progress-fill" style={{ width: `${overall}%` }} />
+        <div className='playlist-download-progress'>
+          <div className='progress-track'>
+            <div
+              className='progress-fill'
+              style={{ width: `${overall}%` }}
+            />
           </div>
-          <span className="progress-label">
-            {completed} of {total} videos · {overall}%{skipped > 0 ? ` · ${skipped} skipped` : ''}
+          <span className='progress-label'>
+            {completed} of {total} videos · {overall}%
+            {skipped > 0 ? ` · ${skipped} skipped` : ''}
           </span>
         </div>
       ) : (
-        <div className="playlist-actions">
-          <button
-            type="button"
-            className="btn primary"
-            disabled={active}
-            onClick={() => onDownload(preset)}
-          >
-            Download playlist
-          </button>
-        </div>
+        <button
+          type='button'
+          className='btn'
+          disabled={active}
+          onClick={() => onDownload(preset)}>
+          Download playlist
+        </button>
       )}
-    </article>
+    </div>
   )
 }

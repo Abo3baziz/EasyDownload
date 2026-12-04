@@ -185,7 +185,7 @@ describe('HomePage', () => {
 
     await submitUrl('https://www.youtube.com/watch?v=abc')
 
-    fireEvent.click(await screen.findByRole('button', { name: /^Download / }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Download' }))
 
     expect(await screen.findByRole('status')).toHaveTextContent('Download started')
     expect(window.mediaDownloader.startDownload).toHaveBeenCalledWith({
@@ -310,7 +310,7 @@ describe('HomePage', () => {
 
     await submitUrl(url)
 
-    expect(await screen.findByRole('button', { name: /^Downloading / })).toBeDisabled()
+    expect(await screen.findByRole('button', { name: 'Downloading' })).toBeDisabled()
   })
 
   it('does not let a stale snapshot override a newer completed event', async () => {
@@ -371,8 +371,8 @@ describe('HomePage', () => {
       })
     })
 
-    expect(screen.queryByRole('button', { name: /^Downloading / })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /^Download / })).not.toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Downloading' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Download' })).not.toBeDisabled()
   })
 
   it('restores active playlist progress from the snapshot', async () => {
@@ -525,9 +525,9 @@ describe('HomePage', () => {
 
     await submitUrl('https://example.com/video-a')
 
-    fireEvent.click(await screen.findByRole('button', { name: /^Download / }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Download' }))
 
-    expect(await screen.findByRole('button', { name: /^Downloading / })).toBeDisabled()
+    expect(await screen.findByRole('button', { name: 'Downloading' })).toBeDisabled()
   })
 
   it('does not trigger duplicate download requests on rapid clicks', async () => {
@@ -560,11 +560,11 @@ describe('HomePage', () => {
 
     await submitUrl('https://example.com/video-a')
 
-    const button = await screen.findByRole('button', { name: /^Download / })
+    const button = await screen.findByRole('button', { name: 'Download' })
     fireEvent.click(button)
     fireEvent.click(button)
 
-    await screen.findByRole('button', { name: /^Downloading / })
+    await screen.findByRole('button', { name: 'Downloading' })
     expect(window.mediaDownloader.startDownload).toHaveBeenCalledTimes(1)
   })
 
@@ -599,10 +599,10 @@ describe('HomePage', () => {
 
     await submitUrl('https://example.com/video-a')
 
-    fireEvent.click((await screen.findAllByRole('button', { name: /^Download / }))[0])
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Download' }))[0])
 
-    expect(screen.getByRole('button', { name: /^Downloading / })).toBeDisabled()
-    const remaining = screen.getAllByRole('button', { name: /^Download / })
+    expect(screen.getByRole('button', { name: 'Downloading' })).toBeDisabled()
+    const remaining = screen.getAllByRole('button', { name: 'Download' })
     expect(remaining).toHaveLength(1)
     expect(remaining[0]).toBeEnabled()
   })
@@ -642,8 +642,8 @@ describe('HomePage', () => {
 
     await submitUrl('https://example.com/video-a')
 
-    fireEvent.click(await screen.findByRole('button', { name: /^Download / }))
-    await screen.findByRole('button', { name: /^Downloading / })
+    fireEvent.click(await screen.findByRole('button', { name: 'Download' }))
+    await screen.findByRole('button', { name: 'Downloading' })
 
     listener?.({
       id: 'dl-1',
@@ -655,7 +655,7 @@ describe('HomePage', () => {
       updatedAt: 2
     })
 
-    expect(await screen.findByRole('button', { name: /^Download / })).toBeEnabled()
+    expect(await screen.findByRole('button', { name: 'Download' })).toBeEnabled()
   })
 
   it('shows an error when starting a download fails', async () => {
@@ -680,10 +680,10 @@ describe('HomePage', () => {
 
     await submitUrl('https://www.youtube.com/watch?v=abc')
 
-    fireEvent.click(await screen.findByRole('button', { name: /^Download / }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Download' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('yt-dlp is not available.')
-    expect(screen.getByRole('button', { name: /^Download / })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Download' })).toBeEnabled()
   })
 
   it('notifies the user when the video was already downloaded in that format', async () => {
@@ -711,7 +711,7 @@ describe('HomePage', () => {
 
     await submitUrl('https://www.youtube.com/watch?v=abc')
 
-    fireEvent.click(await screen.findByRole('button', { name: /^Download / }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Download' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'This video has already been downloaded in this format.'
