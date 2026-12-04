@@ -30,7 +30,8 @@ export const IPC_CHANNELS = {
   inspectionHistoryList: 'inspectionHistory:list',
   inspectionHistoryDelete: 'inspectionHistory:delete',
   inspectionHistoryStateEvent: 'inspectionHistory:state',
-  inspectionHistoryDeleteEvent: 'inspectionHistory:deleted'
+  inspectionHistoryDeleteEvent: 'inspectionHistory:deleted',
+  appMenuCommandEvent: 'app:menu-command'
 } as const
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS]

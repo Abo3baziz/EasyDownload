@@ -38,4 +38,6 @@ export interface PreloadApi {
   deleteInspectionHistoryEntry(id: string): Promise<IpcResult<boolean>>
   onInspectionHistoryChange(listener: (entry: HistoryEntry) => void): () => void
   onInspectionHistoryDeleted(listener: (entry: HistoryEntry) => void): () => void
+  /** Optional so isolated renderer previews and tests can omit the native menu. */
+  onAppCommand?(listener: (command: string) => void): () => void
 }

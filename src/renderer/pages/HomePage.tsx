@@ -6,6 +6,7 @@ import type { InspectionResult, MediaFormat, MediaInfo, PlaylistInfo } from '../
 import { formatBytes, formatDuration } from '../../shared/utils/format'
 import { ErrorAlert } from '../components/ErrorAlert'
 import { MediaThumbnail } from '../components/MediaThumbnail'
+import { ProgressBar } from '../components/ProgressBar'
 import { useDownloadsData } from '../state/downloadState'
 import { useMediaDownloader } from '../hooks/useMediaDownloader'
 import { useHomeState } from '../state/homeState'
@@ -47,7 +48,7 @@ export function HomePage({ onNavigateDownloads }: { onNavigateDownloads?: () => 
     } catch (err) {
       setError({
         code: 'UnknownError',
-        message: err instanceof Error ? err.message : String(err),
+        message: err instanceof Error ? err.message : String(err)
       })
     } finally {
       setBusy(false)
@@ -73,7 +74,7 @@ export function HomePage({ onNavigateDownloads }: { onNavigateDownloads?: () => 
       const result = await api.startDownload({
         url,
         formatId: format.id,
-        directory: settings.data.downloadDirectory,
+        directory: settings.data.downloadDirectory
       })
       if (result.ok) {
         setNotice('Download started. Track its progress on the Downloads page.')
@@ -85,7 +86,7 @@ export function HomePage({ onNavigateDownloads }: { onNavigateDownloads?: () => 
       unmarkDownloading(url, format.id)
       setError({
         code: 'UnknownError',
-        message: err instanceof Error ? err.message : String(err),
+        message: err instanceof Error ? err.message : String(err)
       })
     }
   }
@@ -106,7 +107,7 @@ export function HomePage({ onNavigateDownloads }: { onNavigateDownloads?: () => 
       const result = await api.downloadPlaylist({
         url,
         preset,
-        directory: settings.data.downloadDirectory,
+        directory: settings.data.downloadDirectory
       })
       if (result.ok) {
         if (result.data.created === 0) {
@@ -121,10 +122,10 @@ export function HomePage({ onNavigateDownloads }: { onNavigateDownloads?: () => 
         }
         const detailText = details.length > 0 ? ` (${details.join('; ')})` : ''
         const queued =
-          result.data.created === 0
-            ? 'nothing new to download'
-            : `${result.data.created} videos queued`
-        setNotice(`Playlist download started: ${queued}${detailText}. Track progress on the Downloads page.`)
+          result.data.created === 0 ? 'nothing new to download' : `${result.data.created} videos queued`
+        setNotice(
+          `Playlist download started: ${queued}${detailText}. Track progress on the Downloads page.`
+        )
       } else {
         unmarkPlaylistDownloading(playlist.id)
         setError(result.error)
@@ -133,53 +134,63 @@ export function HomePage({ onNavigateDownloads }: { onNavigateDownloads?: () => 
       unmarkPlaylistDownloading(playlist.id)
       setError({
         code: 'UnknownError',
-        message: err instanceof Error ? err.message : String(err),
+        message: err instanceof Error ? err.message : String(err)
       })
     }
   }
 
   return (
-    <section className='page'>
-      <h1>EasyDownload</h1>
+    <section className="page page-home">
+      <header className="page-heading">
+        <p className="page-eyebrow">New download</p>
+        <h1>Add download</h1>
+        <p className="page-lede">
+          Paste a link to inspect what is available, then choose a format to download.
+        </p>
+      </header>
+
       <form
-        className='inspect-form'
+        className="command-card"
+        aria-busy={busy}
         onSubmit={(event) => {
           event.preventDefault()
           void handleInspect()
-        }}>
-        <div className='field-group'>
-          <label className='field'>
-            <span>Media URL</span>
-            <input
-              type='url'
-              value={url}
-              onChange={(event) => setUrl(event.target.value)}
-              placeholder='https://example.com/watch?v=...'
-              aria-label='Media URL'
-              required
-            />
-          </label>
-          <button
-            type='submit'
-            disabled={busy || url.trim() === ''}>
+        }}
+      >
+        <label className="field command-field">
+          <span>Media URL</span>
+          <input
+            id="media-url"
+            type="url"
+            value={url}
+            onChange={(event) => setUrl(event.target.value)}
+            placeholder="https://www.youtube.com/watch?v=…"
+            aria-label="Media URL"
+            autoComplete="off"
+            spellCheck={false}
+            required
+          />
+        </label>
+        <div className="command-actions">
+          <button type="submit" className="btn btn-primary" disabled={busy || url.trim() === ''}>
             {busy ? 'Inspecting…' : 'Inspect'}
           </button>
           <button
-            type='button'
+            type="button"
+            className="btn btn-secondary"
             disabled={busy || url.trim() === ''}
-            onClick={clearUrl}>
+            onClick={clearUrl}
+          >
             Clear
           </button>
         </div>
       </form>
 
       {notice && (
-        <div
-          className='notice'
-          role='status'>
-          {notice}
+        <div className="notice notice-success" role="status">
+          <span>{notice}</span>
           {onNavigateDownloads && (
-            <button type='button' className='btn' onClick={onNavigateDownloads}>
+            <button type="button" className="btn btn-quiet" onClick={onNavigateDownloads}>
               Go to Downloads
             </button>
           )}
@@ -187,6 +198,16 @@ export function HomePage({ onNavigateDownloads }: { onNavigateDownloads?: () => 
       )}
 
       {error && <ErrorAlert error={error} />}
+
+      {!inspection && !busy && !error && (
+        <div className="home-hint">
+          <p className="home-hint-title">Supported links</p>
+          <p>
+            YouTube videos and playlists, plus other sites supported by the bundled media engine.
+            Only public, technically accessible media is supported.
+          </p>
+        </div>
+      )}
 
       {inspection && inspection.kind === 'video' && (
         <MediaDetails
@@ -212,7 +233,7 @@ export function HomePage({ onNavigateDownloads }: { onNavigateDownloads?: () => 
 function MediaDetails({
   media,
   isFormatDownloading,
-  onDownload,
+  onDownload
 }: {
   media: MediaInfo
   isFormatDownloading: (formatId: string) => boolean
@@ -233,49 +254,61 @@ function MediaDetails({
   }
 
   return (
-    <div className='media-card'>
-      <div className='media-header'>
+    <article className="media-card">
+      <div className="media-header">
         <MediaThumbnail
           src={media.thumbnail}
-          alt=''
-          imgClassName='media-thumbnail'
-          fallbackClassName='media-thumbnail media-thumbnail-fallback'
+          alt=""
+          imgClassName="media-thumbnail"
+          fallbackClassName="media-thumbnail media-thumbnail-fallback"
         />
-        <div className='media-heading'>
+        <div className="media-heading">
+          <p className="media-kind">Video</p>
           <h2>{media.title}</h2>
-          {meta.length > 0 && <p className='media-meta'>{meta.join(' · ')}</p>}
+          {meta.length > 0 && <p className="media-meta">{meta.join(' · ')}</p>}
         </div>
       </div>
 
-      <h3>Formats</h3>
-      <ul className='format-list'>
-        {media.formats.map((format) => {
-          const downloading = isFormatDownloading(format.id)
-          return (
-            <li
-              key={format.id}
-              className='format-item'>
-              <div className='format-info'>
-                <span className='format-label'>{format.label}</span>
-                <span className='format-details'>
-                  {format.hasVideo && format.resolution && <span>{format.resolution}</span>}
-                  {format.videoCodec && <span>{format.videoCodec}</span>}
-                  {format.audioCodec && <span>{format.audioCodec}</span>}
-                  {format.filesize !== undefined && <span>{formatBytes(format.filesize)}</span>}
-                </span>
-              </div>
-              <button
-                type='button'
-                className='btn'
-                disabled={downloading}
-                onClick={() => onDownload(format)}>
-                {downloading ? 'Downloading' : 'Download'}
-              </button>
-            </li>
-          )
-        })}
-      </ul>
-    </div>
+      <div className="section-divider" aria-hidden="true" />
+
+      <div className="section-heading-row">
+        <h3>Formats</h3>
+        <span className="section-hint">Sorted by quality</span>
+      </div>
+
+      <div className="format-table">
+        <div className="format-table-head" aria-hidden="true">
+          <span>Format</span>
+          <span>Action</span>
+        </div>
+        <ul className="format-list">
+          {media.formats.map((format) => {
+            const downloading = isFormatDownloading(format.id)
+            return (
+              <li key={format.id} className="format-item">
+                <div className="format-info">
+                  <span className="format-label">{format.label}</span>
+                  <span className="format-details">
+                    {format.hasVideo && format.resolution && <span>{format.resolution}</span>}
+                    {format.videoCodec && <span>{format.videoCodec}</span>}
+                    {format.audioCodec && <span>{format.audioCodec}</span>}
+                    {format.filesize !== undefined && <span>{formatBytes(format.filesize)}</span>}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className={downloading ? 'btn btn-secondary' : 'btn btn-primary'}
+                  disabled={downloading}
+                  onClick={() => onDownload(format)}
+                >
+                  {downloading ? 'Downloading' : 'Download'}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+    </article>
   )
 }
 
@@ -292,7 +325,7 @@ function PlaylistCard({
   playlist,
   active,
   downloads,
-  onDownload,
+  onDownload
 }: {
   playlist: PlaylistInfo
   active: boolean
@@ -319,40 +352,43 @@ function PlaylistCard({
   const completed =
     runDownloads.filter((download) => download.status === 'completed').length + skipped
   const activeCredit = runDownloads
-    .filter(
-      (download) => download.status === 'downloading' || download.status === 'processing'
-    )
+    .filter((download) => download.status === 'downloading' || download.status === 'processing')
     .reduce((sum, download) => sum + (download.progress.percent ?? 0) / 100, 0)
   const overall =
     total > 0 ? Math.min(100, Math.round(((completed + activeCredit) / total) * 100)) : 0
 
   return (
-    <div className='media-card'>
-      <div className='media-header'>
+    <article className="media-card">
+      <div className="media-header">
         <MediaThumbnail
           src={playlist.thumbnail}
-          alt=''
-          imgClassName='media-thumbnail'
-          fallbackClassName='media-thumbnail media-thumbnail-fallback'
+          alt=""
+          imgClassName="media-thumbnail"
+          fallbackClassName="media-thumbnail media-thumbnail-fallback"
         />
-        <div className='media-heading'>
+        <div className="media-heading">
+          <p className="media-kind">Playlist</p>
           <h2>{playlist.title}</h2>
-          {meta.length > 0 && <p className='media-meta'>{meta.join(' · ')}</p>}
+          {meta.length > 0 && <p className="media-meta">{meta.join(' · ')}</p>}
         </div>
       </div>
 
-      <h3>Playlist quality</h3>
-      <div
-        className='playlist-presets'
-        role='radiogroup'
-        aria-label='Playlist quality'>
+      <div className="section-divider" aria-hidden="true" />
+
+      <div className="section-heading-row">
+        <h3>Playlist quality</h3>
+        <span className="section-hint">Applied to every video</span>
+      </div>
+
+      <div className="playlist-presets" role="radiogroup" aria-label="Playlist quality">
         {PRESETS.map((option) => (
           <label
             key={option.value}
-            className={preset === option.value ? 'playlist-preset selected' : 'playlist-preset'}>
+            className={preset === option.value ? 'playlist-preset selected' : 'playlist-preset'}
+          >
             <input
-              type='radio'
-              name='playlist-preset'
+              type="radio"
+              name="playlist-preset"
               value={option.value}
               checked={preset === option.value}
               onChange={() => setPreset(option.value)}
@@ -361,28 +397,27 @@ function PlaylistCard({
           </label>
         ))}
       </div>
+
       {active ? (
-        <div className='playlist-download-progress'>
-          <div className='progress-track'>
-            <div
-              className='progress-fill'
-              style={{ width: `${overall}%` }}
-            />
-          </div>
-          <span className='progress-label'>
+        <div className="playlist-download-progress">
+          <ProgressBar
+            percent={overall}
+            status="downloading"
+            ariaLabel={`${playlist.title} download progress`}
+            valueText={`${completed} of ${total} videos, ${overall}%`}
+          />
+          <span className="progress-label">
             {completed} of {total} videos · {overall}%
             {skipped > 0 ? ` · ${skipped} skipped` : ''}
           </span>
         </div>
       ) : (
-        <button
-          type='button'
-          className='btn'
-          disabled={active}
-          onClick={() => onDownload(preset)}>
-          Download playlist
-        </button>
+        <div className="playlist-action-row">
+          <button type="button" className="btn btn-primary" disabled={active} onClick={() => onDownload(preset)}>
+            Download playlist
+          </button>
+        </div>
       )}
-    </div>
+    </article>
   )
 }

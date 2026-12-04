@@ -130,7 +130,10 @@ export function SettingsPage() {
   if (loadError) {
     return (
       <section className="page">
-        <h1>Settings</h1>
+        <header className="page-heading">
+          <p className="page-eyebrow">Preferences</p>
+          <h1>Settings</h1>
+        </header>
         <ErrorAlert error={loadError} />
       </section>
     )
@@ -139,16 +142,27 @@ export function SettingsPage() {
   if (!settings) {
     return (
       <section className="page">
-        <h1>Settings</h1>
-        <p>Loading…</p>
+        <header className="page-heading">
+          <p className="page-eyebrow">Preferences</p>
+          <h1>Settings</h1>
+        </header>
+        <p className="loading-note">Loading settings…</p>
       </section>
     )
   }
 
   return (
-    <section className="page">
-      <h1>Settings</h1>
+    <section className="page page-settings">
+      <header className="page-heading">
+        <p className="page-eyebrow">Preferences</p>
+        <h1>Settings</h1>
+        <p className="page-lede">
+          Choose where files go and how the downloader behaves. Changes apply to new downloads.
+        </p>
+      </header>
+
       {saveError && <ErrorAlert error={saveError} />}
+
       <form
         className="settings-form"
         onSubmit={(event) => {
@@ -156,77 +170,117 @@ export function SettingsPage() {
           void handleSave()
         }}
       >
-        <label className="field">
-          <span>Download directory</span>
-          <div className="directory-row">
-            <input
-              type="text"
-              value={settings.downloadDirectory}
-              readOnly
-              aria-label="Download directory"
-            />
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void handleChooseDirectory()}
-            >
-              Choose…
-            </button>
+        <section className="settings-panel" aria-labelledby="settings-downloads-heading">
+          <div className="settings-panel-heading">
+            <h2 id="settings-downloads-heading">Downloads</h2>
+            <p>Where new files are saved.</p>
           </div>
-        </label>
+          <label className="field">
+            <span>Download directory</span>
+            <div className="directory-row">
+              <input
+                type="text"
+                value={settings.downloadDirectory}
+                readOnly
+                aria-label="Download directory"
+              />
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={busy}
+                onClick={() => void handleChooseDirectory()}
+              >
+                Choose…
+              </button>
+            </div>
+            <span className="field-hint">
+              Playlists are saved in their own folder inside this directory.
+            </span>
+          </label>
+        </section>
 
-        <label className="field checkbox">
-          <input
-            type="checkbox"
-            checked={settings.notificationsEnabled}
-            onChange={(event) =>
-              setSettings({ ...settings, notificationsEnabled: event.target.checked })
-            }
-          />
-          <span>Enable desktop notifications</span>
-        </label>
+        <section className="settings-panel" aria-labelledby="settings-behaviour-heading">
+          <div className="settings-panel-heading">
+            <h2 id="settings-behaviour-heading">Behaviour</h2>
+            <p>Notifications and parallel transfers.</p>
+          </div>
 
-        <label className="field">
-          <span>Concurrent downloads</span>
-          <input
-            type="number"
-            min={DEFAULT_SETTINGS.minConcurrencyLimit}
-            max={DEFAULT_SETTINGS.maxConcurrencyLimit}
-            value={settings.concurrencyLimit}
-            aria-label="Concurrent downloads"
-            onChange={(event) =>
-              setSettings({ ...settings, concurrencyLimit: parseConcurrencyLimit(event.target.value) })
-            }
-          />
-        </label>
+          <label className="field checkbox-row">
+            <input
+              type="checkbox"
+              checked={settings.notificationsEnabled}
+              aria-label="Enable desktop notifications"
+              onChange={(event) =>
+                setSettings({ ...settings, notificationsEnabled: event.target.checked })
+              }
+            />
+            <span>Enable desktop notifications</span>
+            <span className="field-hint">Show a system notification when a download finishes.</span>
+          </label>
+
+          <label className="field">
+            <span>Concurrent downloads</span>
+            <input
+              className="number-input"
+              type="number"
+              min={DEFAULT_SETTINGS.minConcurrencyLimit}
+              max={DEFAULT_SETTINGS.maxConcurrencyLimit}
+              value={settings.concurrencyLimit}
+              aria-label="Concurrent downloads"
+              onChange={(event) =>
+                setSettings({
+                  ...settings,
+                  concurrencyLimit: parseConcurrencyLimit(event.target.value)
+                })
+              }
+            />
+            <span className="field-hint">
+              From {DEFAULT_SETTINGS.minConcurrencyLimit} to{' '}
+              {DEFAULT_SETTINGS.maxConcurrencyLimit}. Playlist videos download one at a time.
+            </span>
+          </label>
+        </section>
 
         <div className="settings-actions">
-          <button type="submit" disabled={busy}>
+          <button type="submit" className="btn btn-primary" disabled={busy}>
             {busy ? 'Saving…' : 'Save settings'}
           </button>
-          {saved && <span className="saved-note">Settings saved.</span>}
+          {saved && (
+            <span className="saved-note" role="status">
+              Settings saved.
+            </span>
+          )}
         </div>
       </form>
 
       <section
-        className="dependencies"
+        className="settings-panel dependencies"
         aria-label="Dependencies"
         aria-busy={!dependencies && !dependencyError}
       >
-        <h2>Dependencies</h2>
+        <div className="settings-panel-heading">
+          <h2>Dependencies</h2>
+          <p>The media engine and encoder used by downloads.</p>
+        </div>
         {dependencyError && <ErrorAlert error={dependencyError} />}
         {!dependencies && !dependencyError && (
-          <p role="status">Checking dependencies…</p>
+          <p role="status" className="loading-note">
+            Checking dependencies…
+          </p>
         )}
         {dependencies && (
           <ul className="dependency-list" aria-live="polite">
             {dependencies.map((dependency) => (
               <li key={dependency.name}>
-                <span>{dependencyLabel(dependency.name)}</span>
+                <span className="dependency-name">
+                  <span
+                    className={dependency.available ? 'status-dot ok' : 'status-dot missing'}
+                    aria-hidden="true"
+                  />
+                  {dependencyLabel(dependency.name)}
+                </span>
                 <span className={dependency.available ? 'dependency-ok' : 'dependency-missing'}>
-                  {dependency.available
-                    ? (dependency.version ?? 'Available')
-                    : 'Not available'}
+                  {dependency.available ? (dependency.version ?? 'Available') : 'Not available'}
                 </span>
               </li>
             ))}

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { DownloadSection } from '../pages/DownloadsPage'
 import { useDownloadMeta } from '../state/downloadState'
 import {
@@ -7,6 +7,7 @@ import {
   CompletedIcon,
   DownloadIcon,
   FailedIcon,
+  FolderIcon,
   HistoryIcon,
   HomeIcon,
   QueueIcon,
@@ -39,6 +40,12 @@ export function Sidebar({ section, onNavigate }: SidebarProps) {
   const [groupOpen, setGroupOpen] = useState(true)
   const { counts } = useDownloadMeta()
 
+  useEffect(() => {
+    const toggle = () => setCollapsed((current) => !current)
+    window.addEventListener('app:toggle-sidebar', toggle)
+    return () => window.removeEventListener('app:toggle-sidebar', toggle)
+  }, [])
+
   const countFor = (id: DownloadSection): number | undefined => {
     if (id === 'downloads') {
       return undefined
@@ -48,15 +55,10 @@ export function Sidebar({ section, onNavigate }: SidebarProps) {
 
   return (
     <nav className={collapsed ? 'app-sidebar collapsed' : 'app-sidebar'} aria-label="Primary">
-      <button
-        type="button"
-        className="sidebar-toggle"
-        aria-label={collapsed ? 'Show sidebar' : 'Hide sidebar'}
-        onClick={() => setCollapsed((current) => !current)}
-      >
-        {collapsed ? <SidebarOpenIcon /> : <SidebarCloseIcon />}
-        <span className="sidebar-label">Hide sidebar</span>
-      </button>
+      <div className="sidebar-heading" aria-hidden={collapsed}>
+        <span className="sidebar-heading-label">Library</span>
+      </div>
+
       <ul className="sidebar-list">
         <li>
           <SidebarItem
@@ -73,9 +75,10 @@ export function Sidebar({ section, onNavigate }: SidebarProps) {
             aria-expanded={groupOpen}
             aria-controls="download-sections-group"
             aria-label="Download Sections"
+            title="Download Sections"
             onClick={() => setGroupOpen((current) => !current)}
           >
-            <DownloadIcon className="sidebar-icon" />
+            <FolderIcon className="sidebar-icon" />
             <span className="sidebar-label">Download Sections</span>
             <span className="sidebar-chevron">
               <ChevronDownIcon />
@@ -100,6 +103,7 @@ export function Sidebar({ section, onNavigate }: SidebarProps) {
             </ul>
           </div>
         </li>
+        <li className="sidebar-spacer" aria-hidden="true" />
         <li>
           <SidebarItem
             icon={HistoryIcon}
@@ -117,6 +121,17 @@ export function Sidebar({ section, onNavigate }: SidebarProps) {
           />
         </li>
       </ul>
+
+      <button
+        type="button"
+        className="sidebar-toggle"
+        aria-label={collapsed ? 'Show sidebar' : 'Hide sidebar'}
+        title={collapsed ? 'Show sidebar' : 'Hide sidebar'}
+        onClick={() => setCollapsed((current) => !current)}
+      >
+        {collapsed ? <SidebarOpenIcon /> : <SidebarCloseIcon />}
+        <span className="sidebar-label">Hide sidebar</span>
+      </button>
     </nav>
   )
 }
