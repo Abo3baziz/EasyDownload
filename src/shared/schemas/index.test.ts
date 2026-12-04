@@ -53,7 +53,8 @@ describe('settingsPreferencesSchema', () => {
     const result = settingsPreferencesSchema.safeParse({
       downloadDirectory: 'C:\\',
       notificationsEnabled: true,
-      concurrencyLimit: 1
+      concurrencyLimit: 1,
+      theme: 'system'
     })
     expect(result.success).toBe(false)
   })
@@ -61,8 +62,18 @@ describe('settingsPreferencesSchema', () => {
   it('accepts preferences without a download directory', () => {
     const result = settingsPreferencesSchema.safeParse({
       notificationsEnabled: false,
-      concurrencyLimit: 3
+      concurrencyLimit: 3,
+      theme: 'dark'
     })
     expect(result.success).toBe(true)
+  })
+
+  it('rejects an unknown theme', () => {
+    const result = settingsPreferencesSchema.safeParse({
+      notificationsEnabled: false,
+      concurrencyLimit: 3,
+      theme: 'sepia'
+    })
+    expect(result.success).toBe(false)
   })
 })

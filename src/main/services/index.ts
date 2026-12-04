@@ -91,7 +91,8 @@ export function createServices(deps: ServicesDeps): Services {
   const settingsDefaults: AppSettings = {
     downloadDirectory: deps.defaultDownloadDirectory,
     notificationsEnabled: DEFAULT_SETTINGS.notificationsEnabled,
-    concurrencyLimit: DEFAULT_SETTINGS.concurrencyLimit
+    concurrencyLimit: DEFAULT_SETTINGS.concurrencyLimit,
+    theme: DEFAULT_SETTINGS.theme
   }
   const settings = createSettingsManager({
     dir: deps.userDataDir,

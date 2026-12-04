@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Dark theme with a persisted System / Light / Dark appearance preference in Settings. `System` follows the operating system, manual choices override it, and the native menu, dialogs, and window chrome follow the same setting.
+
+### Changed
+
+- Settings now starts with an Appearance panel; the remaining download and behaviour panels are unchanged.
+- The renderer applies the theme through `data-theme`, with dark tokens for every surface, control, status, dialog, menu, toast, focus ring, and scrollbar.
+
+### Documentation
+
+- Documented the dark palette and theme behavior in `docs/DESIGN.md` and updated the settings requirement.
+
 ## 2026-12-04 (v1.4.0)
 
 ### Added

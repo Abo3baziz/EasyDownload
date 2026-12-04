@@ -7,7 +7,8 @@ import { createNotificationManager } from './notification-manager'
 const SETTINGS: AppSettings = {
   downloadDirectory: 'C:\\Downloads',
   notificationsEnabled: true,
-  concurrencyLimit: 1
+  concurrencyLimit: 1,
+  theme: 'system'
 }
 
 function download(overrides: Partial<Download> = {}): Download {

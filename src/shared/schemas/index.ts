@@ -35,6 +35,8 @@ export const pathSchema = z
   })
   .strict()
 
+export const themePreferenceSchema = z.enum(['system', 'light', 'dark'])
+
 export const settingsPreferencesSchema = z
   .object({
     notificationsEnabled: z.boolean(),
@@ -42,7 +44,8 @@ export const settingsPreferencesSchema = z
       .number()
       .int()
       .min(DEFAULT_SETTINGS.minConcurrencyLimit)
-      .max(DEFAULT_SETTINGS.maxConcurrencyLimit)
+      .max(DEFAULT_SETTINGS.maxConcurrencyLimit),
+    theme: themePreferenceSchema
   })
   .strict()
 

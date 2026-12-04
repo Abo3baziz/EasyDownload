@@ -8,7 +8,8 @@ import { createSettingsManager, sanitizePersistedSettings } from './settings-man
 const defaults: AppSettings = {
   downloadDirectory: 'C:\\Downloads',
   notificationsEnabled: true,
-  concurrencyLimit: 1
+  concurrencyLimit: 1,
+  theme: 'system'
 }
 
 async function withTempDir(run: (dir: string) => Promise<void>): Promise<void> {
@@ -34,7 +35,8 @@ describe('createSettingsManager', () => {
       const updated: AppSettings = {
         downloadDirectory: 'C:\\Media',
         notificationsEnabled: false,
-        concurrencyLimit: 3
+        concurrencyLimit: 3,
+        theme: 'dark'
       }
       await manager.save(updated)
 
@@ -117,13 +119,15 @@ describe('createSettingsManager', () => {
 
       const updated = await manager.updatePreferences({
         notificationsEnabled: false,
-        concurrencyLimit: 4
+        concurrencyLimit: 4,
+        theme: 'dark'
       })
 
       expect(updated).toEqual({
         downloadDirectory: 'C:\\Custom',
         notificationsEnabled: false,
-        concurrencyLimit: 4
+        concurrencyLimit: 4,
+        theme: 'dark'
       })
       await expect(manager.load()).resolves.toEqual(updated)
     })
@@ -151,7 +155,8 @@ describe('createSettingsManager', () => {
       await expect(manager.load()).resolves.toEqual({
         downloadDirectory: defaults.downloadDirectory,
         notificationsEnabled: false,
-        concurrencyLimit: 3
+        concurrencyLimit: 3,
+        theme: defaults.theme
       })
     })
   })
@@ -224,5 +229,12 @@ describe('sanitizePersistedSettings', () => {
     expect(sanitizePersistedSettings({ concurrencyLimit: 11 })).toEqual({})
     expect(sanitizePersistedSettings({ concurrencyLimit: 2.5 })).toEqual({})
     expect(sanitizePersistedSettings({ concurrencyLimit: Number.NaN })).toEqual({})
+  })
+
+  it('accepts only known theme preferences', () => {
+    expect(sanitizePersistedSettings({ theme: 'dark' })).toEqual({ theme: 'dark' })
+    expect(sanitizePersistedSettings({ theme: 'light' })).toEqual({ theme: 'light' })
+    expect(sanitizePersistedSettings({ theme: 'system' })).toEqual({ theme: 'system' })
+    expect(sanitizePersistedSettings({ theme: 'sepia' })).toEqual({})
   })
 })
