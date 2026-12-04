@@ -6,3 +6,5 @@ resources/
 *.log
 .DS_Store
 .vite/
+.impeccable/
+.playwright-mcp/

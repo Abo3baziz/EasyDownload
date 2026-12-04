@@ -14,6 +14,7 @@
 
 ### Changed
 
+- Redesigned the renderer as a broadcast-console workspace: fixed signal rail with branded header, console breadcrumb strip, capture-channel Home, channel-strip format rows, status-ruled download and playlist racks, persistent transport bar with live transfer state, and numbered Settings panels. The visual system is documented in `DESIGN.md`; workflows, labels, and IPC behavior are unchanged.
 - Completed video conversions are now shown and persisted like audio extractions, with open-file/location actions (E-009).
 - Conversion progress IPC broadcasts are throttled to one update per conversion every 200 ms; terminal transitions are always sent (E-010).
 - Retry delays now expose the attempt number in their type and tests, the unused `FileManager.isPathInside` helper is removed in favor of `isPathWithin`, and concurrency bounds come from the shared `DEFAULT_SETTINGS` constants (R-007).

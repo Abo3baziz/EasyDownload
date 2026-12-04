@@ -273,15 +273,15 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Inspect' }))
     await screen.findByRole('heading', { name: 'Example Video' })
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Download' }))
-    await screen.findByRole('button', { name: 'Downloading' })
+    fireEvent.click(await screen.findByRole('button', { name: /^Download (?!Sections)/ }))
+    await screen.findByRole('button', { name: /^Downloading / })
 
     fireEvent.click(screen.getByRole('button', { name: 'Downloads' }))
     expect(screen.getByRole('heading', { name: 'Downloads' })).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Home' }))
 
-    expect(screen.getByRole('button', { name: 'Downloading' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /^Downloading / })).toBeDisabled()
   })
 
   it('loads a history entry back into the Home inspection workflow', async () => {

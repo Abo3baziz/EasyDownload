@@ -5,10 +5,12 @@ import {
   CancelledIcon,
   ChevronDownIcon,
   CompletedIcon,
+  ConsoleMarkIcon,
   DownloadIcon,
   FailedIcon,
   HistoryIcon,
   HomeIcon,
+  LayersIcon,
   QueueIcon,
   SettingsIcon,
   SidebarCloseIcon,
@@ -48,16 +50,23 @@ export function Sidebar({ section, onNavigate }: SidebarProps) {
 
   return (
     <nav className={collapsed ? 'app-sidebar collapsed' : 'app-sidebar'} aria-label="Primary">
-      <button
-        type="button"
-        className="sidebar-toggle"
-        aria-label={collapsed ? 'Show sidebar' : 'Hide sidebar'}
-        onClick={() => setCollapsed((current) => !current)}
-      >
-        {collapsed ? <SidebarOpenIcon /> : <SidebarCloseIcon />}
-        <span className="sidebar-label">Hide sidebar</span>
-      </button>
+      <div className="sidebar-brand">
+        <ConsoleMarkIcon className="sidebar-mark" />
+        <div className="sidebar-brand-copy">
+          <span className="sidebar-brand-name">EasyDownload</span>
+          <span className="sidebar-brand-sub">Media console</span>
+        </div>
+        <button
+          type="button"
+          className="sidebar-toggle"
+          aria-label={collapsed ? 'Show sidebar' : 'Hide sidebar'}
+          onClick={() => setCollapsed((current) => !current)}
+        >
+          {collapsed ? <SidebarOpenIcon /> : <SidebarCloseIcon />}
+        </button>
+      </div>
       <ul className="sidebar-list">
+        <li className="sidebar-kicker">Console</li>
         <li>
           <SidebarItem
             icon={HomeIcon}
@@ -73,9 +82,10 @@ export function Sidebar({ section, onNavigate }: SidebarProps) {
             aria-expanded={groupOpen}
             aria-controls="download-sections-group"
             aria-label="Download Sections"
+            title="Download Sections"
             onClick={() => setGroupOpen((current) => !current)}
           >
-            <DownloadIcon className="sidebar-icon" />
+            <LayersIcon className="sidebar-icon" />
             <span className="sidebar-label">Download Sections</span>
             <span className="sidebar-chevron">
               <ChevronDownIcon />
@@ -84,6 +94,7 @@ export function Sidebar({ section, onNavigate }: SidebarProps) {
           <div
             id="download-sections-group"
             className={groupOpen ? 'sidebar-group-body open' : 'sidebar-group-body'}
+            inert={!groupOpen}
           >
             <ul className="sidebar-group-items">
               {DOWNLOAD_ITEMS.map((item) => (
@@ -100,6 +111,7 @@ export function Sidebar({ section, onNavigate }: SidebarProps) {
             </ul>
           </div>
         </li>
+        <li className="sidebar-kicker sidebar-kicker-secondary">Library</li>
         <li>
           <SidebarItem
             icon={HistoryIcon}
@@ -117,6 +129,10 @@ export function Sidebar({ section, onNavigate }: SidebarProps) {
           />
         </li>
       </ul>
+      <div className="sidebar-footer">
+        <span className="sidebar-footer-code">OUT</span>
+        <span className="sidebar-footer-label">Local files</span>
+      </div>
     </nav>
   )
 }
