@@ -1,0 +1,129 @@
+# Visual Design — EasyDownload
+
+Quiet Desk is the renderer's desktop visual system: a calm, light-first workbench for a local media downloader. It is implemented in `src/renderer/styles.css` and the components under `src/renderer/components/`.
+
+## Direction
+
+- Desktop-first, not a responsive website. The window is a tool that stays open beside other work.
+- Navigation on the left, the task in the middle, live transfer context on the right when space allows.
+- Restrained color, one layer of surfaces, hairline borders, and flat controls. Avoid decorative gradients, glass, glow, and oversized cards.
+- Motion clarifies state changes; it never competes with the download workflow.
+
+## Foundations
+
+### Type
+
+- UI and body: IBM Plex Sans (bundled WOFF2), with IBM Plex Sans Arabic for Arabic glyphs. Fallback: Segoe UI, system UI.
+- Numerals in progress, sizes, speeds, and dates use tabular figures.
+- Sizes: page title 24px/600, section title 17px/600, body 14px/400, controls 12.5–13.5px, meta 11.5–12px.
+- Line height: 1.5 for body, 1.15–1.3 for headings.
+
+### Spacing and shape
+
+- Spacing follows a 4px base (4, 8, 12, 16, 20, 24, 28, 32).
+- Radii: 6px controls, 8px rows and menus, 10px panels, 12px dialogs.
+- Borders are 1px `--border`; controls use the stronger `--border-strong`.
+- Shadows are reserved for popovers, menus, toasts, and dialogs (`--shadow-popover`). Content panels use a 1px border and at most `0 1px 2px` elevation.
+
+### Color tokens
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--bg` | `#F6F8FB` | Window background |
+| `--bg-subtle` | `#EEF2F7` | Hover surfaces, skeletons |
+| `--surface` | `#FFFFFF` | Panels, rows, sidebar |
+| `--surface-2` | `#F9FBFD` | Quiet nested surfaces |
+| `--border` | `#DCE4EC` | Hairlines |
+| `--border-strong` | `#C8D4E0` | Inputs and secondary buttons |
+| `--text` | `#263746` | Primary text |
+| `--text-muted` | `#67727F` | Secondary text (AA at 13px) |
+| `--text-faint` | `#7B8794` | Non-text hints, dividers |
+| `--primary` | `#567A9C` | Primary actions, active progress |
+| `--primary-strong` | `#46688A` | Hover and active text |
+| `--primary-soft` | `#E3ECF4` | Selection tint |
+| `--accent` | `#8FAFC4` | Secondary emphasis |
+| `--success` | `#4F7D5F` | Completed fills and markers |
+| `--success-text` | `#3E6A4D` | Completed text at small sizes (AA on tints) |
+| `--danger` | `#A85959` | Failed fills and destructive buttons |
+| `--danger-text` | `#914B4B` | Error text at small sizes (AA on tints) |
+| `--warning` | `#8A6A3E` | Paused |
+
+`--text-faint` is reserved for icons, dividers, and decorative marks; readable labels use `--text-muted` or darker. Placeholders use `--text-muted`.
+
+State tints (`--success-soft`, `--danger-soft`, `--warning-soft`) are used as quiet backgrounds, never as large fills.
+
+## Layout
+
+- Application header: 52px, brand, current section, and a queue summary linking to the Queue page.
+- Sidebar: 232px expanded, 60px icon rail. Collapsible with the footer control, `Ctrl+B`, or the View menu. Below 900px it always renders as a rail.
+- Content: scrolls independently; page max-width 1000px (920px at ≥1240px), padded 28–32px.
+- Now panel: 300px, visible at ≥1240px, lists up to four active/queued transfers and links to the queue. Hidden below 1240px.
+- Page header: eyebrow, title, lede, optional actions. Primary actions sit at the right on wide windows and stack below the title under 760px.
+
+## Components
+
+- **Buttons:** primary (solid), secondary (outlined), quiet (text/icon), danger (solid red for destructive confirmation). 32px tall, 12.5px/500 label, visible focus ring.
+- **Fields:** 36px tall, labelled, AA-muted hints. The command field on Home is the primary input.
+- **Command card:** URL input, Inspect (primary), Clear (secondary) on one calm panel.
+- **Media card:** thumbnail, kind label, title, meta, divider, section heading, and format table.
+- **Format table:** format label with resolution/codecs/size detail, and a per-format Download action (disabled Downloading state when active).
+- **Download row:** status left rule, thumbnail (completed only), title, source host, status badge, contextual actions, progress, file facts, metadata grid, conversions, and conversion controls. Rows are grouped by local day; playlists are nested groups with aggregate progress.
+- **Status badge:** coloured dot, check (completed), or cross (failed), with a polite live region.
+- **Progress bar:** 6px track; the fill moves with `transform: scaleX()`. Active = primary, paused = amber, completed = green, failed = red, cancelled = grey. Unknown progress is indeterminate only while inspecting/processing; queued stays still.
+- **Confirmation dialog:** accessible modal for removing a history record, clearing history, and clearing the queue. Cancel is focused first; Escape cancels; focus returns to the trigger.
+- **Context menu:** row actions on right-click, keyboard-focusable, closes on Escape, outside click, scroll, or resize.
+- **Toast:** bottom-right, role `status`, auto-dismisses; used for removals and cleared queues/history.
+- **Empty state:** dashed panel with a quiet icon and one actionable sentence.
+- **Settings:** numbered-free panels for Downloads, Behaviour, and Dependencies; directory picker, notifications, concurrency, dependency versions.
+
+## Motion
+
+| Event | Motion |
+| --- | --- |
+| Hover / focus / colour | 100–140ms, ease |
+| Row entrance | opacity + 4px translate, 160–200ms, ease-out |
+| Progress update | transform 240ms `cubic-bezier(0.22, 1, 0.36, 1)`; retargets from the current value |
+| Dialog / menu | opacity (+ 2px/scale 0.98), 120–160ms, ease-out |
+| Toast | opacity + 6px translate, 180ms |
+| Completion icon | 200ms opacity/scale from 0.9 |
+| Indeterminate | 2s linear drift, 26% segment, opacity 0.55 |
+
+Rules:
+
+- Do not animate layout properties (width/height/padding) for progress; use transforms.
+- Do not continuously animate completed, failed, cancelled, or paused rows.
+- Pause indeterminate and skeleton animation when the document is hidden.
+- `prefers-reduced-motion: reduce` removes movement, keeps colour/opacity feedback, and shows a static indeterminate marker.
+- Page changes are instant; navigation is keyboard-first.
+
+## Accessibility
+
+- WCAG 2.2 AA contrast for text; muted text tokens are darkened for 13px use.
+- Visible `:focus-visible` ring on all interactive controls.
+- Semantic landmarks: `header`, `nav[aria-label="Primary"]`, `main`, `aside[aria-label="Active downloads"]`.
+- Progress bars expose `role="progressbar"`, min/max, and `aria-valuenow` when known; the visible label carries size, speed, ETA, and retry state.
+- Modal dialogs use `role="dialog"`, `aria-modal`, labelled title and description, focus trap, Escape, and focus restoration.
+- Context menus use `role="menu"` / `menuitem` and focus the first item.
+- Downloads remain reachable and controllable by keyboard; destructive actions always confirm.
+- `forced-colors` mode keeps borders and state markers visible.
+
+## Keyboard and native integration
+
+- Native application menu: File (New Download, Quit), Edit roles, View (Home, Downloads, Queue, Completed, Cancelled, Failed, History, Settings, Toggle Sidebar, zoom, fullscreen), Window, Help/About.
+- Shortcuts: `Ctrl+N` / `Ctrl+L` new download, `Ctrl+1…5` sections, `Ctrl+,` settings, `Ctrl+B` sidebar.
+- Native directory picker for the download folder; confirmations are in-app desktop modals with native-equivalent semantics.
+- Tooltips via `title` on icon-only controls; row actions are also available in the context menu.
+- High-DPI: SVG icons and CSS borders; no raster UI assets.
+
+## Desktop window behavior
+
+- Default 1100×750; minimum 800×600 (unchanged from the shell).
+- At 800px: sidebar becomes a rail, the Now panel is hidden, actions remain visible and reachable.
+- At 1280px+: the Now panel appears and content keeps a readable measure.
+- Resizing never hides information; columns wrap rather than clip.
+
+## Out of scope
+
+- Dark theme (the application is light-first by decision).
+- Subtitles (future scope; no backend exists).
+- Full RTL/Arabic UI (the type stack supports Arabic glyphs; the interface remains English and LTR).

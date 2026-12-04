@@ -1,5 +1,30 @@
 # Changelog
 
+## 2026-12-04
+
+### Added
+
+- New native application menu with File/View/Window/Help sections, section navigation, a new-download action, sidebar toggle, zoom/fullscreen roles, and an About dialog.
+- Keyboard shortcuts for section navigation (`Ctrl+1…5`), new download (`Ctrl+N` / `Ctrl+L`), settings (`Ctrl+,`), and the sidebar (`Ctrl+B`).
+- Accessible confirmation dialogs for removing a download record, clearing history, and clearing the queue; destructive actions identify what is removed and confirm that files stay on disk.
+- Right-click context menus on download and history rows, toast feedback for removals and cleared lists, and a focus-managed `menu`/`dialog` experience.
+
+### Changed
+
+- Redesigned the renderer as the light-first Quiet Desk desktop workspace: Calm Blue tokens, bundled IBM Plex Sans and IBM Plex Sans Arabic, a collapsible 232px/60px sidebar, an Add download command area with a format table, list-based download rows with status rules, a wide-window Now panel, restyled History and Settings panels, and consistent empty/loading/error states.
+- Download rows now show the source host, day/playlist grouping, contextual actions, metadata, conversions, and a state-aware progress bar that interpolates with `transform`; completed rows use a quiet green state and queued rows stay still.
+- Removing downloads, clearing history, and clearing the queue now require confirmation. History deletion remains immediate because it only removes a link.
+- The Home page title is now "Add download" to match the desktop workflow; existing labels and accessible names are preserved.
+
+### Fixed
+
+- Progress bars no longer animate `width`; they scale a compositor-friendly fill, pause indeterminate motion when the window is hidden, and honour reduced-motion preferences with a static unknown state.
+- Focus is visible on every control, dialogs trap and restore focus, Escape closes menus/dialogs, and progress exposes `aria-valuenow` plus readable size/speed/ETA labels.
+
+### Documentation
+
+- Added `docs/DESIGN.md` and linked it from `AGENTS.md`; updated `PROJECT_PROGRESS.md`.
+
 ## 2026-12-03
 
 ### Added

@@ -36,7 +36,8 @@ const api: PreloadApi = {
   onInspectionHistoryChange: (listener) =>
     subscribe(IPC_CHANNELS.inspectionHistoryStateEvent, listener),
   onInspectionHistoryDeleted: (listener) =>
-    subscribe(IPC_CHANNELS.inspectionHistoryDeleteEvent, listener)
+    subscribe(IPC_CHANNELS.inspectionHistoryDeleteEvent, listener),
+  onAppCommand: (listener) => subscribe(IPC_CHANNELS.appMenuCommandEvent, listener)
 }
 
 function subscribe<T>(channel: string, listener: (data: T) => void): () => void {

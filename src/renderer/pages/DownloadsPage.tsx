@@ -4,10 +4,15 @@ import type { AppError } from '../../shared/types/errors'
 import type { IpcResult } from '../../shared/types/ipc'
 import type { Download, DownloadStatus } from '../../shared/types/download'
 import { ConversionControl } from '../components/ConversionControl'
+import { ConfirmDialog } from '../components/ConfirmDialog'
+import { ContextMenu } from '../components/ContextMenu'
+import type { ContextMenuItem } from '../components/ContextMenu'
 import { EmptyState } from '../components/EmptyState'
 import { ErrorAlert } from '../components/ErrorAlert'
 import { MediaThumbnail } from '../components/MediaThumbnail'
+import { ProgressBar } from '../components/ProgressBar'
 import { StatusBadge } from '../components/StatusBadge'
+import { useToast } from '../components/ToastProvider'
 import { hasTerminalStatus, useDownloadsData, useDownloadMeta } from '../state/downloadState'
 import { useMediaDownloader } from '../hooks/useMediaDownloader'
 import { formatBytes, formatDate, formatDuration } from '../../shared/utils/format'
@@ -17,30 +22,40 @@ export type DownloadSection = 'downloads' | 'queue' | 'completed' | 'cancelled' 
 
 const SECTION_DEFINITIONS: Record<
   DownloadSection,
-  { title: string; statuses: DownloadStatus[] | null; emptyMessage: string }
+  { title: string; eyebrow: string; description: string; statuses: DownloadStatus[] | null; emptyMessage: string }
 > = {
   downloads: {
     title: 'Downloads',
+    eyebrow: 'Library',
+    description: 'Active transfers and everything you have downloaded.',
     statuses: null,
     emptyMessage: 'No downloads yet. Inspect a media URL to get started.'
   },
   queue: {
     title: 'Queue',
+    eyebrow: 'Active work',
+    description: 'Downloads waiting for a slot, running now, or paused.',
     statuses: ['queued', 'inspecting', 'downloading', 'processing', 'paused'],
     emptyMessage: 'No downloads in the queue.'
   },
   completed: {
     title: 'Completed',
+    eyebrow: 'Library',
+    description: 'Finished files, including converted audio and video.',
     statuses: ['completed'],
     emptyMessage: 'No completed downloads.'
   },
   cancelled: {
     title: 'Cancelled',
+    eyebrow: 'Library',
+    description: 'Downloads you stopped. You can retry or delete them.',
     statuses: ['cancelled'],
     emptyMessage: 'No cancelled downloads.'
   },
   failed: {
     title: 'Failed',
+    eyebrow: 'Library',
+    description: 'Downloads that did not finish. Retry or delete the record.',
     statuses: ['failed'],
     emptyMessage: 'No failed downloads.'
   }
@@ -54,13 +69,27 @@ const GROUPED_SECTIONS: ReadonlySet<DownloadSection> = new Set([
   'failed'
 ])
 
+type ConfirmState =
+  | { kind: 'delete'; download: Download }
+  | { kind: 'clearHistory' }
+  | { kind: 'clearQueue' }
+
+interface MenuState {
+  x: number
+  y: number
+  download: Download
+}
+
 export function DownloadsPage({ section }: { section: DownloadSection }) {
   const api = useMediaDownloader()
+  const { pushToast } = useToast()
   const { downloads, replaceDownloads } = useDownloadsData()
-  const { error: loadError } = useDownloadMeta()
+  const { error: loadError, loaded } = useDownloadMeta()
   const [conversions, setConversions] = useState<Record<string, Conversion>>({})
   const [startingConversions, setStartingConversions] = useState<ReadonlySet<string>>(new Set())
   const [error, setError] = useState<AppError | null>(null)
+  const [confirm, setConfirm] = useState<ConfirmState | null>(null)
+  const [menu, setMenu] = useState<MenuState | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -98,22 +127,24 @@ export function DownloadsPage({ section }: { section: DownloadSection }) {
     }
   }, [api])
 
-  async function runAction(action: () => Promise<IpcResult<unknown>>): Promise<void> {
+  async function runAction(action: () => Promise<IpcResult<unknown>>): Promise<boolean> {
     try {
       const result = await action()
       if (!result.ok) {
         setError(result.error)
+        return false
       }
+      return true
     } catch (err) {
       setError({
         code: 'UnknownError',
         message: err instanceof Error ? err.message : String(err)
       })
+      return false
     }
   }
 
-  const handleCancel = (download: Download) =>
-    runAction(() => api.cancelDownload(download.id))
+  const handleCancel = (download: Download) => runAction(() => api.cancelDownload(download.id))
 
   const handleCancelPlaylist = (playlistId: string) =>
     runAction(() => api.cancelPlaylist(playlistId))
@@ -128,8 +159,9 @@ export function DownloadsPage({ section }: { section: DownloadSection }) {
 
   const handleOpenFileLocation = (path: string) => runAction(() => api.openFileLocation(path))
 
-  async function handleDelete(download: Download) {
-    await runAction(async () => {
+  async function performDelete(download: Download) {
+    setConfirm(null)
+    const ok = await runAction(async () => {
       const result = await api.deleteDownload(download.id)
       if (!result.ok) {
         return result
@@ -147,6 +179,9 @@ export function DownloadsPage({ section }: { section: DownloadSection }) {
       }
       return result
     })
+    if (ok) {
+      pushToast('Removed from history. The downloaded file stays on disk.')
+    }
   }
 
   const handleOpenFile = (download: Download) => {
@@ -183,7 +218,8 @@ export function DownloadsPage({ section }: { section: DownloadSection }) {
 
   const handleCancelConversion = (id: string) => runAction(() => api.cancelConversion(id))
 
-  async function handleClearQueue() {
+  async function performClearQueue() {
+    setConfirm(null)
     try {
       const result = await api.clearQueue()
       if (!result.ok) {
@@ -191,6 +227,7 @@ export function DownloadsPage({ section }: { section: DownloadSection }) {
         return
       }
       replaceDownloads(result.data)
+      pushToast('Queued downloads cleared.')
     } catch (err) {
       setError({
         code: 'UnknownError',
@@ -199,7 +236,8 @@ export function DownloadsPage({ section }: { section: DownloadSection }) {
     }
   }
 
-  async function handleClearHistory() {
+  async function performClearHistory() {
+    setConfirm(null)
     const result = await api.clearHistory()
     if (!result.ok) {
       setError(result.error)
@@ -207,6 +245,7 @@ export function DownloadsPage({ section }: { section: DownloadSection }) {
     }
     replaceDownloads(result.data)
     setConversions({})
+    pushToast('Download history cleared. Files stay on disk.')
   }
 
   const downloadListProps = {
@@ -215,7 +254,7 @@ export function DownloadsPage({ section }: { section: DownloadSection }) {
     playlistProgress: downloads,
     onCancel: (item: Download) => void handleCancel(item),
     onCancelPlaylist: (playlistId: string) => void handleCancelPlaylist(playlistId),
-    onDelete: (item: Download) => void handleDelete(item),
+    onDelete: (item: Download) => setConfirm({ kind: 'delete', download: item }),
     onPause: (item: Download) => void handlePause(item),
     onResume: (item: Download) => void handleResume(item),
     onRetry: (item: Download) => void handleRetry(item),
@@ -224,7 +263,8 @@ export function DownloadsPage({ section }: { section: DownloadSection }) {
     onStartConversion: (item: Download, options: Omit<ConversionStartOptions, 'input'>) =>
       void handleStartConversion(item, options),
     onCancelConversion: (id: string) => void handleCancelConversion(id),
-    onOpenConversion: (path: string) => void handleOpenConversion(path)
+    onOpenConversion: (path: string) => void handleOpenConversion(path),
+    onOpenMenu: (item: Download, x: number, y: number) => setMenu({ x, y, download: item })
   }
   const definition = SECTION_DEFINITIONS[section]
   const statuses = definition.statuses
@@ -235,26 +275,6 @@ export function DownloadsPage({ section }: { section: DownloadSection }) {
   const groups = GROUPED_SECTIONS.has(section) ? groupByDay(items) : undefined
   const hasHistory = hasTerminalStatus(downloads)
   const hasQueuedDownloads = downloads.some((download) => download.status === 'queued')
-  const header = (
-    <div className="page-header">
-      <h1>{definition.title}</h1>
-      {section === 'downloads' && hasHistory && (
-        <button type="button" className="btn" onClick={() => void handleClearHistory()}>
-          Clear history
-        </button>
-      )}
-      {section === 'queue' && hasQueuedDownloads && (
-        <button
-          type="button"
-          className="btn"
-          title="Cancels queued downloads; active and paused downloads keep running."
-          onClick={() => void handleClearQueue()}
-        >
-          Clear queue
-        </button>
-      )}
-    </div>
-  )
   const alerts = (
     <>
       {loadError && <ErrorAlert error={loadError} />}
@@ -262,38 +282,149 @@ export function DownloadsPage({ section }: { section: DownloadSection }) {
     </>
   )
 
-  if (items.length === 0) {
-    return (
-      <section className="page">
-        {alerts}
-        {header}
-        <EmptyState message={definition.emptyMessage} />
-      </section>
-    )
-  }
+  const confirmDialog = confirm ? (
+    <ConfirmDialog
+      open
+      title={
+        confirm.kind === 'delete'
+          ? 'Remove download?'
+          : confirm.kind === 'clearHistory'
+            ? 'Clear download history?'
+            : 'Clear queued downloads?'
+      }
+      description={
+        confirm.kind === 'delete'
+          ? `“${confirm.download.title ?? confirm.download.url}” will be removed from your history. The downloaded file stays on disk.`
+          : confirm.kind === 'clearHistory'
+            ? 'All completed, failed, and cancelled records and their conversion details will be removed. Downloaded files stay on disk.'
+            : 'Queued downloads will be cancelled. Active and paused downloads keep running.'
+      }
+      confirmLabel={
+        confirm.kind === 'delete'
+          ? 'Remove'
+          : confirm.kind === 'clearHistory'
+            ? 'Clear all history'
+            : 'Clear queued downloads'
+      }
+      onCancel={() => setConfirm(null)}
+      onConfirm={() => {
+        if (confirm.kind === 'delete') {
+          void performDelete(confirm.download)
+        } else if (confirm.kind === 'clearHistory') {
+          void performClearHistory()
+        } else {
+          void performClearQueue()
+        }
+      }}
+    />
+  ) : null
+
+  const contextMenu = menu ? (
+    <ContextMenu
+      x={menu.x}
+      y={menu.y}
+      items={contextItems(menu.download, downloadListProps)}
+      onClose={() => setMenu(null)}
+    />
+  ) : null
 
   return (
-    <section className="page">
+    <section className="page page-downloads">
+      <header className="page-heading page-heading-row">
+        <div>
+          <p className="page-eyebrow">{definition.eyebrow}</p>
+          <h1>{definition.title}</h1>
+          <p className="page-lede">{definition.description}</p>
+        </div>
+        <div className="page-heading-actions">
+          {section === 'downloads' && hasHistory && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => setConfirm({ kind: 'clearHistory' })}
+            >
+              Clear history
+            </button>
+          )}
+          {section === 'queue' && hasQueuedDownloads && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              title="Cancels queued downloads; active and paused downloads keep running."
+              onClick={() => setConfirm({ kind: 'clearQueue' })}
+            >
+              Clear queue
+            </button>
+          )}
+        </div>
+      </header>
+
       {alerts}
-      {header}
-      {groups ? (
+
+      {!loaded ? (
+        <div className="list-loading" aria-busy="true">
+          <span className="list-loading-label">Loading downloads…</span>
+          <div className="skeleton-row" />
+          <div className="skeleton-row" />
+        </div>
+      ) : items.length === 0 ? (
+        <EmptyState message={definition.emptyMessage} />
+      ) : groups ? (
         groups.map((group) => (
           <div key={group.key} className="history-day-group">
             <h3 className="history-day-label">{group.label}</h3>
-            <DownloadList
-              {...downloadListProps}
-              downloads={group.entries}
-            />
+            <DownloadList {...downloadListProps} downloads={group.entries} />
           </div>
         ))
       ) : (
-        <DownloadList
-          {...downloadListProps}
-          downloads={items}
-        />
+        <DownloadList {...downloadListProps} downloads={items} />
       )}
+
+      {confirmDialog}
+      {contextMenu}
     </section>
   )
+}
+
+function contextItems(
+  download: Download,
+  props: Pick<
+    DownloadListProps,
+    | 'onPause'
+    | 'onResume'
+    | 'onCancel'
+    | 'onRetry'
+    | 'onOpenFile'
+    | 'onOpenFileLocation'
+    | 'onDelete'
+  >
+): ContextMenuItem[] {
+  const items: ContextMenuItem[] = []
+  if (canPause(download)) {
+    items.push({ label: 'Pause', onSelect: () => props.onPause(download) })
+  }
+  if (download.status === 'paused') {
+    items.push({ label: 'Resume', onSelect: () => props.onResume(download) })
+  }
+  if (canCancel(download)) {
+    items.push({ label: 'Cancel', onSelect: () => props.onCancel(download) })
+  }
+  if (canRetry(download)) {
+    items.push({ label: 'Retry', onSelect: () => props.onRetry(download) })
+  }
+  if (download.status === 'completed' && download.destination) {
+    items.push(
+      { label: 'Open file', onSelect: () => props.onOpenFile(download) },
+      {
+        label: 'Open File Location',
+        onSelect: () => props.onOpenFileLocation(download.destination!)
+      }
+    )
+  }
+  if (canDelete(download)) {
+    items.push({ label: 'Delete', danger: true, onSelect: () => props.onDelete(download) })
+  }
+  return items
 }
 
 interface DownloadListProps {
@@ -312,6 +443,7 @@ interface DownloadListProps {
   onStartConversion: (download: Download, options: Omit<ConversionStartOptions, 'input'>) => void
   onCancelConversion: (id: string) => void
   onOpenConversion: (path: string) => void
+  onOpenMenu: (download: Download, x: number, y: number) => void
 }
 
 interface PlaylistGroupEntry {
@@ -394,7 +526,9 @@ function groupByPlaylist(downloads: Download[]): PlaylistGroupEntry[] {
   for (const group of groups) {
     if (group.playlistId) {
       group.items.sort(
-        (a, b) => (a.playlistIndex ?? Number.MAX_SAFE_INTEGER) - (b.playlistIndex ?? Number.MAX_SAFE_INTEGER)
+        (a, b) =>
+          (a.playlistIndex ?? Number.MAX_SAFE_INTEGER) -
+          (b.playlistIndex ?? Number.MAX_SAFE_INTEGER)
       )
     }
   }
@@ -410,7 +544,7 @@ function DownloadList({
   const progressById = playlistProgressById(playlistProgress)
   const ownProgressById = playlistProgressById(downloads)
   return (
-    <ul className='download-list'>
+    <ul className="download-list">
       {groupByPlaylist(downloads).map((group) => {
         const global = progressById.get(group.playlistId ?? '')
         const own = ownProgressById.get(group.playlistId ?? '')
@@ -430,11 +564,7 @@ function DownloadList({
             {...props}
           />
         ) : (
-          <DownloadListItem
-            key={group.key}
-            download={group.items[0]!}
-            {...props}
-          />
+          <DownloadListItem key={group.key} download={group.items[0]!} {...props} />
         )
       })}
     </ul>
@@ -463,37 +593,36 @@ function PlaylistGroup({
     total > 0 ? Math.min(100, Math.round(((completed + activeCredit) / total) * 100)) : 0
   const hasActive = group.items.some((download) => canCancel(download))
   return (
-    <li className='playlist-group'>
-      <div className='playlist-group-header'>
-        <span className='playlist-group-title'>{group.playlistTitle ?? 'Playlist'}</span>
-        <span className='playlist-group-count'>
-          {completed} of {total} videos · {overall}%
-          {skipped > 0 ? ` · ${skipped} skipped` : ''}
-        </span>
+    <li className="playlist-group">
+      <div className="playlist-group-header">
+        <div className="playlist-group-heading">
+          <span className="playlist-group-title">{group.playlistTitle ?? 'Playlist'}</span>
+          <span className="playlist-group-count">
+            {completed} of {total} videos · {overall}%
+            {skipped > 0 ? ` · ${skipped} skipped` : ''}
+          </span>
+        </div>
         {hasActive && (
           <button
-            type='button'
-            className='btn'
-            onClick={() => onCancelPlaylist(group.playlistId!)}>
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => onCancelPlaylist(group.playlistId!)}
+          >
             Cancel playlist
           </button>
         )}
       </div>
-      <div className='playlist-group-progress'>
-        <div className='progress-track'>
-          <div
-            className='progress-fill'
-            style={{ width: `${overall}%` }}
-          />
-        </div>
+      <div className="playlist-group-progress">
+        <ProgressBar
+          percent={overall}
+          status={hasActive ? 'downloading' : 'completed'}
+          ariaLabel={`${group.playlistTitle ?? 'Playlist'} progress`}
+          valueText={`${completed} of ${total} videos, ${overall}%`}
+        />
       </div>
-      <ul className='download-list'>
+      <ul className="download-list download-list-nested">
         {group.items.map((download) => (
-          <DownloadListItem
-            key={download.id}
-            download={download}
-            {...props}
-          />
+          <DownloadListItem key={download.id} download={download} {...props} />
         ))}
       </ul>
     </li>
@@ -514,6 +643,7 @@ interface DownloadListItemProps {
   onStartConversion: (download: Download, options: Omit<ConversionStartOptions, 'input'>) => void
   onCancelConversion: (id: string) => void
   onOpenConversion: (path: string) => void
+  onOpenMenu: (download: Download, x: number, y: number) => void
 }
 
 function DownloadListItem({
@@ -529,19 +659,75 @@ function DownloadListItem({
   onOpenFileLocation,
   onStartConversion,
   onCancelConversion,
-  onOpenConversion
+  onOpenConversion,
+  onOpenMenu
 }: DownloadListItemProps) {
   const conversion = latestConversionFor(conversions, download.destination)
   return (
-    <li className="download-item">
+    <li
+      className="download-item"
+      data-status={download.status}
+      onContextMenu={(event) => {
+        event.preventDefault()
+        onOpenMenu(download, event.clientX, event.clientY)
+      }}
+    >
       <div className="download-header">
         <DownloadThumbnail download={download} />
         <div className="download-main">
-          <span className="download-title">{download.title ?? download.url}</span>
-          <StatusBadge status={download.status} />
+          <div className="download-title-row">
+            <span className="download-title" title={download.title ?? download.url}>
+              {download.title ?? download.url}
+            </span>
+            <StatusBadge status={download.status} />
+          </div>
+          <span className="download-source">{sourceLabel(download.url)}</span>
+        </div>
+        <div className="download-actions">
+          {canPause(download) && (
+            <button type="button" className="btn btn-quiet" onClick={() => onPause(download)}>
+              Pause
+            </button>
+          )}
+          {download.status === 'paused' && (
+            <button type="button" className="btn btn-quiet" onClick={() => onResume(download)}>
+              Resume
+            </button>
+          )}
+          {canCancel(download) && (
+            <button type="button" className="btn btn-quiet" onClick={() => onCancel(download)}>
+              Cancel
+            </button>
+          )}
+          {canRetry(download) && (
+            <button type="button" className="btn btn-quiet" onClick={() => onRetry(download)}>
+              Retry
+            </button>
+          )}
+          {download.status === 'completed' && download.destination && (
+            <>
+              <button type="button" className="btn btn-quiet" onClick={() => onOpenFile(download)}>
+                Open file
+              </button>
+              <button
+                type="button"
+                className="btn btn-quiet"
+                onClick={() => onOpenFileLocation(download.destination!)}
+              >
+                Open File Location
+              </button>
+            </>
+          )}
+          {canDelete(download) && (
+            <button type="button" className="btn btn-quiet" onClick={() => onDelete(download)}>
+              Delete
+            </button>
+          )}
         </div>
       </div>
+
       <DownloadProgressBar download={download} />
+
       {download.status === 'completed' &&
         download.fileName &&
         download.fileSize !== undefined && (
@@ -549,59 +735,21 @@ function DownloadListItem({
             {download.fileName} · {formatBytes(download.fileSize)}
           </p>
         )}
+
       <DownloadMetadata download={download} />
+
       {download.error && (
         <p className="download-error">
           {download.error.code}: {download.error.message}
         </p>
       )}
-      <div className="download-actions">
-        {canPause(download) && (
-          <button type="button" className="btn" onClick={() => onPause(download)}>
-            Pause
-          </button>
-        )}
-        {download.status === 'paused' && (
-          <button type="button" className="btn" onClick={() => onResume(download)}>
-            Resume
-          </button>
-        )}
-        {canCancel(download) && (
-          <button type="button" className="btn" onClick={() => onCancel(download)}>
-            Cancel
-          </button>
-        )}
-        {canRetry(download) && (
-          <button type="button" className="btn" onClick={() => onRetry(download)}>
-            Retry
-          </button>
-        )}
-        {canDelete(download) && (
-          <button type="button" className="btn" onClick={() => onDelete(download)}>
-            Delete
-          </button>
-        )}
-        {download.status === 'completed' && download.destination && (
-          <>
-            <button type="button" className="btn" onClick={() => onOpenFile(download)}>
-              Open file
-            </button>
-            <button
-              type="button"
-              className="btn"
-              onClick={() => onOpenFileLocation(download.destination!)}
-            >
-              Open File Location
-            </button>
-          </>
-        )}
-      </div>
+
       {download.status === 'completed' && download.destination && (
         <ConvertedFilesList
           conversions={conversions}
           source={download.destination}
-          onOpen={(path) => onOpenConversion(path)}
-          onOpenLocation={(path) => onOpenFileLocation(path)}
+          onOpen={onOpenConversion}
+          onOpenLocation={onOpenFileLocation}
         />
       )}
       {download.status === 'completed' && download.destination && (
@@ -614,6 +762,14 @@ function DownloadListItem({
       )}
     </li>
   )
+}
+
+function sourceLabel(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '')
+  } catch {
+    return url
+  }
 }
 
 function latestConversionFor(
@@ -678,10 +834,10 @@ function ConvertedFilesList({
                 {formatDate(item.createdAt) && <span>{formatDate(item.createdAt)}</span>}
               </span>
             </div>
-            <button type="button" className="btn" onClick={() => onOpen(item.output)}>
+            <button type="button" className="btn btn-quiet" onClick={() => onOpen(item.output)}>
               Open converted file
             </button>
-            <button type="button" className="btn" onClick={() => onOpenLocation(item.output)}>
+            <button type="button" className="btn btn-quiet" onClick={() => onOpenLocation(item.output)}>
               Open File Location
             </button>
           </div>
@@ -772,30 +928,30 @@ function DownloadProgressBar({ download }: { download: Download }) {
   )
   const effectivePercent =
     percent ?? (download.playlistId !== undefined && isActive ? 0 : undefined)
-  if (effectivePercent === undefined && progressText.length === 0) {
+  if (effectivePercent === undefined && progressText.length === 0 && !isActive) {
     return null
   }
 
+  const label = [
+    effectivePercent !== undefined &&
+    !(download.status === 'completed' && effectivePercent === 100 && progressText.length === 0)
+      ? `${Math.round(effectivePercent)}%`
+      : '',
+    download.retryCount ? `Retrying (${download.retryCount})` : '',
+    progressText.join(' · ')
+  ]
+    .filter(Boolean)
+    .join(' · ')
+
   return (
-    <div className="download-progress">
-      <div
-        className="progress-track"
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={percent !== undefined ? Math.round(percent) : undefined}
-        aria-label={`${download.title ?? download.url} download progress`}
-      >
-        <div
-          className="progress-fill"
-          style={{ width: `${Math.min(100, Math.max(0, percent ?? 0))}%` }}
-        />
-      </div>
-      <span className="progress-label">
-        {effectivePercent !== undefined ? `${Math.round(effectivePercent)}%` : ''}
-        {download.retryCount ? ` · Retrying (${download.retryCount})` : ''}
-        {progressText.length > 0 ? ` · ${progressText.join(' · ')}` : ''}
-      </span>
+    <div className="download-progress" data-state={download.status}>
+      <ProgressBar
+        percent={effectivePercent}
+        status={download.status}
+        ariaLabel={`${download.title ?? download.url} download progress`}
+        valueText={label || undefined}
+      />
+      {label && <span className="progress-label">{label}</span>}
     </div>
   )
 }

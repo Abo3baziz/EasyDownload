@@ -266,6 +266,7 @@ describe('DownloadsPage', () => {
       renderSection(status === 'completed' ? 'completed' : status)
 
       fireEvent.click(await screen.findByRole('button', { name: 'Delete' }))
+      fireEvent.click(await screen.findByRole('button', { name: 'Remove' }))
       await act(async () => {})
 
       expect(window.mediaDownloader.deleteDownload).toHaveBeenCalledWith(download.id)
@@ -292,8 +293,7 @@ describe('DownloadsPage', () => {
     expect(await screen.findByText('No completed downloads.')).toBeInTheDocument()
   })
 
-  it('shows an error when deleting a download fails', async () => {
-    window.mediaDownloader.listDownloads = vi.fn().mockResolvedValue({
+  it('shows an error when deleting a download fails', async () => {    window.mediaDownloader.listDownloads = vi.fn().mockResolvedValue({
       ok: true,
       data: [completedDownload()]
     })
@@ -305,10 +305,60 @@ describe('DownloadsPage', () => {
     renderSection('completed')
 
     fireEvent.click(await screen.findByRole('button', { name: 'Delete' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove' }))
     await act(async () => {})
 
     expect(screen.getByRole('alert')).toHaveTextContent('Failed to delete history entry.')
     expect(screen.getByText('Finished Video')).toBeInTheDocument()
+  })
+
+  it('keeps the download when removal is cancelled', async () => {
+    window.mediaDownloader.listDownloads = vi.fn().mockResolvedValue({
+      ok: true,
+      data: [completedDownload()]
+    })
+    window.mediaDownloader.deleteDownload = vi.fn()
+
+    renderSection('completed')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(window.mediaDownloader.deleteDownload).not.toHaveBeenCalled()
+    expect(screen.getByText('Finished Video')).toBeInTheDocument()
+  })
+
+  it('opens row actions from the context menu', async () => {
+    window.mediaDownloader.listDownloads = vi.fn().mockResolvedValue({
+      ok: true,
+      data: [completedDownload()]
+    })
+    window.mediaDownloader.openFile = vi.fn().mockResolvedValue({ ok: true, data: undefined })
+
+    renderSection('completed')
+
+    const title = await screen.findByText('Finished Video')
+    fireEvent.contextMenu(title.closest('.download-item')!)
+    expect(screen.getByRole('menu')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Open file' }))
+    expect(window.mediaDownloader.openFile).toHaveBeenCalledWith('C:\\Downloads\\video.mp4')
+  })
+
+  it('routes context-menu deletion through the confirmation dialog', async () => {
+    window.mediaDownloader.listDownloads = vi.fn().mockResolvedValue({
+      ok: true,
+      data: [completedDownload()]
+    })
+
+    renderSection('completed')
+
+    const title = await screen.findByText('Finished Video')
+    fireEvent.contextMenu(title.closest('.download-item')!)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }))
+
+    expect(screen.getByRole('dialog', { name: 'Remove download?' })).toBeInTheDocument()
   })
 
   it('renders two same-video downloads with different formats as independent items', async () => {
@@ -669,6 +719,7 @@ describe('DownloadsPage', () => {
     renderSection('downloads')
 
     fireEvent.click(await screen.findByRole('button', { name: 'Clear history' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Clear all history' }))
 
     expect(window.mediaDownloader.clearHistory).toHaveBeenCalled()
     expect(await screen.findByText(/No downloads yet/)).toBeInTheDocument()
@@ -957,6 +1008,7 @@ describe('DownloadsPage', () => {
     renderSection('queue')
 
     fireEvent.click(await screen.findByRole('button', { name: 'Clear queue' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Clear queued downloads' }))
 
     await waitFor(() => {
       expect(window.mediaDownloader.clearQueue).toHaveBeenCalledTimes(1)

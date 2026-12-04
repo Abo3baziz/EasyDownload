@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import type { PreloadApi } from '../shared/types/preload'
@@ -307,7 +307,7 @@ describe('App', () => {
       screen.getByRole('button', { name: 'Inspect https://example.com/video' })
     )
 
-    expect(screen.getByRole('heading', { name: 'EasyDownload' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Add download' })).toBeInTheDocument()
     expect(screen.getByLabelText('Media URL')).toHaveValue('https://example.com/video')
   })
 
@@ -335,5 +335,37 @@ describe('App', () => {
     expect(window.mediaDownloader.deleteInspectionHistoryEntry).toHaveBeenCalledWith('e1')
     expect(screen.queryByText('https://example.com/video')).toBeNull()
     expect(screen.getByText(/No history yet/)).toBeInTheDocument()
+  })
+
+  it('supports keyboard shortcuts for navigation, new downloads, and the sidebar', async () => {
+    await renderApp()
+
+    fireEvent.keyDown(window, { key: '2', ctrlKey: true })
+    expect(screen.getByRole('heading', { name: 'Downloads' })).toBeInTheDocument()
+
+    fireEvent.keyDown(window, { key: 'b', ctrlKey: true })
+    expect(screen.getByRole('navigation')).toHaveClass('collapsed')
+
+    fireEvent.keyDown(window, { key: 'n', ctrlKey: true })
+    expect(screen.getByRole('heading', { name: 'Add download' })).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.getByLabelText('Media URL')).toHaveFocus()
+    })
+  })
+
+  it('responds to native menu commands', async () => {
+    let listener: ((command: string) => void) | undefined
+    window.mediaDownloader.onAppCommand = vi.fn((callback) => {
+      listener = callback
+      return () => undefined
+    })
+
+    await renderApp()
+
+    act(() => listener?.('settings'))
+    expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument()
+
+    act(() => listener?.('toggle-sidebar'))
+    expect(screen.getByRole('navigation')).toHaveClass('collapsed')
   })
 })
