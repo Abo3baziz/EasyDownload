@@ -1452,6 +1452,8 @@ select:focus-visible {
 }
 
 .download-title {
+  display: block;
+  max-width: 100%;
   overflow: hidden;
   color: var(--paper);
   font-family: var(--font-ui);
@@ -2224,8 +2226,12 @@ select:focus-visible {
   .download-main {
     width: auto;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: stretch;
     gap: 6px;
+  }
+
+  .download-main .status-badge {
+    align-self: flex-start;
   }
 
   .playlist-group-header {

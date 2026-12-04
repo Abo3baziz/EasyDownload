@@ -21,7 +21,9 @@ export function ConsoleStatusBar() {
       <div className="console-bar-track">
         {active ? (
           <>
-            <span className="console-bar-title">{active.title ?? active.url}</span>
+            <span className="console-bar-title" title={active.title ?? active.url}>
+              {active.title ?? active.url}
+            </span>
             <span className="console-bar-progress">{percent}%</span>
           </>
         ) : (

@@ -95,9 +95,11 @@ live LED pulses and meters animate while a transfer is active; both become stati
 ## Responsive
 
 - ≤980px: permanent 76px icon rail, tighter page gutters.
-- ≤760px: hero stacks, capture controls stack, source media stacks, download rows stack, settings
-  panels become one column, transport counters/meter hide, console strip drops its workspace label.
-- The app keeps all controls within the viewport; content scrolls inside the work surface.
+- ≤760px: hero stacks, capture controls stack, source media stacks, download rows keep a compact
+  96×54 thumbnail beside the text, converted-file actions stack, settings panels become one column,
+  transport counters/meter hide, console strip drops its workspace label.
+- The app keeps all controls within the viewport; the document scrolls beneath the sticky console
+  strip and transport bar.
 
 ## Do not
 

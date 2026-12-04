@@ -80,11 +80,15 @@ describe('Sidebar', () => {
     render(<DownloadsStateProvider><Sidebar section="home" onNavigate={vi.fn()} /></DownloadsStateProvider>)
 
     const group = screen.getByRole('button', { name: 'Download Sections' })
+    const groupBody = document.getElementById('download-sections-group')
+    expect(groupBody).not.toHaveAttribute('inert')
     fireEvent.click(group)
     expect(group).toHaveAttribute('aria-expanded', 'false')
+    expect(groupBody).toHaveAttribute('inert')
 
     fireEvent.click(group)
     expect(group).toHaveAttribute('aria-expanded', 'true')
+    expect(groupBody).not.toHaveAttribute('inert')
   })
 
   it('navigates when a section is selected', () => {

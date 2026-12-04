@@ -10,6 +10,7 @@ import {
   FailedIcon,
   HistoryIcon,
   HomeIcon,
+  LayersIcon,
   QueueIcon,
   SettingsIcon,
   SidebarCloseIcon,
@@ -84,7 +85,7 @@ export function Sidebar({ section, onNavigate }: SidebarProps) {
             title="Download Sections"
             onClick={() => setGroupOpen((current) => !current)}
           >
-            <QueueIcon className="sidebar-icon" />
+            <LayersIcon className="sidebar-icon" />
             <span className="sidebar-label">Download Sections</span>
             <span className="sidebar-chevron">
               <ChevronDownIcon />
@@ -93,6 +94,7 @@ export function Sidebar({ section, onNavigate }: SidebarProps) {
           <div
             id="download-sections-group"
             className={groupOpen ? 'sidebar-group-body open' : 'sidebar-group-body'}
+            inert={!groupOpen}
           >
             <ul className="sidebar-group-items">
               {DOWNLOAD_ITEMS.map((item) => (

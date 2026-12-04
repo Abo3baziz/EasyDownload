@@ -479,7 +479,9 @@ function PlaylistGroup({
     >
       <div className="playlist-group-header">
         <span className="playlist-group-code">Rack</span>
-        <span className="playlist-group-title">{group.playlistTitle ?? 'Playlist'}</span>
+        <span className="playlist-group-title" title={group.playlistTitle ?? 'Playlist'}>
+          {group.playlistTitle ?? 'Playlist'}
+        </span>
         <span className="playlist-group-count">
           {completed} of {total} videos · {overall}%
           {skipped > 0 ? ` · ${skipped} skipped` : ''}

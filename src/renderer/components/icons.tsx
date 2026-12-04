@@ -77,6 +77,16 @@ export function QueueIcon(props: IconProps) {
   )
 }
 
+export function LayersIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="m12 2 9 5-9 5-9-5z" />
+      <path d="m3 12 9 5 9-5" />
+      <path d="m3 17 9 5 9-5" />
+    </Icon>
+  )
+}
+
 export function CompletedIcon(props: IconProps) {
   return (
     <Icon {...props}>
