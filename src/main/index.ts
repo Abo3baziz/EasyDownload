@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, Menu, session, shell } from 'electron'
+import { app, BrowserWindow, dialog, Menu, nativeTheme, session, shell } from 'electron'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { registerIpc } from './ipc'
@@ -203,13 +203,21 @@ if (!hasSingleInstanceLock) {
     }
   })
 
-  app.whenReady().then(() => {
+  app.whenReady().then(async () => {
     session.defaultSession.setPermissionRequestHandler((_webContents, _permission, callback) => {
       callback(false)
     })
     session.defaultSession.setPermissionCheckHandler(() => false)
 
     setupServices()
+    if (activeServices) {
+      try {
+        const settings = await activeServices.settings.load()
+        nativeTheme.themeSource = settings.theme
+      } catch (err) {
+        console.error('[main] Failed to load the theme preference.', err)
+      }
+    }
     createMainWindow()
     setupApplicationMenu()
 

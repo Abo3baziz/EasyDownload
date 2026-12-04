@@ -1,6 +1,6 @@
 # Visual Design — EasyDownload
 
-Quiet Desk is the renderer's desktop visual system: a calm, light-first workbench for a local media downloader. It is implemented in `src/renderer/styles.css` and the components under `src/renderer/components/`.
+Quiet Desk is the renderer's desktop visual system: a calm workbench for a local media downloader, with light and dark palettes. It is implemented in `src/renderer/styles.css` and the components under `src/renderer/components/`.
 
 ## Direction
 
@@ -50,6 +50,31 @@ Quiet Desk is the renderer's desktop visual system: a calm, light-first workbenc
 
 `--text-faint` is reserved for icons, dividers, and decorative marks; readable labels use `--text-muted` or darker. Placeholders use `--text-muted`.
 
+### Dark palette
+
+The dark theme is selected through the Settings Appearance control (`System`, `Light`, `Dark`) and is persisted with the other preferences. `System` follows the operating system; `Light` and `Dark` override it. Electron's native theme source follows the same preference so native menus, dialogs, and window chrome match.
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--bg` | `#141A21` | Window background |
+| `--surface` | `#1B222B` | Panels, rows, sidebar |
+| `--surface-2` | `#202833` | Quiet nested surfaces |
+| `--bg-subtle` | `#232C36` | Hover surfaces, skeletons |
+| `--border` | `#2C3742` | Hairlines |
+| `--border-strong` | `#3A4754` | Inputs and secondary buttons |
+| `--text` | `#E6EBF0` | Primary text |
+| `--text-muted` | `#A3AFBB` | Secondary text |
+| `--primary` | `#8FB0CC` | Primary fills and active progress |
+| `--primary-strong` | `#B3CEE3` | Hover and active text |
+| `--primary-soft` | `#243749` | Selection tint |
+| `--on-primary` | `#0F1A24` | Text on primary fills |
+| `--success` | `#7FAF8D` / text `#A6CFAF` | Completed |
+| `--danger` | `#D98B86` / text `#F0B3AF` | Failed and destructive |
+| `--warning` | `#C4A06A` | Paused |
+| `--progress-track` | `#2A3540` | Progress track |
+
+State tints (`--success-soft: #1E3125`, `--danger-soft: #3B2524`, `--warning-soft: #362C1F`, `--info-soft: #21303D`) are dark, low-chroma surfaces. Focus rings and input glow use the lighter primary colour. The dark palette is applied through `data-theme="dark"` and, for the `System` preference, `prefers-color-scheme: dark`.
+
 State tints (`--success-soft`, `--danger-soft`, `--warning-soft`) are used as quiet backgrounds, never as large fills.
 
 ## Layout
@@ -74,7 +99,7 @@ State tints (`--success-soft`, `--danger-soft`, `--warning-soft`) are used as qu
 - **Context menu:** row actions on right-click, keyboard-focusable, closes on Escape, outside click, scroll, or resize.
 - **Toast:** bottom-right, role `status`, auto-dismisses; used for removals and cleared queues/history.
 - **Empty state:** dashed panel with a quiet icon and one actionable sentence.
-- **Settings:** numbered-free panels for Downloads, Behaviour, and Dependencies; directory picker, notifications, concurrency, dependency versions.
+- **Settings:** panels for Appearance, Downloads, Behaviour, and Dependencies; a System/Light/Dark theme choice, directory picker, notifications, concurrency, dependency versions.
 
 ## Motion
 
@@ -124,6 +149,5 @@ Rules:
 
 ## Out of scope
 
-- Dark theme (the application is light-first by decision).
 - Subtitles (future scope; no backend exists).
 - Full RTL/Arabic UI (the type stack supports Arabic glyphs; the interface remains English and LTR).

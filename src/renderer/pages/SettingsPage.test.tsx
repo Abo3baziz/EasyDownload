@@ -51,7 +51,8 @@ function defaultSettings(): AppSettings {
   return {
     downloadDirectory: 'C:\\Downloads',
     notificationsEnabled: true,
-    concurrencyLimit: 2
+    concurrencyLimit: 2,
+    theme: 'system'
   }
 }
 
@@ -189,6 +190,31 @@ describe('SettingsPage', () => {
       expect(screen.getByLabelText('Download directory')).toHaveValue('D:\\Media')
     })
     expect(screen.getByLabelText('Enable desktop notifications')).not.toBeChecked()
+  })
+
+  it('saves the selected theme preference', async () => {
+    api.updateSettings = vi.fn().mockResolvedValue({
+      ok: true,
+      data: { ...defaultSettings(), theme: 'dark' }
+    })
+    render(<SettingsPage />)
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('Download directory')).toHaveValue('C:\\Downloads')
+    })
+
+    expect(screen.getByRole('radiogroup', { name: 'Theme' })).toBeInTheDocument()
+    expect(screen.getByLabelText('System')).toBeChecked()
+
+    fireEvent.click(screen.getByLabelText('Dark'))
+    expect(screen.getByLabelText('Dark')).toBeChecked()
+    fireEvent.click(screen.getByRole('button', { name: 'Save settings' }))
+
+    await waitFor(() => {
+      expect(api.updateSettings).toHaveBeenCalledWith(
+        expect.objectContaining({ theme: 'dark' })
+      )
+    })
   })
 
   it('shows an inline error when directory selection fails', async () => {

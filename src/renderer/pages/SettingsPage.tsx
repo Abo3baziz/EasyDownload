@@ -1,10 +1,17 @@
 import { useEffect, useState } from 'react'
 import type { DependencyStatus } from '../../shared/types/dependencies'
 import type { AppError } from '../../shared/types/errors'
-import type { AppSettings } from '../../shared/types/settings'
 import { DEFAULT_SETTINGS } from '../../shared/constants/defaults'
+import type { AppSettings, ThemePreference } from '../../shared/types/settings'
 import { ErrorAlert } from '../components/ErrorAlert'
 import { useMediaDownloader } from '../hooks/useMediaDownloader'
+import { useTheme } from '../state/themeState'
+
+const THEME_OPTIONS: ReadonlyArray<{ value: ThemePreference; label: string; hint: string }> = [
+  { value: 'system', label: 'System', hint: 'Follow the operating system.' },
+  { value: 'light', label: 'Light', hint: 'The Quiet Desk light palette.' },
+  { value: 'dark', label: 'Dark', hint: 'Reduced glare in low light.' }
+]
 
 export function parseConcurrencyLimit(raw: string): number {
   const parsed = Number(raw)
@@ -19,6 +26,7 @@ export function parseConcurrencyLimit(raw: string): number {
 
 export function SettingsPage() {
   const api = useMediaDownloader()
+  const { applyPreference } = useTheme()
   const [settings, setSettings] = useState<AppSettings | null>(null)
   const [dependencies, setDependencies] = useState<DependencyStatus[] | null>(null)
   const [dependencyError, setDependencyError] = useState<AppError | null>(null)
@@ -109,10 +117,12 @@ export function SettingsPage() {
     try {
       const result = await api.updateSettings({
         notificationsEnabled: settings.notificationsEnabled,
-        concurrencyLimit: settings.concurrencyLimit
+        concurrencyLimit: settings.concurrencyLimit,
+        theme: settings.theme
       })
       if (result.ok) {
         setSettings(result.data)
+        applyPreference(result.data.theme)
         setSaved(true)
       } else {
         setSaveError(result.error)
@@ -170,6 +180,37 @@ export function SettingsPage() {
           void handleSave()
         }}
       >
+        <section className="settings-panel" aria-labelledby="settings-appearance-heading">
+          <div className="settings-panel-heading">
+            <h2 id="settings-appearance-heading">Appearance</h2>
+            <p>Match the system or choose a theme.</p>
+          </div>
+          <div className="theme-options" role="radiogroup" aria-label="Theme">
+            {THEME_OPTIONS.map((option) => (
+              <label
+                key={option.value}
+                className={
+                  settings.theme === option.value ? 'theme-option selected' : 'theme-option'
+                }
+              >
+                <input
+                  type="radio"
+                  name="theme"
+                  value={option.value}
+                  checked={settings.theme === option.value}
+                  aria-label={option.label}
+                  onChange={() => setSettings({ ...settings, theme: option.value })}
+                />
+                <span className="theme-option-copy">
+                  <span className="theme-option-label">{option.label}</span>
+                  <span className="theme-option-hint">{option.hint}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+          <p className="field-hint">Applied when you save settings.</p>
+        </section>
+
         <section className="settings-panel" aria-labelledby="settings-downloads-heading">
           <div className="settings-panel-heading">
             <h2 id="settings-downloads-heading">Downloads</h2>

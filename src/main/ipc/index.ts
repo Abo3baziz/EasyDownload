@@ -1,4 +1,4 @@
-import { BrowserWindow, ipcMain } from 'electron'
+import { BrowserWindow, ipcMain, nativeTheme } from 'electron'
 import { IPC_CHANNELS } from '../../shared/constants/ipc'
 import {
   conversionStartSchema,
@@ -106,12 +106,20 @@ export function registerIpc(services: Services): void {
     const safePath = await pathGuard.assertAllowedPath(path)
     return services.files.openFileLocation(safePath)
   })
-  registerIpcHandler(ipcMain, IPC_CHANNELS.settingsGet, undefined, () => services.settings.load())
+  registerIpcHandler(ipcMain, IPC_CHANNELS.settingsGet, undefined, async () => {
+    const settings = await services.settings.load()
+    nativeTheme.themeSource = settings.theme
+    return settings
+  })
   registerIpcHandler(
     ipcMain,
     IPC_CHANNELS.settingsUpdate,
     settingsPreferencesSchema,
-    (preferences) => services.settings.updatePreferences(preferences)
+    async (preferences) => {
+      const settings = await services.settings.updatePreferences(preferences)
+      nativeTheme.themeSource = settings.theme
+      return settings
+    }
   )
   registerIpcHandler(ipcMain, IPC_CHANNELS.dependenciesGet, undefined, () =>
     services.dependencies.checkAll()

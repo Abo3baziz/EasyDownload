@@ -11,6 +11,7 @@ import { SettingsPage } from './pages/SettingsPage'
 import { HistoryStateProvider } from './state/historyState'
 import { HomeStateProvider } from './state/homeState'
 import { DownloadsStateProvider } from './state/downloadState'
+import { ThemeProvider } from './state/themeState'
 import { useMediaDownloader } from './hooks/useMediaDownloader'
 
 const DOWNLOAD_SECTIONS: DownloadSection[] = ['downloads', 'queue', 'completed', 'cancelled', 'failed']
@@ -137,26 +138,28 @@ export default function App() {
     <HomeStateProvider>
       <HistoryStateProvider>
         <DownloadsStateProvider>
-          <ToastProvider>
-            <div className="app">
-              <AppHeader section={section} onOpenQueue={() => setSection('queue')} />
-              <div className="app-body">
-                <Sidebar section={section} onNavigate={setSection} />
-                <main ref={contentRef} className="app-content">
-                  {section === 'home' && (
-                    <HomePage onNavigateDownloads={() => setSection('downloads')} />
-                  )}
-                  {isDownloadSection(section) && <DownloadsPage section={section} />}
-                  {section === 'history' && <HistoryPage onInspect={() => setSection('home')} />}
-                  {section === 'settings' && <SettingsPage />}
-                </main>
-                <NowPanel
-                  onOpenQueue={() => setSection('queue')}
-                  onOpenHome={() => setSection('home')}
-                />
+          <ThemeProvider>
+            <ToastProvider>
+              <div className="app">
+                <AppHeader section={section} onOpenQueue={() => setSection('queue')} />
+                <div className="app-body">
+                  <Sidebar section={section} onNavigate={setSection} />
+                  <main ref={contentRef} className="app-content">
+                    {section === 'home' && (
+                      <HomePage onNavigateDownloads={() => setSection('downloads')} />
+                    )}
+                    {isDownloadSection(section) && <DownloadsPage section={section} />}
+                    {section === 'history' && <HistoryPage onInspect={() => setSection('home')} />}
+                    {section === 'settings' && <SettingsPage />}
+                  </main>
+                  <NowPanel
+                    onOpenQueue={() => setSection('queue')}
+                    onOpenHome={() => setSection('home')}
+                  />
+                </div>
               </div>
-            </div>
-          </ToastProvider>
+            </ToastProvider>
+          </ThemeProvider>
         </DownloadsStateProvider>
       </HistoryStateProvider>
     </HomeStateProvider>
