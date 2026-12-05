@@ -397,7 +397,11 @@ export function isTransientDownloadFailure(
   result: Pick<ProcessResult, 'stdout' | 'stderr'>
 ): boolean {
   const output = errorOutput(result)
-  if (PERMANENT_FAILURE_PATTERNS.test(output) || FILESYSTEM_FAILURE_PATTERNS.test(output)) {
+  if (
+    PERMANENT_FAILURE_PATTERNS.test(output) ||
+    FILESYSTEM_FAILURE_PATTERNS.test(output) ||
+    PROXY_FAILURE_PATTERNS.test(output)
+  ) {
     return false
   }
   return TRANSIENT_FAILURE_PATTERNS.test(output)

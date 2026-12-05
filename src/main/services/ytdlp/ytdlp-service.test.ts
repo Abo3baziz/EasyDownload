@@ -642,6 +642,13 @@ describe('toDownloadError', () => {
     expect(isTransientDownloadFailure(result('ERROR: Unable to connect to proxy'))).toBe(false)
   })
 
+  it('does not treat a proxy connection failure with connection wording as transient', () => {
+    const failure = result('ERROR: Unable to connect to proxy: Connection refused')
+
+    expect(toDownloadError(failure).code).toBe('NetworkError')
+    expect(isTransientDownloadFailure(failure)).toBe(false)
+  })
+
   it('removes proxy credentials from error details', () => {
     const error = toDownloadError(
       result('ERROR: Unable to connect to proxy http://user:secret@proxy.example.com:8080')
