@@ -6,6 +6,7 @@ import type { HistoryEntry } from '../../shared/types/history'
 import type { PreloadApi } from '../../shared/types/preload'
 import { HistoryStateProvider } from '../state/historyState'
 import { HomeStateProvider, useHomeState } from '../state/homeState'
+import { PreferencesProvider } from '../state/preferencesState'
 import { HistorySection } from './HistorySection'
 
 const NOW = new Date(2026, 7, 13, 12, 0, 0).getTime()
@@ -69,6 +70,8 @@ describe('HistorySection', () => {
 
   afterEach(() => {
     vi.useRealTimers()
+    document.documentElement.lang = 'en'
+    document.documentElement.dir = 'ltr'
   })
 
   async function renderSection(onInspect: (url: string) => void = vi.fn()) {
@@ -121,6 +124,47 @@ describe('HistorySection', () => {
     })
 
     await renderSection()
+
+    const renderedUrl = screen.getByText(url)
+    expect(renderedUrl.tagName).toBe('BDI')
+    expect(renderedUrl).toHaveAttribute('dir', 'ltr')
+    expect(renderedUrl.closest('.history-url')).toHaveAttribute('title', url)
+  })
+
+  it('keeps the Arabic interface and mixed-direction URLs readable together', async () => {
+    const url = 'https://example.com/فيديو'
+    window.mediaDownloader.getSettings = vi.fn().mockResolvedValue({
+      ok: true,
+      data: {
+        downloadDirectory: 'C:\\Downloads',
+        notificationsEnabled: true,
+        concurrencyLimit: 1,
+        theme: 'system',
+        language: 'ar',
+        direction: 'system',
+        proxy: { enabled: false, url: '', username: '', password: '' }
+      }
+    })
+    window.mediaDownloader.listInspectionHistory = vi.fn().mockResolvedValue({
+      ok: true,
+      data: [entry({ url })]
+    })
+
+    render(
+      <HomeStateProvider>
+        <HistoryStateProvider>
+          <PreferencesProvider>
+            <HistorySection onInspect={vi.fn()} />
+          </PreferencesProvider>
+        </HistoryStateProvider>
+      </HomeStateProvider>
+    )
+    await act(async () => {})
+
+    expect(document.documentElement.lang).toBe('ar')
+    expect(document.documentElement.dir).toBe('rtl')
+    expect(screen.getByRole('button', { name: `حذف ${url}` })).toBeInTheDocument()
+    expect(screen.getByText(/فُحص ·/)).toBeInTheDocument()
 
     const renderedUrl = screen.getByText(url)
     expect(renderedUrl.tagName).toBe('BDI')

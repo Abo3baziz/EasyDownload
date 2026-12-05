@@ -15,50 +15,57 @@ import { StatusBadge } from '../components/StatusBadge'
 import { useToast } from '../components/ToastProvider'
 import { hasTerminalStatus, useDownloadsData, useDownloadMeta } from '../state/downloadState'
 import { useMediaDownloader } from '../hooks/useMediaDownloader'
+import { useLocale, useTranslation } from '../state/preferencesState'
 import { formatBytes, formatDate, formatDuration } from '../../shared/utils/format'
+import type { TranslationKey } from '../../shared/i18n'
 import { groupByDay } from '../utils/history'
-import { getSystemLocale } from '../utils/locale'
 
 export type DownloadSection = 'downloads' | 'queue' | 'completed' | 'cancelled' | 'failed'
 
 const SECTION_DEFINITIONS: Record<
   DownloadSection,
-  { title: string; eyebrow: string; description: string; statuses: DownloadStatus[] | null; emptyMessage: string }
+  {
+    title: TranslationKey
+    eyebrow: TranslationKey
+    description: TranslationKey
+    statuses: DownloadStatus[] | null
+    emptyMessage: TranslationKey
+  }
 > = {
   downloads: {
-    title: 'Downloads',
-    eyebrow: 'Library',
-    description: 'Active transfers and everything you have downloaded.',
+    title: 'section.downloads',
+    eyebrow: 'downloads.eyebrowLibrary',
+    description: 'downloads.description',
     statuses: null,
-    emptyMessage: 'No downloads yet. Inspect a media URL to get started.'
+    emptyMessage: 'downloads.empty'
   },
   queue: {
-    title: 'Queue',
-    eyebrow: 'Active work',
-    description: 'Downloads waiting for a slot, running now, or paused.',
+    title: 'section.queue',
+    eyebrow: 'downloads.eyebrowActiveWork',
+    description: 'downloads.queueDescription',
     statuses: ['queued', 'inspecting', 'downloading', 'processing', 'paused'],
-    emptyMessage: 'No downloads in the queue.'
+    emptyMessage: 'downloads.queueEmpty'
   },
   completed: {
-    title: 'Completed',
-    eyebrow: 'Library',
-    description: 'Finished files, including converted audio and video.',
+    title: 'section.completed',
+    eyebrow: 'downloads.eyebrowLibrary',
+    description: 'downloads.completedDescription',
     statuses: ['completed'],
-    emptyMessage: 'No completed downloads.'
+    emptyMessage: 'downloads.completedEmpty'
   },
   cancelled: {
-    title: 'Cancelled',
-    eyebrow: 'Library',
-    description: 'Downloads you stopped. You can retry or delete them.',
+    title: 'section.cancelled',
+    eyebrow: 'downloads.eyebrowLibrary',
+    description: 'downloads.cancelledDescription',
     statuses: ['cancelled'],
-    emptyMessage: 'No cancelled downloads.'
+    emptyMessage: 'downloads.cancelledEmpty'
   },
   failed: {
-    title: 'Failed',
-    eyebrow: 'Library',
-    description: 'Downloads that did not finish. Retry or delete the record.',
+    title: 'section.failed',
+    eyebrow: 'downloads.eyebrowLibrary',
+    description: 'downloads.failedDescription',
     statuses: ['failed'],
-    emptyMessage: 'No failed downloads.'
+    emptyMessage: 'downloads.failedEmpty'
   }
 }
 
@@ -83,6 +90,7 @@ interface MenuState {
 
 export function DownloadsPage({ section }: { section: DownloadSection }) {
   const api = useMediaDownloader()
+  const { t, locale } = useLocale()
   const { pushToast } = useToast()
   const { downloads, replaceDownloads } = useDownloadsData()
   const { error: loadError, loaded } = useDownloadMeta()
@@ -181,7 +189,7 @@ export function DownloadsPage({ section }: { section: DownloadSection }) {
       return result
     })
     if (ok) {
-      pushToast('Removed from history. The downloaded file stays on disk.')
+      pushToast(t('downloads.toastRemoved'))
     }
   }
 
@@ -228,7 +236,7 @@ export function DownloadsPage({ section }: { section: DownloadSection }) {
         return
       }
       replaceDownloads(result.data)
-      pushToast('Queued downloads cleared.')
+      pushToast(t('downloads.toastQueueCleared'))
     } catch (err) {
       setError({
         code: 'UnknownError',
@@ -246,7 +254,7 @@ export function DownloadsPage({ section }: { section: DownloadSection }) {
     }
     replaceDownloads(result.data)
     setConversions({})
-    pushToast('Download history cleared. Files stay on disk.')
+    pushToast(t('downloads.toastHistoryCleared'))
   }
 
   const downloadListProps = {
@@ -273,9 +281,7 @@ export function DownloadsPage({ section }: { section: DownloadSection }) {
     statuses === null
       ? downloads
       : downloads.filter((download) => statuses.includes(download.status))
-  const groups = GROUPED_SECTIONS.has(section)
-    ? groupByDay(items, Date.now(), getSystemLocale())
-    : undefined
+  const groups = GROUPED_SECTIONS.has(section) ? groupByDay(items, Date.now(), locale) : undefined
   const hasHistory = hasTerminalStatus(downloads)
   const hasQueuedDownloads = downloads.some((download) => download.status === 'queued')
   const alerts = (
@@ -290,24 +296,26 @@ export function DownloadsPage({ section }: { section: DownloadSection }) {
       open
       title={
         confirm.kind === 'delete'
-          ? 'Remove download?'
+          ? t('downloads.confirmRemoveTitle')
           : confirm.kind === 'clearHistory'
-            ? 'Clear download history?'
-            : 'Clear queued downloads?'
+            ? t('downloads.confirmClearHistoryTitle')
+            : t('downloads.confirmClearQueueTitle')
       }
       description={
         confirm.kind === 'delete'
-          ? `“${confirm.download.title ?? confirm.download.url}” will be removed from your history. The downloaded file stays on disk.`
+          ? t('downloads.confirmRemoveDescription', {
+              title: confirm.download.title ?? confirm.download.url
+            })
           : confirm.kind === 'clearHistory'
-            ? 'All completed, failed, and cancelled records and their conversion details will be removed. Downloaded files stay on disk.'
-            : 'Queued downloads will be cancelled. Active and paused downloads keep running.'
+            ? t('downloads.confirmClearHistoryDescription')
+            : t('downloads.confirmClearQueueDescription')
       }
       confirmLabel={
         confirm.kind === 'delete'
-          ? 'Remove'
+          ? t('downloads.confirmRemoveAction')
           : confirm.kind === 'clearHistory'
-            ? 'Clear all history'
-            : 'Clear queued downloads'
+            ? t('downloads.confirmClearHistoryAction')
+            : t('downloads.confirmClearQueueAction')
       }
       onCancel={() => setConfirm(null)}
       onConfirm={() => {
@@ -326,7 +334,7 @@ export function DownloadsPage({ section }: { section: DownloadSection }) {
     <ContextMenu
       x={menu.x}
       y={menu.y}
-      items={contextItems(menu.download, downloadListProps)}
+      items={contextItems(menu.download, downloadListProps, t)}
       onClose={() => setMenu(null)}
     />
   ) : null
@@ -335,9 +343,9 @@ export function DownloadsPage({ section }: { section: DownloadSection }) {
     <section className="page page-downloads">
       <header className="page-heading page-heading-row">
         <div>
-          <p className="page-eyebrow">{definition.eyebrow}</p>
-          <h1>{definition.title}</h1>
-          <p className="page-lede">{definition.description}</p>
+          <p className="page-eyebrow">{t(definition.eyebrow)}</p>
+          <h1>{t(definition.title)}</h1>
+          <p className="page-lede">{t(definition.description)}</p>
         </div>
         <div className="page-heading-actions">
           {section === 'downloads' && hasHistory && (
@@ -346,17 +354,17 @@ export function DownloadsPage({ section }: { section: DownloadSection }) {
               className="btn btn-secondary"
               onClick={() => setConfirm({ kind: 'clearHistory' })}
             >
-              Clear history
+              {t('downloads.clearHistory')}
             </button>
           )}
           {section === 'queue' && hasQueuedDownloads && (
             <button
               type="button"
               className="btn btn-secondary"
-              title="Cancels queued downloads; active and paused downloads keep running."
+              title={t('downloads.clearQueueHint')}
               onClick={() => setConfirm({ kind: 'clearQueue' })}
             >
-              Clear queue
+              {t('downloads.clearQueue')}
             </button>
           )}
         </div>
@@ -366,12 +374,12 @@ export function DownloadsPage({ section }: { section: DownloadSection }) {
 
       {!loaded ? (
         <div className="list-loading" aria-busy="true">
-          <span className="list-loading-label">Loading downloads…</span>
+          <span className="list-loading-label">{t('downloads.loading')}</span>
           <div className="skeleton-row" />
           <div className="skeleton-row" />
         </div>
       ) : items.length === 0 ? (
-        <EmptyState message={definition.emptyMessage} />
+        <EmptyState message={t(definition.emptyMessage)} />
       ) : groups ? (
         groups.map((group) => (
           <div key={group.key} className="history-day-group">
@@ -400,32 +408,33 @@ function contextItems(
     | 'onOpenFile'
     | 'onOpenFileLocation'
     | 'onDelete'
-  >
+  >,
+  t: (key: TranslationKey) => string
 ): ContextMenuItem[] {
   const items: ContextMenuItem[] = []
   if (canPause(download)) {
-    items.push({ label: 'Pause', onSelect: () => props.onPause(download) })
+    items.push({ label: t('common.pause'), onSelect: () => props.onPause(download) })
   }
   if (download.status === 'paused') {
-    items.push({ label: 'Resume', onSelect: () => props.onResume(download) })
+    items.push({ label: t('common.resume'), onSelect: () => props.onResume(download) })
   }
   if (canCancel(download)) {
-    items.push({ label: 'Cancel', onSelect: () => props.onCancel(download) })
+    items.push({ label: t('common.cancel'), onSelect: () => props.onCancel(download) })
   }
   if (canRetry(download)) {
-    items.push({ label: 'Retry', onSelect: () => props.onRetry(download) })
+    items.push({ label: t('common.retry'), onSelect: () => props.onRetry(download) })
   }
   if (download.status === 'completed' && download.destination) {
     items.push(
-      { label: 'Open file', onSelect: () => props.onOpenFile(download) },
+      { label: t('common.openFile'), onSelect: () => props.onOpenFile(download) },
       {
-        label: 'Open File Location',
+        label: t('common.openFileLocation'),
         onSelect: () => props.onOpenFileLocation(download.destination!)
       }
     )
   }
   if (canDelete(download)) {
-    items.push({ label: 'Delete', danger: true, onSelect: () => props.onDelete(download) })
+    items.push({ label: t('common.delete'), danger: true, onSelect: () => props.onDelete(download) })
   }
   return items
 }
@@ -584,6 +593,8 @@ function PlaylistGroup({
   progress?: PlaylistProgress
   onCancelPlaylist: (playlistId: string) => void
 } & Omit<DownloadListProps, 'downloads' | 'onCancelPlaylist' | 'playlistProgress'>) {
+  const { t } = useTranslation()
+  const fallbackTitle = t('playlist.fallback')
   const total = progress?.total || group.items[0]?.playlistCount || group.items.length
   const completed = progress?.completed ?? 0
   const skipped = progress?.skipped ?? 0
@@ -599,12 +610,12 @@ function PlaylistGroup({
     <li className="playlist-group">
       <div className="playlist-group-header">
         <div className="playlist-group-heading">
-          <span className="playlist-group-title" title={group.playlistTitle ?? 'Playlist'}>
-            <bdi dir="auto">{group.playlistTitle ?? 'Playlist'}</bdi>
+          <span className="playlist-group-title" title={group.playlistTitle ?? fallbackTitle}>
+            <bdi dir="auto">{group.playlistTitle ?? fallbackTitle}</bdi>
           </span>
           <span className="playlist-group-count">
-            {completed} of {total} videos · {overall}%
-            {skipped > 0 ? ` · ${skipped} skipped` : ''}
+            {t('playlist.progressLabel', { completed, total, percent: overall })}
+            {skipped > 0 ? t('playlist.skippedSuffix', { count: skipped }) : ''}
           </span>
         </div>
         {hasActive && (
@@ -613,7 +624,7 @@ function PlaylistGroup({
             className="btn btn-secondary"
             onClick={() => onCancelPlaylist(group.playlistId!)}
           >
-            Cancel playlist
+            {t('downloads.cancelPlaylist')}
           </button>
         )}
       </div>
@@ -621,8 +632,8 @@ function PlaylistGroup({
         <ProgressBar
           percent={overall}
           status={hasActive ? 'downloading' : 'completed'}
-          ariaLabel={`${group.playlistTitle ?? 'Playlist'} progress`}
-          valueText={`${completed} of ${total} videos, ${overall}%`}
+          ariaLabel={t('progress.playlist', { title: group.playlistTitle ?? fallbackTitle })}
+          valueText={t('playlist.progressValue', { completed, total, percent: overall })}
         />
       </div>
       <ul className="download-list download-list-nested">
@@ -667,6 +678,7 @@ function DownloadListItem({
   onOpenConversion,
   onOpenMenu
 }: DownloadListItemProps) {
+  const { t } = useTranslation()
   const conversion = latestConversionFor(conversions, download.destination)
   return (
     <li
@@ -693,41 +705,41 @@ function DownloadListItem({
         <div className="download-actions">
           {canPause(download) && (
             <button type="button" className="btn btn-quiet" onClick={() => onPause(download)}>
-              Pause
+              {t('common.pause')}
             </button>
           )}
           {download.status === 'paused' && (
             <button type="button" className="btn btn-quiet" onClick={() => onResume(download)}>
-              Resume
+              {t('common.resume')}
             </button>
           )}
           {canCancel(download) && (
             <button type="button" className="btn btn-quiet" onClick={() => onCancel(download)}>
-              Cancel
+              {t('common.cancel')}
             </button>
           )}
           {canRetry(download) && (
             <button type="button" className="btn btn-quiet" onClick={() => onRetry(download)}>
-              Retry
+              {t('common.retry')}
             </button>
           )}
           {download.status === 'completed' && download.destination && (
             <>
               <button type="button" className="btn btn-quiet" onClick={() => onOpenFile(download)}>
-                Open file
+                {t('common.openFile')}
               </button>
               <button
                 type="button"
                 className="btn btn-quiet"
                 onClick={() => onOpenFileLocation(download.destination!)}
               >
-                Open File Location
+                {t('common.openFileLocation')}
               </button>
             </>
           )}
           {canDelete(download) && (
             <button type="button" className="btn btn-quiet" onClick={() => onDelete(download)}>
-              Delete
+              {t('common.delete')}
             </button>
           )}
         </div>
@@ -795,10 +807,11 @@ function latestConversionFor(
 }
 
 function DownloadThumbnail({ download }: { download: Download }) {
+  const { t } = useTranslation()
   if (download.status !== 'completed') {
     return null
   }
-  return <MediaThumbnail src={download.thumbnail} alt={download.title ?? 'Video thumbnail'} />
+  return <MediaThumbnail src={download.thumbnail} alt={download.title ?? t('downloads.videoThumbnail')} />
 }
 
 function ConvertedFilesList({
@@ -812,6 +825,7 @@ function ConvertedFilesList({
   onOpen: (path: string) => void
   onOpenLocation: (path: string) => void
 }) {
+  const { t, locale } = useLocale()
   const seenOutputs = new Set<string>()
   const items = Object.values(conversions)
     .filter((conversion) => conversion.status === 'completed' && conversion.input === source)
@@ -828,31 +842,37 @@ function ConvertedFilesList({
   }
   return (
     <div className="converted-list">
-      <span className="converted-list-label">Converted files</span>
+      <span className="converted-list-label">{t('downloads.convertedFiles')}</span>
       {items.map((item) => {
-        const kind = item.type === 'extractAudio' ? 'Audio' : 'Video'
+        const kind = item.type === 'extractAudio' ? t('downloads.kindAudio') : t('downloads.kindVideo')
+        const fallbackTitle =
+          item.type === 'extractAudio'
+            ? t('downloads.convertedAudio')
+            : t('downloads.convertedVideo')
+        const created = formatDate(item.createdAt, locale)
         return (
           <div key={item.id} className="converted-item">
-            <MediaThumbnail src={item.thumbnail} alt={`${kind} thumbnail`} />
+            <MediaThumbnail
+              src={item.thumbnail}
+              alt={t('downloads.convertedThumbnail', { kind })}
+            />
             <div className="converted-main">
-              <span className="download-title" title={item.title ?? `Converted ${kind.toLowerCase()}`}>
-                <bdi dir="auto">{item.title ?? `Converted ${kind.toLowerCase()}`}</bdi>
+              <span className="download-title" title={item.title ?? fallbackTitle}>
+                <bdi dir="auto">{item.title ?? fallbackTitle}</bdi>
               </span>
               <span className="converted-metadata">
                 <span>{kind}</span>
                 {formatDuration(item.duration) && <span>{formatDuration(item.duration)}</span>}
                 {outputFormat(item.output) && <span>{outputFormat(item.output)}</span>}
                 {item.fileSize != null && <span>{formatBytes(item.fileSize)}</span>}
-                {formatDate(item.createdAt, getSystemLocale()) && (
-                  <span>{formatDate(item.createdAt, getSystemLocale())}</span>
-                )}
+                {created && <span>{created}</span>}
               </span>
             </div>
             <button type="button" className="btn btn-quiet" onClick={() => onOpen(item.output)}>
-              Open converted file
+              {t('downloads.openConvertedFile')}
             </button>
             <button type="button" className="btn btn-quiet" onClick={() => onOpenLocation(item.output)}>
-              Open File Location
+              {t('common.openFileLocation')}
             </button>
           </div>
         )
@@ -872,39 +892,58 @@ function outputFormat(path: string): string {
 }
 
 function DownloadMetadata({ download }: { download: Download }) {
+  const { t, locale } = useLocale()
   if (download.status !== 'completed') {
     return null
   }
-  const items: Array<{ label: string; value: string }> = []
+  const items: Array<{ key: string; label: string; value: string; location?: boolean }> = []
   if (download.duration !== undefined) {
     const duration = formatDuration(download.duration)
     if (duration) {
-      items.push({ label: 'Duration', value: duration })
+      items.push({ key: 'duration', label: t('downloads.metaDuration'), value: duration })
     }
   }
   if (download.resolution) {
-    items.push({ label: 'Resolution', value: download.resolution })
+    items.push({ key: 'resolution', label: t('downloads.metaResolution'), value: download.resolution })
   }
   if (download.extension) {
-    items.push({ label: 'Format', value: download.extension.toUpperCase() })
+    items.push({ key: 'format', label: t('downloads.metaFormat'), value: download.extension.toUpperCase() })
   }
   if (download.videoCodec) {
-    items.push({ label: 'Video codec', value: download.videoCodec })
+    items.push({
+      key: 'video-codec',
+      label: t('downloads.metaVideoCodec'),
+      value: download.videoCodec
+    })
   }
   if (download.audioCodec) {
-    items.push({ label: 'Audio codec', value: download.audioCodec })
+    items.push({
+      key: 'audio-codec',
+      label: t('downloads.metaAudioCodec'),
+      value: download.audioCodec
+    })
   }
   if (download.fps != null) {
-    items.push({ label: 'FPS', value: String(download.fps) })
+    items.push({ key: 'fps', label: t('downloads.metaFps'), value: String(download.fps) })
   }
   if (download.destination) {
-    items.push({ label: 'Location', value: download.destination })
+    items.push({
+      key: 'location',
+      label: t('downloads.metaLocation'),
+      value: download.destination,
+      location: true
+    })
   } else if (download.directory) {
-    items.push({ label: 'Location', value: download.directory })
+    items.push({
+      key: 'location',
+      label: t('downloads.metaLocation'),
+      value: download.directory,
+      location: true
+    })
   }
-  const downloaded = formatDate(download.createdAt, getSystemLocale())
+  const downloaded = formatDate(download.createdAt, locale)
   if (downloaded) {
-    items.push({ label: 'Downloaded', value: downloaded })
+    items.push({ key: 'downloaded', label: t('downloads.metaDownloaded'), value: downloaded })
   }
   if (items.length === 0) {
     return null
@@ -912,13 +951,13 @@ function DownloadMetadata({ download }: { download: Download }) {
   return (
     <dl className="download-metadata">
       {items.map((item) => (
-        <div key={item.label} className="download-metadata-item">
+        <div key={item.key} className="download-metadata-item">
           <dt>{item.label}</dt>
           <dd
-            className={item.label === 'Location' ? 'download-location' : undefined}
-            title={item.label === 'Location' ? item.value : undefined}
+            className={item.location ? 'download-location' : undefined}
+            title={item.location ? item.value : undefined}
           >
-            {item.label === 'Location' ? <bdi dir="auto">{item.value}</bdi> : item.value}
+            {item.location ? <bdi dir="auto">{item.value}</bdi> : item.value}
           </dd>
         </div>
       ))}
@@ -927,6 +966,7 @@ function DownloadMetadata({ download }: { download: Download }) {
 }
 
 function DownloadProgressBar({ download }: { download: Download }) {
+  const { t } = useTranslation()
   const { percent, downloadedBytes, totalBytes, speedBytesPerSecond, etaSeconds } =
     download.progress
   const progressText: string[] = []
@@ -937,7 +977,7 @@ function DownloadProgressBar({ download }: { download: Download }) {
     progressText.push(`${formatBytes(speedBytesPerSecond)}/s`)
   }
   if (etaSeconds !== undefined) {
-    progressText.push(`ETA ${formatDuration(etaSeconds)}`)
+    progressText.push(t('progress.eta', { time: formatDuration(etaSeconds) }))
   }
 
   const isActive = ['queued', 'inspecting', 'downloading', 'processing', 'paused'].includes(
@@ -954,7 +994,7 @@ function DownloadProgressBar({ download }: { download: Download }) {
     !(download.status === 'completed' && effectivePercent === 100 && progressText.length === 0)
       ? `${Math.round(effectivePercent)}%`
       : '',
-    download.retryCount ? `Retrying (${download.retryCount})` : '',
+    download.retryCount ? t('common.retryCount', { count: download.retryCount }) : '',
     progressText.join(' · ')
   ]
     .filter(Boolean)
@@ -965,7 +1005,7 @@ function DownloadProgressBar({ download }: { download: Download }) {
       <ProgressBar
         percent={effectivePercent}
         status={download.status}
-        ariaLabel={`${download.title ?? download.url} download progress`}
+        ariaLabel={t('progress.download', { title: download.title ?? download.url })}
         valueText={label || undefined}
       />
       {label && <span className="progress-label">{label}</span>}
