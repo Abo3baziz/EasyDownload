@@ -6,6 +6,7 @@ import type { Conversion, ConversionStartOptions } from '../../../shared/types/c
 import { AppError, toAppError } from '../../utils/errors'
 import type { FfmpegHandle, FfmpegService } from '../ffmpeg/ffmpeg-service'
 import type { JsonStore } from '../history/json-store'
+import { createPersistentCollection } from '../persistence/persistent-collection'
 
 export interface ConversionManager {
   start(options: ConversionStartOptions): Promise<Conversion>
@@ -46,55 +47,27 @@ export function createConversionManager(options: ConversionManagerOptions): Conv
   const publishFile = options.publishFile ?? publishWithoutOverwrite
   const waiting: Array<{ conversion: Conversion; input: string; startOptions: ConversionStartOptions }> = []
   const listeners = new Set<(conversion: Conversion) => void>()
-  let historyLoaded = false
-  let historyLoadFailed = false
-  let loadingHistory: Promise<void> | undefined
-  let persistChain: Promise<boolean> = Promise.resolve(true)
+  const collection = createPersistentCollection<Conversion>({
+    store: options.history,
+    label: 'conversions',
+    applyLoaded: (records) => {
+      for (const record of records) {
+        if (!conversions.has(record.id)) {
+          conversions.set(record.id, record)
+        }
+      }
+    },
+    prepareSave: () => ({
+      records: [...conversions.values()].filter(
+        (conversion) => conversion.status === 'completed'
+      )
+    })
+  })
 
   function emit(conversion: Conversion): void {
     for (const listener of listeners) {
       listener(conversion)
     }
-  }
-
-  function ensureLoaded(): Promise<void> {
-    if (!options.history || historyLoaded) {
-      return Promise.resolve()
-    }
-    if (!loadingHistory) {
-      loadingHistory = options.history
-        .load()
-        .then((records) => {
-          for (const record of records) {
-            if (!conversions.has(record.id)) {
-              conversions.set(record.id, record)
-            }
-          }
-        })
-        .catch((err) => {
-          historyLoadFailed = true
-          console.error('[conversions] Failed to load persisted history.', err)
-        })
-        .finally(() => {
-          historyLoaded = true
-        })
-    }
-    return loadingHistory
-  }
-
-  function persistHistory(): Promise<boolean> {
-    if (!options.history) {
-      return Promise.resolve(true)
-    }
-    const records = [...conversions.values()].filter(
-      (conversion) => conversion.status === 'completed'
-    )
-    persistChain = persistChain
-      .catch(() => false)
-      .then(() => options.history!.save(records))
-      .then(() => true)
-      .catch(() => false)
-    return persistChain
   }
 
   function update(id: string, changes: Partial<Conversion>): Conversion {
@@ -106,7 +79,7 @@ export function createConversionManager(options: ConversionManagerOptions): Conv
     conversions.set(id, updated)
     emit(updated)
     if (updated.status === 'completed') {
-      void persistHistory()
+      void collection.persist()
     }
     return updated
   }
@@ -296,7 +269,7 @@ export function createConversionManager(options: ConversionManagerOptions): Conv
 
   return {
     async start(startOptions: ConversionStartOptions): Promise<Conversion> {
-      await ensureLoaded()
+      await collection.ensureLoaded()
       const active = [...conversions.values()].find(
         (conversion) =>
           conversion.input === startOptions.input &&
@@ -351,7 +324,7 @@ export function createConversionManager(options: ConversionManagerOptions): Conv
     },
 
     async cancel(id: string): Promise<Conversion> {
-      await ensureLoaded()
+      await collection.ensureLoaded()
       const conversion = getOrThrow(id)
       if (conversion.status === 'queued') {
         const queueIndex = waiting.findIndex((item) => item.conversion.id === id)
@@ -375,7 +348,7 @@ export function createConversionManager(options: ConversionManagerOptions): Conv
     },
 
     async hasActiveForInput(input: string): Promise<boolean> {
-      await ensureLoaded()
+      await collection.ensureLoaded()
       return [...conversions.values()].some(
         (conversion) =>
           conversion.input === input &&
@@ -384,7 +357,7 @@ export function createConversionManager(options: ConversionManagerOptions): Conv
     },
 
     async removeForInput(input: string): Promise<Conversion[]> {
-      await ensureLoaded()
+      await collection.ensureLoaded()
       const removed = [...conversions.values()].filter((conversion) => conversion.input === input)
       if (
         removed.some(
@@ -402,7 +375,7 @@ export function createConversionManager(options: ConversionManagerOptions): Conv
         releaseOutput(conversion.id)
       }
 
-      if (!(await persistHistory())) {
+      if (!(await collection.persist())) {
         for (const conversion of removed) {
           conversions.set(conversion.id, conversion)
         }
@@ -413,13 +386,13 @@ export function createConversionManager(options: ConversionManagerOptions): Conv
     },
 
     async list(): Promise<Conversion[]> {
-      await ensureLoaded()
+      await collection.ensureLoaded()
       return [...conversions.values()]
     },
 
     async getLinkedInputs(): Promise<Set<string>> {
-      await ensureLoaded()
-      if (historyLoadFailed) {
+      await collection.ensureLoaded()
+      if (collection.hasLoadFailed()) {
         throw new AppError(
           'FilesystemError',
           'Conversion history could not be loaded, so linked downloads cannot be identified.'
@@ -433,7 +406,7 @@ export function createConversionManager(options: ConversionManagerOptions): Conv
     },
 
     async getKnownDirectories(): Promise<string[]> {
-      await ensureLoaded()
+      await collection.ensureLoaded()
       const directories = new Set<string>()
       for (const conversion of conversions.values()) {
         if (!isAbsolute(conversion.input) || !isAbsolute(conversion.output)) {
@@ -455,18 +428,18 @@ export function createConversionManager(options: ConversionManagerOptions): Conv
     },
 
     async clearHistory(): Promise<Conversion[]> {
-      await ensureLoaded()
+      await collection.ensureLoaded()
       for (const [id, conversion] of conversions) {
         if (conversion.status === 'completed') {
           conversions.delete(id)
         }
       }
-      await persistHistory()
+      await collection.persist()
       return [...conversions.values()]
     },
 
     async shutdown(): Promise<void> {
-      await ensureLoaded()
+      await collection.ensureLoaded()
       for (const handle of handles.values()) {
         handle.cancel()
       }
@@ -478,7 +451,7 @@ export function createConversionManager(options: ConversionManagerOptions): Conv
         }
       }
       await Promise.allSettled([...runPromises.values()])
-      await persistHistory()
+      await collection.persist()
     },
 
     onUpdate(listener: (conversion: Conversion) => void): () => void {
