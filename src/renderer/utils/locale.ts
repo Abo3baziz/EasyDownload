@@ -1,29 +1,7 @@
-import type { DirectionPreference } from '../../shared/types/settings'
-
 /**
- * Language subtags written right to left. The list covers the common RTL
- * locales Electron can report; unknown languages fall back to LTR.
+ * Returns the lowercase primary subtag of a BCP 47 language tag, or an empty
+ * string when no usable tag is available.
  */
-const RTL_LANGUAGES = new Set([
-  'ar',
-  'arc',
-  'ckb',
-  'dv',
-  'fa',
-  'he',
-  'iw',
-  'khw',
-  'ks',
-  'nqo',
-  'ps',
-  'sd',
-  'ug',
-  'ur',
-  'yi'
-])
-
-export type ResolvedDirection = 'ltr' | 'rtl'
-
 export function primaryLanguageTag(locale: string | null | undefined): string {
   if (!locale) {
     return ''
@@ -31,10 +9,10 @@ export function primaryLanguageTag(locale: string | null | undefined): string {
   return locale.trim().toLowerCase().split(/[-_]/)[0] ?? ''
 }
 
-export function isRtlLocale(locale: string | null | undefined): boolean {
-  return RTL_LANGUAGES.has(primaryLanguageTag(locale))
-}
-
+/**
+ * Reads the operating system languages exposed by the browser. The interface
+ * language preference resolves these through the shared `resolveLanguage`.
+ */
 export function getSystemLanguages(): string[] {
   if (typeof navigator === 'undefined') {
     return []
@@ -44,20 +22,4 @@ export function getSystemLanguages(): string[] {
     languages.push(navigator.language)
   }
   return languages.filter((locale) => primaryLanguageTag(locale) !== '')
-}
-
-export function getSystemLocale(): string {
-  return getSystemLanguages()[0] ?? 'en'
-}
-
-export function resolveSystemDirection(languages: readonly string[] = getSystemLanguages()): ResolvedDirection {
-  const primary = languages.find((locale) => primaryLanguageTag(locale) !== '')
-  return isRtlLocale(primary) ? 'rtl' : 'ltr'
-}
-
-export function resolveDirection(
-  preference: DirectionPreference,
-  languages: readonly string[] = getSystemLanguages()
-): ResolvedDirection {
-  return preference === 'system' ? resolveSystemDirection(languages) : preference
 }
