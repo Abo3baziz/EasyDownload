@@ -9,7 +9,8 @@ const defaults: AppSettings = {
   downloadDirectory: 'C:\\Downloads',
   notificationsEnabled: true,
   concurrencyLimit: 1,
-  theme: 'system'
+  theme: 'system',
+  direction: 'system'
 }
 
 async function withTempDir(run: (dir: string) => Promise<void>): Promise<void> {
@@ -36,7 +37,8 @@ describe('createSettingsManager', () => {
         downloadDirectory: 'C:\\Media',
         notificationsEnabled: false,
         concurrencyLimit: 3,
-        theme: 'dark'
+        theme: 'dark',
+        direction: 'rtl'
       }
       await manager.save(updated)
 
@@ -120,14 +122,16 @@ describe('createSettingsManager', () => {
       const updated = await manager.updatePreferences({
         notificationsEnabled: false,
         concurrencyLimit: 4,
-        theme: 'dark'
+        theme: 'dark',
+        direction: 'rtl'
       })
 
       expect(updated).toEqual({
         downloadDirectory: 'C:\\Custom',
         notificationsEnabled: false,
         concurrencyLimit: 4,
-        theme: 'dark'
+        theme: 'dark',
+        direction: 'rtl'
       })
       await expect(manager.load()).resolves.toEqual(updated)
     })
@@ -156,7 +160,8 @@ describe('createSettingsManager', () => {
         downloadDirectory: defaults.downloadDirectory,
         notificationsEnabled: false,
         concurrencyLimit: 3,
-        theme: defaults.theme
+        theme: defaults.theme,
+        direction: defaults.direction
       })
     })
   })
@@ -236,5 +241,12 @@ describe('sanitizePersistedSettings', () => {
     expect(sanitizePersistedSettings({ theme: 'light' })).toEqual({ theme: 'light' })
     expect(sanitizePersistedSettings({ theme: 'system' })).toEqual({ theme: 'system' })
     expect(sanitizePersistedSettings({ theme: 'sepia' })).toEqual({})
+  })
+
+  it('accepts only known layout direction preferences', () => {
+    expect(sanitizePersistedSettings({ direction: 'system' })).toEqual({ direction: 'system' })
+    expect(sanitizePersistedSettings({ direction: 'ltr' })).toEqual({ direction: 'ltr' })
+    expect(sanitizePersistedSettings({ direction: 'rtl' })).toEqual({ direction: 'rtl' })
+    expect(sanitizePersistedSettings({ direction: 'sideways' })).toEqual({})
   })
 })

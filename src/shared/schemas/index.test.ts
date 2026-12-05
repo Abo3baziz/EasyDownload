@@ -54,7 +54,8 @@ describe('settingsPreferencesSchema', () => {
       downloadDirectory: 'C:\\',
       notificationsEnabled: true,
       concurrencyLimit: 1,
-      theme: 'system'
+      theme: 'system',
+      direction: 'system'
     })
     expect(result.success).toBe(false)
   })
@@ -63,7 +64,8 @@ describe('settingsPreferencesSchema', () => {
     const result = settingsPreferencesSchema.safeParse({
       notificationsEnabled: false,
       concurrencyLimit: 3,
-      theme: 'dark'
+      theme: 'dark',
+      direction: 'rtl'
     })
     expect(result.success).toBe(true)
   })
@@ -72,7 +74,27 @@ describe('settingsPreferencesSchema', () => {
     const result = settingsPreferencesSchema.safeParse({
       notificationsEnabled: false,
       concurrencyLimit: 3,
-      theme: 'sepia'
+      theme: 'sepia',
+      direction: 'system'
+    })
+    expect(result.success).toBe(false)
+  })
+
+  it('rejects an unknown layout direction', () => {
+    const result = settingsPreferencesSchema.safeParse({
+      notificationsEnabled: false,
+      concurrencyLimit: 3,
+      theme: 'system',
+      direction: 'sideways'
+    })
+    expect(result.success).toBe(false)
+  })
+
+  it('requires a layout direction', () => {
+    const result = settingsPreferencesSchema.safeParse({
+      notificationsEnabled: false,
+      concurrencyLimit: 3,
+      theme: 'system'
     })
     expect(result.success).toBe(false)
   })

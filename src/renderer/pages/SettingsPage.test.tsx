@@ -52,7 +52,8 @@ function defaultSettings(): AppSettings {
     downloadDirectory: 'C:\\Downloads',
     notificationsEnabled: true,
     concurrencyLimit: 2,
-    theme: 'system'
+    theme: 'system',
+    direction: 'system'
   }
 }
 

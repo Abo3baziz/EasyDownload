@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { z } from 'zod'
 import type { AppSettings, SettingsPreferences } from '../../../shared/types/settings'
 import { DEFAULT_SETTINGS } from '../../../shared/constants/defaults'
-import { themePreferenceSchema } from '../../../shared/schemas'
+import { themePreferenceSchema, directionPreferenceSchema } from '../../../shared/schemas'
 import { AppError } from '../../utils/errors'
 import { describeError, isMissingFileError } from '../../utils/fs-errors'
 import { backupPathFor, writeFileAtomic } from '../../utils/atomic-file'
@@ -30,7 +30,8 @@ const persistedFieldSchemas = {
     .int()
     .min(DEFAULT_SETTINGS.minConcurrencyLimit)
     .max(DEFAULT_SETTINGS.maxConcurrencyLimit),
-  theme: themePreferenceSchema
+  theme: themePreferenceSchema,
+  direction: directionPreferenceSchema
 } as const
 
 export function sanitizePersistedSettings(raw: unknown): Partial<AppSettings> {
@@ -126,7 +127,8 @@ export function createSettingsManager(options: SettingsManagerOptions): Settings
         ...current,
         notificationsEnabled: preferences.notificationsEnabled,
         concurrencyLimit: preferences.concurrencyLimit,
-        theme: preferences.theme
+        theme: preferences.theme,
+        direction: preferences.direction
       })
     })
   }

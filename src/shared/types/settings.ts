@@ -1,10 +1,12 @@
 export type ThemePreference = 'system' | 'light' | 'dark'
+export type DirectionPreference = 'system' | 'ltr' | 'rtl'
 
 export interface AppSettings {
   downloadDirectory: string
   notificationsEnabled: boolean
   concurrencyLimit: number
   theme: ThemePreference
+  direction: DirectionPreference
 }
 
 /**
@@ -14,5 +16,5 @@ export interface AppSettings {
  */
 export type SettingsPreferences = Pick<
   AppSettings,
-  'notificationsEnabled' | 'concurrencyLimit' | 'theme'
+  'notificationsEnabled' | 'concurrencyLimit' | 'theme' | 'direction'
 >

@@ -36,6 +36,7 @@ export const pathSchema = z
   .strict()
 
 export const themePreferenceSchema = z.enum(['system', 'light', 'dark'])
+export const directionPreferenceSchema = z.enum(['system', 'ltr', 'rtl'])
 
 export const settingsPreferencesSchema = z
   .object({
@@ -45,7 +46,8 @@ export const settingsPreferencesSchema = z
       .int()
       .min(DEFAULT_SETTINGS.minConcurrencyLimit)
       .max(DEFAULT_SETTINGS.maxConcurrencyLimit),
-    theme: themePreferenceSchema
+    theme: themePreferenceSchema,
+    direction: directionPreferenceSchema
   })
   .strict()
 
