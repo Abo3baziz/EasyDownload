@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AppSettings } from '../../shared/types/settings'
 import type { PreloadApi } from '../../shared/types/preload'
@@ -205,7 +205,9 @@ describe('SettingsPage', () => {
     })
 
     expect(screen.getByRole('radiogroup', { name: 'Theme' })).toBeInTheDocument()
-    expect(screen.getByLabelText('System')).toBeChecked()
+    expect(
+      within(screen.getByRole('radiogroup', { name: 'Theme' })).getByLabelText('System')
+    ).toBeChecked()
 
     fireEvent.click(screen.getByLabelText('Dark'))
     expect(screen.getByLabelText('Dark')).toBeChecked()
@@ -214,6 +216,32 @@ describe('SettingsPage', () => {
     await waitFor(() => {
       expect(api.updateSettings).toHaveBeenCalledWith(
         expect.objectContaining({ theme: 'dark' })
+      )
+    })
+  })
+
+  it('saves the selected layout direction', async () => {
+    api.updateSettings = vi.fn().mockResolvedValue({
+      ok: true,
+      data: { ...defaultSettings(), direction: 'rtl' }
+    })
+    render(<SettingsPage />)
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('Download directory')).toHaveValue('C:\\Downloads')
+    })
+
+    const directionGroup = screen.getByRole('radiogroup', { name: 'Layout direction' })
+    expect(within(directionGroup).getByLabelText('System')).toBeChecked()
+
+    fireEvent.click(within(directionGroup).getByLabelText('Right to left'))
+    expect(within(directionGroup).getByLabelText('Right to left')).toBeChecked()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save settings' }))
+
+    await waitFor(() => {
+      expect(api.updateSettings).toHaveBeenCalledWith(
+        expect.objectContaining({ direction: 'rtl' })
       )
     })
   })
