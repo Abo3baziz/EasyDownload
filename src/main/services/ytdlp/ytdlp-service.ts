@@ -257,7 +257,8 @@ export function createYtDlpService(options: YtDlpServiceOptions): YtDlpService {
               streamIndex === 0 &&
               previousStreamPercent !== undefined &&
               previousStreamPercent >= 99 &&
-              streamPercent < 95
+              (streamPercent < 95 ||
+                (firstStreamSkipped && streamPercent < previousStreamPercent))
             ) {
               streamIndex = 1
             }
