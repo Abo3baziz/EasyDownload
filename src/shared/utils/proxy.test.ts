@@ -49,6 +49,10 @@ describe('proxySettingsError', () => {
     expect(proxySettingsError(proxy({ enabled: false, url: '' }))).toBeUndefined()
   })
 
+  it('ignores a stale URL while the proxy is disabled', () => {
+    expect(proxySettingsError(proxy({ enabled: false, url: 'not a url' }))).toBeUndefined()
+  })
+
   it('requires a URL when the proxy is enabled', () => {
     expect(proxySettingsError(proxy({ url: '  ' }))).toMatch(/proxy URL is required/i)
   })

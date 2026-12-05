@@ -52,9 +52,12 @@ export function isValidProxyUrl(value: string): boolean {
 }
 
 export function proxySettingsError(proxy: ProxySettings): string | undefined {
+  if (!proxy.enabled) {
+    return undefined
+  }
   const url = proxy.url.trim()
   if (url === '') {
-    return proxy.enabled ? 'A proxy URL is required when the proxy is enabled.' : undefined
+    return 'A proxy URL is required when the proxy is enabled.'
   }
   if (parseProxyUrl(url) === undefined) {
     return hasUrlCredentials(url) ? PROXY_CREDENTIALS_MESSAGE : PROXY_URL_FORMAT_MESSAGE

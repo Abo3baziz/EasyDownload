@@ -103,6 +103,10 @@ describe('proxySettingsSchema', () => {
     expect(proxySettingsSchema.safeParse(PROXY).success).toBe(true)
   })
 
+  it('accepts a disabled proxy with a stale URL so it can be switched off', () => {
+    expect(proxySettingsSchema.safeParse({ ...PROXY, url: 'not a url' }).success).toBe(true)
+  })
+
   it('accepts an enabled proxy with authentication', () => {
     const result = proxySettingsSchema.safeParse({
       enabled: true,
