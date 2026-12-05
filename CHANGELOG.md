@@ -27,6 +27,7 @@
 - Clarified FR-018 and documented the settings and yt-dlp proxy integration.
 - Documented layout direction, RTL mirroring, bidirectional text behavior, and the remaining English-only interface copy in `docs/DESIGN.md`; updated the architecture and settings requirement.
 - Marked R-001 (shared persistent-collection lifecycle) and R-002 (job registry and queue scheduler) Done after their pull requests merged.
+- Finalized ADR-008: the future Chrome extension will use Chrome Native Messaging through a thin native host that relays to the running Electron main process over a user-scoped named pipe or Unix domain socket. The record defines origin and manifest restrictions, payload validation, not-running behavior, and the remaining trade-offs; implementation is tracked in issue #76 and remains outside the MVP.
 
 ## 2026-12-04 (v1.5.0)
 
