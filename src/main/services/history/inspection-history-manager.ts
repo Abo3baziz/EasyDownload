@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { normalizeUrl } from '../../../shared/utils/url'
 import type { HistoryEntry } from '../../../shared/types/history'
+import { createPersistentCollection } from '../persistence/persistent-collection'
 import type { JsonStore } from './json-store'
 
 export const INSPECTION_HISTORY_RETENTION_MS = 30 * 24 * 60 * 60 * 1000
@@ -27,19 +28,29 @@ export function createInspectionHistoryManager(
   const entries = new Map<string, HistoryEntry>()
   const listeners = new Set<(entry: HistoryEntry) => void>()
   const deleteListeners = new Set<(entry: HistoryEntry) => void>()
-  let historyLoaded = false
-  let loadingHistory: Promise<void> | undefined
-  let persistChain: Promise<boolean> = Promise.resolve(true)
-  let mutationChain: Promise<unknown> = Promise.resolve()
-
-  function enqueueMutation<T>(task: () => Promise<T>): Promise<T> {
-    const run = mutationChain.then(task, task)
-    mutationChain = run.then(
-      () => undefined,
-      () => undefined
-    )
-    return run
-  }
+  const collection = createPersistentCollection<HistoryEntry>({
+    store: options.history,
+    label: 'inspectionHistory',
+    applyLoaded: async (records) => {
+      const newestByUrl = new Map<string, HistoryEntry>()
+      for (const record of records) {
+        const key = normalizeUrl(record.url)
+        const current = newestByUrl.get(key)
+        if (!current || record.createdAt >= current.createdAt) {
+          newestByUrl.set(key, record)
+        }
+      }
+      for (const record of newestByUrl.values()) {
+        if (!entries.has(record.id)) {
+          entries.set(record.id, record)
+        }
+      }
+      if (newestByUrl.size !== records.length) {
+        await collection.persist()
+      }
+    },
+    prepareSave: () => ({ records: [...entries.values()] })
+  })
 
   function emit(entry: HistoryEntry): void {
     for (const listener of listeners) {
@@ -51,57 +62,6 @@ export function createInspectionHistoryManager(
     for (const listener of deleteListeners) {
       listener(entry)
     }
-  }
-
-  function ensureLoaded(): Promise<void> {
-    if (!options.history || historyLoaded) {
-      return Promise.resolve()
-    }
-    if (!loadingHistory) {
-      loadingHistory = options.history
-        .load()
-        .then(async (records) => {
-          const newestByUrl = new Map<string, HistoryEntry>()
-          for (const record of records) {
-            const key = normalizeUrl(record.url)
-            const current = newestByUrl.get(key)
-            if (!current || record.createdAt >= current.createdAt) {
-              newestByUrl.set(key, record)
-            }
-          }
-          for (const record of newestByUrl.values()) {
-            if (!entries.has(record.id)) {
-              entries.set(record.id, record)
-            }
-          }
-          if (newestByUrl.size !== records.length) {
-            await persist()
-          }
-        })
-        .catch((err) => {
-          console.error('[inspectionHistory] Failed to load persisted entries.', err)
-        })
-        .finally(() => {
-          historyLoaded = true
-        })
-    }
-    return loadingHistory
-  }
-
-  function persist(): Promise<boolean> {
-    if (!options.history) {
-      return Promise.resolve(true)
-    }
-    const records = [...entries.values()]
-    persistChain = persistChain
-      .catch(() => false)
-      .then(() => options.history!.save(records))
-      .then(() => true)
-      .catch((err) => {
-        console.error('[inspectionHistory] Failed to save history entries.', err)
-        return false
-      })
-    return persistChain
   }
 
   function collectExpired(): HistoryEntry[] {
@@ -123,7 +83,7 @@ export function createInspectionHistoryManager(
     for (const entry of expired) {
       entries.delete(entry.id)
     }
-    const saved = await persist()
+    const saved = await collection.persist()
     if (!saved) {
       for (const entry of expired) {
         entries.set(entry.id, entry)
@@ -137,14 +97,14 @@ export function createInspectionHistoryManager(
 
   return {
     async list(): Promise<HistoryEntry[]> {
-      await ensureLoaded()
-      await enqueueMutation(() => pruneExpiredNow())
+      await collection.ensureLoaded()
+      await collection.runExclusive(() => pruneExpiredNow())
       return [...entries.values()]
     },
 
     add(input: { url: string; thumbnail?: string }): Promise<HistoryEntry | null> {
-      return enqueueMutation(async () => {
-        await ensureLoaded()
+      return collection.runExclusive(async () => {
+        await collection.ensureLoaded()
         await pruneExpiredNow()
         const existing = [...entries.values()].find(
           (entry) => normalizeUrl(entry.url) === normalizeUrl(input.url)
@@ -157,7 +117,7 @@ export function createInspectionHistoryManager(
             createdAt: now()
           }
           entries.set(updated.id, updated)
-          const saved = await persist()
+          const saved = await collection.persist()
           if (!saved) {
             entries.set(existing.id, existing)
             return null
@@ -173,7 +133,7 @@ export function createInspectionHistoryManager(
           createdAt: now()
         }
         entries.set(entry.id, entry)
-        const saved = await persist()
+        const saved = await collection.persist()
         if (!saved) {
           entries.delete(entry.id)
           return null
@@ -184,14 +144,14 @@ export function createInspectionHistoryManager(
     },
 
     remove(id: string): Promise<boolean> {
-      return enqueueMutation(async () => {
-        await ensureLoaded()
+      return collection.runExclusive(async () => {
+        await collection.ensureLoaded()
         const entry = entries.get(id)
         if (!entry) {
           return false
         }
         entries.delete(id)
-        const saved = await persist()
+        const saved = await collection.persist()
         if (!saved) {
           entries.set(id, entry)
           return false
