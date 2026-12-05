@@ -54,7 +54,8 @@ describe('translate', () => {
         total: 5,
         percent: 40
       })
-    ).toBe('2 من 5 مقاطع، 40%')
+    ).toBe('٢ من ٥ مقاطع، ٤٠%')
+    expect(translate('ar', 'header.inQueue', { count: 12 })).toBe('١٢ في قائمة الانتظار')
   })
 
   it('replaces every occurrence and leaves unknown parameters intact', () => {

@@ -49,9 +49,14 @@ export function translate(
   if (!params) {
     return template
   }
+  const numberFormat = new Intl.NumberFormat(language === 'ar' ? 'ar-u-nu-arab' : 'en')
   return template.replace(/\{(\w+)\}/g, (placeholder, name: string) => {
     const value = params[name]
-    return value === undefined ? placeholder : String(value)
+    return value === undefined
+      ? placeholder
+      : typeof value === 'number'
+        ? numberFormat.format(value)
+        : value
   })
 }
 
