@@ -574,7 +574,7 @@ Not implemented — realistic next steps given the current architecture:
 
 - Preserve the implemented sandbox, navigation, permission, and CSP hardening when adding future browser/extension features.
 - Configure end-to-end tests (Playwright) for critical download workflows.
-- Proxy configuration (FR-018) and dependency auto-update detection (FR-019) — deferred by design.
+- Dependency auto-update detection (FR-019) — deferred by design.
 - Windows application auto-updates (the release workflow already uploads the installer).
 - Extend the release workflow to macOS/Linux.
 - Add a repository README (the project currently documents itself through `docs/`).

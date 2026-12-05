@@ -736,6 +736,7 @@ textarea {
 
 .field input[type='text'],
 .field input[type='url'],
+.field input[type='password'],
 .field input[type='number'] {
   height: 36px;
   padding: 0 10px;
@@ -754,15 +755,28 @@ textarea {
 
 .field input[type='text']:focus,
 .field input[type='url']:focus,
+.field input[type='password']:focus,
 .field input[type='number']:focus {
   outline: none;
   border-color: var(--primary);
   box-shadow: 0 0 0 3px var(--focus-glow);
 }
 
-.field input[readonly] {
+.field input[readonly],
+.field input:disabled {
   background: var(--surface-2);
   color: var(--text-muted);
+}
+
+.field input:disabled {
+  cursor: not-allowed;
+}
+
+.field-error {
+  margin: 0;
+  color: var(--danger-text);
+  font-size: 11.5px;
+  line-height: 1.45;
 }
 
 .field input[type='checkbox'] {
@@ -1804,6 +1818,17 @@ html[data-visibility='hidden'] .skeleton-row {
   gap: 8px;
 }
 
+.proxy-credentials {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.proxy-credentials .field {
+  margin-bottom: 0;
+}
+
 .directory-row input {
   flex: 1;
   min-width: 0;
@@ -2196,7 +2221,8 @@ html[data-visibility='hidden'] .skeleton-row {
     flex-direction: column;
   }
 
-  .theme-options {
+  .theme-options,
+  .proxy-credentials {
     grid-template-columns: 1fr;
   }
 

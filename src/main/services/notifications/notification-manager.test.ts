@@ -8,7 +8,13 @@ const SETTINGS: AppSettings = {
   downloadDirectory: 'C:\\Downloads',
   notificationsEnabled: true,
   concurrencyLimit: 1,
-  theme: 'system'
+  theme: 'system',
+  proxy: {
+    enabled: false,
+    url: '',
+    username: '',
+    password: ''
+  }
 }
 
 function download(overrides: Partial<Download> = {}): Download {

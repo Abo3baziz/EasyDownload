@@ -3,6 +3,7 @@ import type { DependencyStatus } from '../../shared/types/dependencies'
 import type { AppError } from '../../shared/types/errors'
 import { DEFAULT_SETTINGS } from '../../shared/constants/defaults'
 import type { AppSettings, ThemePreference } from '../../shared/types/settings'
+import { proxySettingsError } from '../../shared/utils/proxy'
 import { ErrorAlert } from '../components/ErrorAlert'
 import { useMediaDownloader } from '../hooks/useMediaDownloader'
 import { useTheme } from '../state/themeState'
@@ -32,6 +33,7 @@ export function SettingsPage() {
   const [dependencyError, setDependencyError] = useState<AppError | null>(null)
   const [loadError, setLoadError] = useState<AppError | null>(null)
   const [saveError, setSaveError] = useState<AppError | null>(null)
+  const [proxyError, setProxyError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
   const [busy, setBusy] = useState(false)
 
@@ -109,8 +111,23 @@ export function SettingsPage() {
     }
   }
 
+  function updateProxy(patch: Partial<AppSettings['proxy']>) {
+    setSettings((current) =>
+      current ? { ...current, proxy: { ...current.proxy, ...patch } } : current
+    )
+    setProxyError(null)
+  }
+
   async function handleSave() {
     if (!settings) return
+    const proxyMessage = proxySettingsError(settings.proxy)
+    if (proxyMessage) {
+      setSaved(false)
+      setSaveError(null)
+      setProxyError(proxyMessage)
+      return
+    }
+    setProxyError(null)
     setBusy(true)
     setSaved(false)
     setSaveError(null)
@@ -118,7 +135,8 @@ export function SettingsPage() {
       const result = await api.updateSettings({
         notificationsEnabled: settings.notificationsEnabled,
         concurrencyLimit: settings.concurrencyLimit,
-        theme: settings.theme
+        theme: settings.theme,
+        proxy: settings.proxy
       })
       if (result.ok) {
         setSettings(result.data)
@@ -175,6 +193,7 @@ export function SettingsPage() {
 
       <form
         className="settings-form"
+        noValidate
         onSubmit={(event) => {
           event.preventDefault()
           void handleSave()
@@ -238,6 +257,81 @@ export function SettingsPage() {
               Playlists are saved in their own folder inside this directory.
             </span>
           </label>
+        </section>
+
+        <section className="settings-panel" aria-labelledby="settings-proxy-heading">
+          <div className="settings-panel-heading">
+            <h2 id="settings-proxy-heading">Proxy</h2>
+            <p>Route network requests through an HTTP or SOCKS proxy.</p>
+          </div>
+
+          <label className="field checkbox-row">
+            <input
+              type="checkbox"
+              checked={settings.proxy.enabled}
+              aria-label="Use a proxy"
+              onChange={(event) => updateProxy({ enabled: event.target.checked })}
+            />
+            <span>Use a proxy</span>
+            <span className="field-hint">
+              Applies to inspections and downloads. Changes take effect on the next request.
+            </span>
+          </label>
+
+          <label className="field">
+            <span>Proxy URL</span>
+            <input
+              type="url"
+              value={settings.proxy.url}
+              placeholder="http://127.0.0.1:8080"
+              aria-label="Proxy URL"
+              aria-invalid={proxyError ? true : undefined}
+              disabled={!settings.proxy.enabled}
+              spellCheck={false}
+              onChange={(event) => updateProxy({ url: event.target.value })}
+            />
+            <span className="field-hint">
+              HTTP, HTTPS, SOCKS4, SOCKS4A, SOCKS5, or SOCKS5H. Leave credentials out of the
+              URL.
+            </span>
+          </label>
+
+          <div className="proxy-credentials">
+            <label className="field">
+              <span>Username</span>
+              <input
+                type="text"
+                value={settings.proxy.username}
+                autoComplete="off"
+                aria-label="Proxy username"
+                aria-invalid={proxyError ? true : undefined}
+                disabled={!settings.proxy.enabled}
+                spellCheck={false}
+                onChange={(event) => updateProxy({ username: event.target.value })}
+              />
+            </label>
+            <label className="field">
+              <span>Password</span>
+              <input
+                type="password"
+                value={settings.proxy.password}
+                autoComplete="off"
+                aria-label="Proxy password"
+                disabled={!settings.proxy.enabled}
+                onChange={(event) => updateProxy({ password: event.target.value })}
+              />
+            </label>
+          </div>
+          <span className="field-hint">
+            Authentication is optional. Credentials are stored only in the local settings file
+            and are never written to logs or errors.
+          </span>
+
+          {proxyError && (
+            <p className="field-error" role="alert">
+              {proxyError}
+            </p>
+          )}
         </section>
 
         <section className="settings-panel" aria-labelledby="settings-behaviour-heading">

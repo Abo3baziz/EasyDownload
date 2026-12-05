@@ -53,6 +53,23 @@ describe('createMediaService', () => {
     expect(ytDlp.inspectFlat).toHaveBeenCalledWith('https://www.youtube.com/watch?v=abc123')
   })
 
+  it('passes the configured proxy to inspection', async () => {
+    const ytDlp = createYtDlpMock(vi.fn().mockResolvedValue(RAW_MEDIA))
+    const proxy = { url: 'http://proxy.example.com:8080' }
+    const media = createMediaService({
+      dependencies: createDependencyMock(),
+      ytDlp,
+      getProxy: () => proxy
+    })
+
+    await media.inspectUrl('https://www.youtube.com/watch?v=abc123')
+
+    expect(ytDlp.inspectFlat).toHaveBeenCalledWith(
+      'https://www.youtube.com/watch?v=abc123',
+      { proxy }
+    )
+  })
+
   it('returns a playlist result when yt-dlp reports a playlist', async () => {
     const playlist: YtDlpMedia = {
       id: 'PL123',

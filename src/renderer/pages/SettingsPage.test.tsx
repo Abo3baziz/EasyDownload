@@ -52,7 +52,13 @@ function defaultSettings(): AppSettings {
     downloadDirectory: 'C:\\Downloads',
     notificationsEnabled: true,
     concurrencyLimit: 2,
-    theme: 'system'
+    theme: 'system',
+    proxy: {
+      enabled: false,
+      url: '',
+      username: '',
+      password: ''
+    }
   }
 }
 
@@ -261,6 +267,151 @@ describe('SettingsPage', () => {
     fireEvent.change(input, { target: { value: '' } })
 
     expect(input).toHaveValue(1)
+  })
+
+  it('keeps proxy fields disabled until the proxy is enabled', async () => {
+    render(<SettingsPage />)
+
+    expect(await screen.findByLabelText('Use a proxy')).not.toBeChecked()
+    expect(screen.getByLabelText('Proxy URL')).toBeDisabled()
+    expect(screen.getByLabelText('Proxy username')).toBeDisabled()
+    expect(screen.getByLabelText('Proxy password')).toBeDisabled()
+
+    fireEvent.click(screen.getByLabelText('Use a proxy'))
+
+    expect(screen.getByLabelText('Proxy URL')).toBeEnabled()
+    expect(screen.getByLabelText('Proxy username')).toBeEnabled()
+    expect(screen.getByLabelText('Proxy password')).toBeEnabled()
+  })
+
+  it('saves an enabled proxy with authentication', async () => {
+    const proxy = {
+      enabled: true,
+      url: 'http://127.0.0.1:8080',
+      username: 'user',
+      password: 'secret'
+    }
+    api.updateSettings = vi
+      .fn()
+      .mockResolvedValue({ ok: true, data: { ...defaultSettings(), proxy } })
+    render(<SettingsPage />)
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('Download directory')).toHaveValue('C:\\Downloads')
+    })
+
+    fireEvent.click(screen.getByLabelText('Use a proxy'))
+    fireEvent.change(screen.getByLabelText('Proxy URL'), {
+      target: { value: proxy.url }
+    })
+    fireEvent.change(screen.getByLabelText('Proxy username'), {
+      target: { value: proxy.username }
+    })
+    fireEvent.change(screen.getByLabelText('Proxy password'), {
+      target: { value: proxy.password }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save settings' }))
+
+    await waitFor(() => {
+      expect(api.updateSettings).toHaveBeenCalledWith(
+        expect.objectContaining({ proxy })
+      )
+    })
+    expect(screen.getByRole('status')).toHaveTextContent('Settings saved.')
+  })
+
+  it('shows an inline error and blocks saving for an invalid proxy URL', async () => {
+    render(<SettingsPage />)
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('Download directory')).toHaveValue('C:\\Downloads')
+    })
+
+    fireEvent.click(screen.getByLabelText('Use a proxy'))
+    fireEvent.change(screen.getByLabelText('Proxy URL'), {
+      target: { value: 'file:///C:/proxy' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save settings' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /proxy URL using http, https/i
+    )
+    expect(screen.getByLabelText('Proxy URL')).toHaveAttribute('aria-invalid', 'true')
+    expect(api.updateSettings).not.toHaveBeenCalled()
+  })
+
+  it('clears the proxy error when the URL is edited', async () => {
+    render(<SettingsPage />)
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('Download directory')).toHaveValue('C:\\Downloads')
+    })
+
+    fireEvent.click(screen.getByLabelText('Use a proxy'))
+    fireEvent.change(screen.getByLabelText('Proxy URL'), {
+      target: { value: 'not a url' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save settings' }))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('Proxy URL'), {
+      target: { value: 'http://127.0.0.1:8080' }
+    })
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('allows disabling the proxy without fixing a stale URL', async () => {
+    api.updateSettings = vi.fn().mockResolvedValue({
+      ok: true,
+      data: {
+        ...defaultSettings(),
+        proxy: {
+          ...defaultSettings().proxy,
+          url: 'not a url'
+        }
+      }
+    })
+    render(<SettingsPage />)
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('Download directory')).toHaveValue('C:\\Downloads')
+    })
+
+    fireEvent.click(screen.getByLabelText('Use a proxy'))
+    fireEvent.change(screen.getByLabelText('Proxy URL'), {
+      target: { value: 'not a url' }
+    })
+    fireEvent.click(screen.getByLabelText('Use a proxy'))
+    fireEvent.click(screen.getByRole('button', { name: 'Save settings' }))
+
+    await waitFor(() => {
+      expect(api.updateSettings).toHaveBeenCalledWith(
+        expect.objectContaining({
+          proxy: expect.objectContaining({ enabled: false, url: 'not a url' })
+        })
+      )
+    })
+  })
+
+  it('rejects credentials embedded in the proxy URL', async () => {
+    render(<SettingsPage />)
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('Download directory')).toHaveValue('C:\\Downloads')
+    })
+
+    fireEvent.click(screen.getByLabelText('Use a proxy'))
+    fireEvent.change(screen.getByLabelText('Proxy URL'), {
+      target: { value: 'http://user:secret@proxy.example.com:8080' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save settings' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /username and password fields/i
+    )
+    expect(screen.getByRole('alert')).not.toHaveTextContent('secret')
+    expect(api.updateSettings).not.toHaveBeenCalled()
   })
 })
 

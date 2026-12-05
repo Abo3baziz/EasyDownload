@@ -2,14 +2,23 @@
 
 ## 2026-12-05
 
+### Added
+
+- Optional proxy configuration (FR-018): Settings now offers an enable switch, an HTTP/HTTPS/SOCKS proxy URL, optional username and password, and inline validation. The proxy applies to metadata inspection, playlist inspection, and downloads, and changes take effect on the next request without restarting the app.
+
 ### Changed
 
 - Download history, conversion history, and inspection history now use the shared persistent-collection lifecycle for lazy loading and serialized writes. Manager APIs, rollback on failed saves, and the atomic JSON store are unchanged (R-001).
+
+### Security
+
+- Proxy credentials are added to yt-dlp as a single `--proxy` argument at execution time. They are not logged, and URL userinfo in yt-dlp error details is redacted before reaching the renderer.
 
 ### Documentation
 
 - Documented the shared persistent-collection lifecycle in `docs/ARCHITECTURE.md`.
 - Reconciled `docs/tasks/` with shipped work: B-001, B-019–B-035, E-009–E-016, S-003, S-004, R-007, and F-001 are now marked Done; R-001, R-002, and E-008 were linked to issues #62, #63, and #61.
+- Clarified FR-018 and documented the settings and yt-dlp proxy integration.
 
 ## 2026-12-04 (v1.5.0)
 

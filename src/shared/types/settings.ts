@@ -1,10 +1,18 @@
 export type ThemePreference = 'system' | 'light' | 'dark'
 
+export interface ProxySettings {
+  enabled: boolean
+  url: string
+  username: string
+  password: string
+}
+
 export interface AppSettings {
   downloadDirectory: string
   notificationsEnabled: boolean
   concurrencyLimit: number
   theme: ThemePreference
+  proxy: ProxySettings
 }
 
 /**
@@ -14,5 +22,5 @@ export interface AppSettings {
  */
 export type SettingsPreferences = Pick<
   AppSettings,
-  'notificationsEnabled' | 'concurrencyLimit' | 'theme'
+  'notificationsEnabled' | 'concurrencyLimit' | 'theme' | 'proxy'
 >
