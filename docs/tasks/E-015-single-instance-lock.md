@@ -1,6 +1,6 @@
 # E-015: Enforce a single application instance
 
-- **Status:** In Review
+- **Status:** Done
 - **Priority:** Medium
 - **Category:** Enhancement / Lifecycle
 - **Branch:** `chore/electron-shell-hardening`

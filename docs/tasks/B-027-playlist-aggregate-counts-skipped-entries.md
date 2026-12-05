@@ -1,6 +1,6 @@
 # B-027: Playlist aggregate counts include skipped entries and stale run totals
 
-- **Status:** In Review
+- **Status:** Done
 - **Priority:** Medium
 - **Category:** Bug / Playlist UI
 - **Branch:** `bugfix/playlist-progress`

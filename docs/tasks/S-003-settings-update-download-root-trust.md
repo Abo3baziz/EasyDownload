@@ -1,6 +1,6 @@
 # S-003: Settings update lets the renderer redefine the trusted download root
 
-- **Status:** In Review
+- **Status:** Done
 - **Priority:** High
 - **Category:** Security / IPC boundary
 - **Branch:** `bugfix/download-root-trust`

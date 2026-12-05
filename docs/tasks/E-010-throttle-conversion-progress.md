@@ -1,6 +1,6 @@
 # E-010: Throttle conversion progress IPC broadcasts
 
-- **Status:** In Review
+- **Status:** Done
 - **Priority:** Low
 - **Category:** Enhancement / Performance
 - **Branch:** `feature/conversion-results-throttle`

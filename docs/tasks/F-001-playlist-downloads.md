@@ -1,9 +1,9 @@
 # F-001: Playlist downloads
 
-- **Status:** In Progress
+- **Status:** Done
 - **Priority:** High
 - **Category:** Feature
-- **Branch:** `feature/playlist-downloads` (pending work, not yet merged)
+- **Branch:** `feature/playlist-downloads` (merged in v1.3.0)
 
 ## Scope (FR-020)
 
@@ -42,6 +42,12 @@ completed on 2026-08-26:
 - [x] E-003 transient retry implemented by this branch (task closed as covered)
 - [x] Full typecheck + suite green after integration (316 unit / 12 integration / 120 renderer)
 - [ ] Manual end-to-end playlist download against live YouTube (deferred — bot-check dependent)
+
+## Outcome
+
+Playlist downloads shipped in v1.3.0 and are recorded as completed in `PROJECT_PROGRESS.md`. The follow-up fixes B-020, B-025, B-027, and B-029 were merged separately.
+
+Manual end-to-end verification against live YouTube remains deferred because it depends on bot checks.
 
 ## Acceptance Criteria
 

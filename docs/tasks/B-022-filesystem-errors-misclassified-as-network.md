@@ -1,6 +1,6 @@
 # B-022: Disk and permission failures are misclassified as network errors and retried
 
-- **Status:** In Review
+- **Status:** Done
 - **Priority:** Medium
 - **Category:** Bug / Error mapping
 - **Branch:** `bugfix/ytdlp-recovery`

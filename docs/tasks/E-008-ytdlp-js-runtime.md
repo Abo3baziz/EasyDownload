@@ -4,6 +4,7 @@
 - **Priority:** Medium
 - **Category:** Enhancement / Reliability
 - **Branch:** TBD
+- **Tracking Issue:** [#61](https://github.com/Abo3baziz/EasyDownload/issues/61)
 
 ## Source
 

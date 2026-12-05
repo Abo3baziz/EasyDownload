@@ -1,6 +1,6 @@
 # E-011: Add a "Clear queue" action (FR-012 gap)
 
-- **Status:** In Review
+- **Status:** Done
 - **Priority:** Medium
 - **Category:** Feature / Queue
 - **Branch:** `feature/queue-and-location`
