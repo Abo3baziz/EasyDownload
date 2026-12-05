@@ -1,6 +1,6 @@
 # E-013: Allow WebM/VP9/Opus downloads
 
-- **Status:** In Review
+- **Status:** Done
 - **Priority:** Medium
 - **Category:** Enhancement / Formats
 - **Branch:** `feature/webm-and-temp-isolation`

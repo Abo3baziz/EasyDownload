@@ -1,6 +1,6 @@
 # B-031: Thumbnail fallback gaps on Home and stale error state
 
-- **Status:** In Review
+- **Status:** Done
 - **Priority:** Low
 - **Category:** Bug / UI resilience
 - **Branch:** `bugfix/renderer-history-polish`

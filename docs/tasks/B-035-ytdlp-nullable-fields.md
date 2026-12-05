@@ -1,6 +1,6 @@
 # B-035: Nullable yt-dlp fields are not normalized
 
-- **Status:** In Review
+- **Status:** Done
 - **Priority:** Low
 - **Category:** Bug / Robustness
 - **Branch:** `bugfix/ytdlp-recovery`

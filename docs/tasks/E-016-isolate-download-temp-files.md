@@ -1,6 +1,6 @@
 # E-016: Isolate and clean per-download temporary files
 
-- **Status:** In Review
+- **Status:** Done
 - **Priority:** Medium
 - **Category:** Enhancement / Filesystem hygiene
 - **Branch:** `feature/webm-and-temp-isolation`

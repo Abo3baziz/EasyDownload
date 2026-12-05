@@ -1,6 +1,6 @@
 # E-014: Bound download history growth
 
-- **Status:** In Review
+- **Status:** Done
 - **Priority:** Low
 - **Category:** Enhancement / Persistence
 - **Branch:** `feature/history-retention-cleanup`

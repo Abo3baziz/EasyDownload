@@ -1,6 +1,6 @@
 # E-009: Surface completed video conversions with open/location actions
 
-- **Status:** In Review
+- **Status:** Done
 - **Priority:** Medium
 - **Category:** Enhancement / UI
 - **Branch:** `feature/conversion-results-throttle`

@@ -1,6 +1,6 @@
 # R-007: Type and API drift cleanup
 
-- **Status:** In Review
+- **Status:** Done
 - **Priority:** Low
 - **Category:** Refactoring / Type safety
 - **Branch:** `feature/history-retention-cleanup`

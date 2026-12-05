@@ -1,6 +1,6 @@
 # B-034: Create + start is not atomic; a failed start leaves an orphan queued job
 
-- **Status:** In Review
+- **Status:** Done
 - **Priority:** Low
 - **Category:** Bug / Download lifecycle
 - **Branch:** `bugfix/download-lifecycle`

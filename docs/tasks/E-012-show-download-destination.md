@@ -1,6 +1,6 @@
 # E-012: Show the destination path for completed downloads (FR-013 gap)
 
-- **Status:** In Review
+- **Status:** Done
 - **Priority:** Low
 - **Category:** Feature / UI
 - **Branch:** `feature/queue-and-location`

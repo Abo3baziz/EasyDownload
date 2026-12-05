@@ -4,6 +4,7 @@
 - **Priority:** Medium
 - **Category:** Refactoring
 - **Branch:** `refactor/persistent-collection`
+- **Tracking Issue:** [#62](https://github.com/Abo3baziz/EasyDownload/issues/62)
 
 ## Source
 
@@ -14,6 +15,10 @@
 ## Problem
 
 Three near-identical implementations of `ensureLoaded` + memoized load promise + serialized `persistChain`, with inconsistent error policies (silent swallow vs log vs throw) and rollback logic in only some paths. Any persistence fix (e.g., B-005 atomic writes) must be applied three times.
+
+## Current State
+
+`createJsonStore<T>` now provides the shared JSON file handling used by the persistent stores. The remaining work is the collection lifecycle itself — lazy load, memoized load promise, serialized writes, and one error/rollback policy — tracked in [#62](https://github.com/Abo3baziz/EasyDownload/issues/62).
 
 ## Approach
 

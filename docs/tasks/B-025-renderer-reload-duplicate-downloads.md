@@ -1,6 +1,6 @@
 # B-025: Renderer reload loses in-progress state and allows duplicate downloads
 
-- **Status:** In Review
+- **Status:** Done
 - **Priority:** Medium
 - **Category:** Bug / State reconciliation
 - **Branch:** `bugfix/playlist-progress`
