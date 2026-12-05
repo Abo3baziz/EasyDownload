@@ -168,6 +168,31 @@ describe('createDownloadManager', () => {
     expect(download.destination).toBe('D:\\Downloads\\Example Video [abc].mp4')
   })
 
+  it('does not move displayed progress backward when yt-dlp revises its estimate', async () => {
+    const ytDlp = createMockYtDlp()
+    ytDlp.inspect.mockResolvedValue({ id: 'abc', title: 'Example Video' })
+    const { handle } = downloadHandle()
+    ytDlp.startDownload.mockReturnValue(handle)
+    const manager = createDownloadManager({ ytDlp, generateId: () => 'dl-1' })
+    const percentages: number[] = []
+    manager.onUpdate((download) => {
+      if (download.progress.percent !== undefined) percentages.push(download.progress.percent)
+    })
+    await manager.create(OPTIONS)
+    await manager.start('dl-1')
+    await flush()
+
+    const callbacks = ytDlp.startDownload.mock.calls[0]?.[1]
+    callbacks?.onProgress?.({ percent: 10 })
+    callbacks?.onProgress?.({ percent: 8 })
+    callbacks?.onProgress?.({ percent: 11 })
+    callbacks?.onProgress?.({ percent: 15 })
+    callbacks?.onProgress?.({ percent: 12 })
+
+    expect(percentages).toEqual([10, 10, 11, 15, 15])
+    expect((await manager.get('dl-1')).progress.percent).toBe(15)
+  })
+
   it('passes the configured proxy to inspection and download', async () => {
     const ytDlp = createMockYtDlp()
     ytDlp.inspect.mockResolvedValue({ id: 'abc', title: 'Example Video' })

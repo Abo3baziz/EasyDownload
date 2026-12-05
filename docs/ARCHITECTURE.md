@@ -752,6 +752,8 @@ sequenceDiagram
 
 The renderer should receive normalized progress data rather than raw yt-dlp output.
 
+For video-only formats, yt-dlp reports separate 0–100% runs for video and audio. The yt-dlp service maps them to the first and second halves of the download. The Download Manager keeps each job's reported percentage from decreasing when yt-dlp revises an estimate; a new retry clears that percentage before it starts.
+
 ---
 
 # 22. Media Inspection Flow

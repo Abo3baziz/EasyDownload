@@ -197,6 +197,8 @@ export function createYtDlpService(options: YtDlpServiceOptions): YtDlpService {
       let cancelled = false
       let paused = false
       let destination: string | undefined
+      let streamDestination: string | undefined
+      let streamIndex = 0
 
       const started = options.processes.startStreaming(ytDlpCommand, {
         args: buildDownloadArgs(
@@ -224,7 +226,16 @@ export function createYtDlpService(options: YtDlpServiceOptions): YtDlpService {
         const trimmed = line.trim()
         const destinationMatch = /^\[download\] Destination: (.+)$/i.exec(trimmed)
         if (destinationMatch) {
-          destination = destinationMatch[1].trim()
+          const nextDestination = destinationMatch[1].trim()
+          if (
+            downloadOptions.mergeAudio &&
+            streamDestination &&
+            nextDestination !== streamDestination
+          ) {
+            streamIndex = 1
+          }
+          streamDestination = nextDestination
+          destination = nextDestination
         }
         const mergerMatch = /^\[merger\] Merging formats into "(.+)"$/i.exec(trimmed)
         if (mergerMatch) {
@@ -235,6 +246,9 @@ export function createYtDlpService(options: YtDlpServiceOptions): YtDlpService {
         }
         const progress = parseProgressLine(line)
         if (progress) {
+          if (downloadOptions.mergeAudio && progress.percent !== undefined) {
+            progress.percent = (streamIndex * 100 + progress.percent) / 2
+          }
           callbacks?.onPhase?.('downloading')
           callbacks?.onProgress?.(progress)
           return

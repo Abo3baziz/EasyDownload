@@ -506,7 +506,19 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
           ) {
             return
           }
-          update(id, { progress, status: 'downloading', retryCount: undefined })
+          const previousPercent = registry.get(id)?.progress.percent
+          const percent = progress.percent
+          update(id, {
+            progress: {
+              ...progress,
+              percent:
+                percent !== undefined && previousPercent !== undefined
+                  ? Math.max(percent, previousPercent)
+                  : percent
+            },
+            status: 'downloading',
+            retryCount: undefined
+          })
         },
         onPhase: (phase) => {
           if (
