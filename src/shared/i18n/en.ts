@@ -199,14 +199,14 @@ export const en = {
   'settings.directionRtl': 'Right to left',
   'settings.directionRtlHint':
     'For Arabic, Hebrew, Persian, and other RTL languages.',
-  'settings.directionSystemHint': 'Follow the operating system language.',
+  'settings.directionSystemHint': 'Follow the interface language.',
   'settings.directoryHint':
     'Playlists are saved in their own folder inside this directory.',
   'settings.downloadDirectory': 'Download directory',
   'settings.downloadsDescription': 'Where new files are saved.',
   'settings.downloadsHeading': 'Downloads',
   'settings.languageArabic': 'العربية',
-  'settings.languageArabicHint': 'Arabic interface with a right-to-left layout.',
+  'settings.languageArabicHint': 'Arabic interface with a right-to-left layout by default.',
   'settings.languageEnglish': 'English',
   'settings.languageEnglishHint': 'English interface.',
   'settings.languageHeading': 'Language',
