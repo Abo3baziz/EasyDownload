@@ -4,11 +4,15 @@ import { join } from 'node:path'
 import { registerIpc } from './ipc'
 import type { Services } from './services'
 import { createServices } from './services'
+import { buildApplicationMenuTemplate } from './menu'
 import { isAllowedRendererNavigation } from './utils/navigation'
 import { IPC_CHANNELS } from '../shared/constants/ipc'
+import { resolveLanguage } from '../shared/i18n'
+import type { Language } from '../shared/i18n'
 
 let activeServices: Services | undefined
 let mainWindow: BrowserWindow | undefined
+let menuLanguage: Language | undefined
 let shutdownComplete = false
 
 function resolveWindowIcon(): string | undefined {
@@ -104,87 +108,39 @@ function setupServices(): void {
     showItemInFolder: (path) => shell.showItemInFolder(path),
     isPackaged: app.isPackaged,
     resourcesPath: process.resourcesPath,
-    appPath: app.getAppPath()
+    appPath: app.getAppPath(),
+    getSystemLanguages: () => app.getPreferredSystemLanguages()
   })
-  registerIpc(activeServices)
+  registerIpc(activeServices, {
+    onSettingsChanged: (settings) => {
+      const language = resolveLanguage(settings.language, app.getPreferredSystemLanguages())
+      if (language !== menuLanguage) {
+        setupApplicationMenu(language)
+      }
+    }
+  })
 }
 
 function sendMenuCommand(command: string): void {
   mainWindow?.webContents.send(IPC_CHANNELS.appMenuCommandEvent, command)
 }
 
-function setupApplicationMenu(): void {
-  const sectionItem = (
-    label: string,
-    command: string,
-    accelerator?: string
-  ): Electron.MenuItemConstructorOptions => ({
-    label,
-    accelerator,
-    registerAccelerator: accelerator ? accelerator !== 'CmdOrCtrl+B' : undefined,
-    click: () => sendMenuCommand(command)
-  })
-
-  const template: Electron.MenuItemConstructorOptions[] = [
-    ...(process.platform === 'darwin'
-      ? ([{ role: 'appMenu' }] as Electron.MenuItemConstructorOptions[])
-      : []),
-    {
-      label: 'File',
-      submenu: [
-        sectionItem('New Download', 'new-download', 'CmdOrCtrl+N'),
-        { type: 'separator' },
-        { role: 'quit' }
-      ]
-    },
-    { role: 'editMenu' },
-    {
-      label: 'View',
-      submenu: [
-        sectionItem('Home', 'home', 'CmdOrCtrl+1'),
-        sectionItem('Downloads', 'downloads', 'CmdOrCtrl+2'),
-        sectionItem('Queue', 'queue', 'CmdOrCtrl+3'),
-        sectionItem('Completed', 'completed'),
-        sectionItem('Cancelled', 'cancelled'),
-        sectionItem('Failed', 'failed'),
-        sectionItem('History', 'history', 'CmdOrCtrl+4'),
-        { type: 'separator' },
-        sectionItem('Settings', 'settings', 'CmdOrCtrl+5'),
-        {
-          label: 'Toggle Sidebar',
-          accelerator: 'CmdOrCtrl+B',
-          registerAccelerator: false,
-          click: () => sendMenuCommand('toggle-sidebar')
-        },
-        { type: 'separator' },
-        { role: 'reload' },
-        { role: 'toggleDevTools' },
-        { type: 'separator' },
-        { role: 'resetZoom' },
-        { role: 'zoomIn' },
-        { role: 'zoomOut' },
-        { type: 'separator' },
-        { role: 'togglefullscreen' }
-      ]
-    },
-    { role: 'windowMenu' },
-    {
-      label: 'Help',
-      submenu: [
-        {
-          label: 'About EasyDownload',
-          click: () => {
-            void dialog.showMessageBox({
-              type: 'info',
-              title: 'About EasyDownload',
-              message: 'EasyDownload',
-              detail: `Version ${app.getVersion()}\nA local-first media downloader for YouTube and other supported sites.`
-            })
-          }
-        }
-      ]
+function setupApplicationMenu(language: Language): void {
+  menuLanguage = language
+  const template = buildApplicationMenuTemplate({
+    language,
+    isMac: process.platform === 'darwin',
+    appVersion: app.getVersion(),
+    sendCommand: sendMenuCommand,
+    showAbout: ({ title, detail }) => {
+      void dialog.showMessageBox({
+        type: 'info',
+        title,
+        message: 'EasyDownload',
+        detail
+      })
     }
-  ]
+  })
 
   Menu.setApplicationMenu(Menu.buildFromTemplate(template))
 }
@@ -210,16 +166,18 @@ if (!hasSingleInstanceLock) {
     session.defaultSession.setPermissionCheckHandler(() => false)
 
     setupServices()
+    let language = resolveLanguage('system', app.getPreferredSystemLanguages())
     if (activeServices) {
       try {
         const settings = await activeServices.settings.load()
         nativeTheme.themeSource = settings.theme
+        language = resolveLanguage(settings.language, app.getPreferredSystemLanguages())
       } catch (err) {
         console.error('[main] Failed to load the theme preference.', err)
       }
     }
     createMainWindow()
-    setupApplicationMenu()
+    setupApplicationMenu(language)
 
     app.on('activate', () => {
       if (!mainWindow) {

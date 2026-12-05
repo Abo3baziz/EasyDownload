@@ -1,5 +1,7 @@
 import type { Download } from '../../../shared/types/download'
 import type { AppSettings } from '../../../shared/types/settings'
+import { resolveLanguage, translate } from '../../../shared/i18n'
+import type { Language } from '../../../shared/i18n'
 
 export interface NotificationManager {
   notify(download: Download): Promise<void>
@@ -8,6 +10,7 @@ export interface NotificationManager {
 export interface NotificationManagerOptions {
   isSupported: () => boolean
   getSettings: () => Promise<AppSettings>
+  getSystemLanguages?: () => readonly string[]
   show: (title: string, body: string) => void
 }
 
@@ -21,7 +24,11 @@ export function createNotificationManager(options: NotificationManagerOptions): 
       if (!settings.notificationsEnabled) {
         return
       }
-      const content = notificationContent(download)
+      const language = resolveLanguage(
+        settings.language,
+        options.getSystemLanguages?.() ?? []
+      )
+      const content = notificationContent(download, language)
       if (content) {
         options.show(content.title, content.body)
       }
@@ -33,16 +40,22 @@ export function createNotificationManager(options: NotificationManagerOptions): 
   return { notify }
 }
 
-function notificationContent(download: Download): { title: string; body: string } | undefined {
+function notificationContent(
+  download: Download,
+  language: Language
+): { title: string; body: string } | undefined {
   if (download.playlistId) {
     return undefined
   }
   const subject = download.title ?? download.fileName ?? download.url
   switch (download.status) {
     case 'completed':
-      return { title: 'Download complete', body: subject }
+      return { title: translate(language, 'notification.complete'), body: subject }
     case 'failed':
-      return { title: 'Download failed', body: download.error?.message ?? subject }
+      return {
+        title: translate(language, 'notification.failed'),
+        body: download.error?.message ?? subject
+      }
     default:
       return undefined
   }

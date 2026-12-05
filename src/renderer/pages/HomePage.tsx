@@ -4,15 +4,18 @@ import type { PlaylistFormat } from '../../shared/types/download'
 import type { Download } from '../../shared/types/download'
 import type { InspectionResult, MediaFormat, MediaInfo, PlaylistInfo } from '../../shared/types/media'
 import { formatBytes, formatDuration } from '../../shared/utils/format'
+import type { TranslationKey } from '../../shared/i18n'
 import { ErrorAlert } from '../components/ErrorAlert'
 import { MediaThumbnail } from '../components/MediaThumbnail'
 import { ProgressBar } from '../components/ProgressBar'
 import { useDownloadsData } from '../state/downloadState'
 import { useMediaDownloader } from '../hooks/useMediaDownloader'
 import { useHomeState } from '../state/homeState'
+import { useTranslation } from '../state/preferencesState'
 
 export function HomePage({ onNavigateDownloads }: { onNavigateDownloads?: () => void }) {
   const api = useMediaDownloader()
+  const { t } = useTranslation()
   const { downloads } = useDownloadsData()
   const {
     url,
@@ -77,7 +80,7 @@ export function HomePage({ onNavigateDownloads }: { onNavigateDownloads?: () => 
         directory: settings.data.downloadDirectory
       })
       if (result.ok) {
-        setNotice('Download started. Track its progress on the Downloads page.')
+        setNotice(t('home.downloadStarted'))
       } else {
         unmarkDownloading(url, format.id)
         setError(result.error)
@@ -115,16 +118,32 @@ export function HomePage({ onNavigateDownloads }: { onNavigateDownloads?: () => 
         }
         const details: string[] = []
         if (result.data.skipped > 0) {
-          details.push(`${result.data.skipped} already downloaded`)
+          details.push(
+            t('home.playlistAlreadyDownloaded', { count: result.data.skipped })
+          )
         }
         if ((result.data.skippedActive ?? 0) > 0) {
-          details.push(`${result.data.skippedActive} already in progress`)
+          details.push(
+            t('home.playlistAlreadyInProgress', {
+              count: result.data.skippedActive ?? 0
+            })
+          )
         }
-        const detailText = details.length > 0 ? ` (${details.join('; ')})` : ''
+        const detailText =
+          details.length > 0
+            ? t('home.playlistDetails', {
+                details: details.join(t('home.detailsSeparator'))
+              })
+            : ''
         const queued =
-          result.data.created === 0 ? 'nothing new to download' : `${result.data.created} videos queued`
+          result.data.created === 0
+            ? t('home.playlistNothingNew')
+            : t('home.playlistQueued', { count: result.data.created })
         setNotice(
-          `Playlist download started: ${queued}${detailText}. Track progress on the Downloads page.`
+          t('home.playlistStarted', {
+            queued,
+            details: detailText
+          })
         )
       } else {
         unmarkPlaylistDownloading(playlist.id)
@@ -142,11 +161,9 @@ export function HomePage({ onNavigateDownloads }: { onNavigateDownloads?: () => 
   return (
     <section className="page page-home">
       <header className="page-heading">
-        <p className="page-eyebrow">New download</p>
-        <h1>Add download</h1>
-        <p className="page-lede">
-          Paste a link to inspect what is available, then choose a format to download.
-        </p>
+        <p className="page-eyebrow">{t('home.pageEyebrow')}</p>
+        <h1>{t('section.home')}</h1>
+        <p className="page-lede">{t('home.pageLede')}</p>
       </header>
 
       <form
@@ -158,14 +175,14 @@ export function HomePage({ onNavigateDownloads }: { onNavigateDownloads?: () => 
         }}
       >
         <label className="field command-field">
-          <span>Media URL</span>
+          <span>{t('home.mediaUrl')}</span>
           <input
             id="media-url"
             type="url"
             value={url}
             onChange={(event) => setUrl(event.target.value)}
             placeholder="https://www.youtube.com/watch?v=…"
-            aria-label="Media URL"
+            aria-label={t('home.mediaUrl')}
             autoComplete="off"
             spellCheck={false}
             required
@@ -173,7 +190,7 @@ export function HomePage({ onNavigateDownloads }: { onNavigateDownloads?: () => 
         </label>
         <div className="command-actions">
           <button type="submit" className="btn btn-primary" disabled={busy || url.trim() === ''}>
-            {busy ? 'Inspecting…' : 'Inspect'}
+            {busy ? t('common.inspecting') : t('common.inspect')}
           </button>
           <button
             type="button"
@@ -181,7 +198,7 @@ export function HomePage({ onNavigateDownloads }: { onNavigateDownloads?: () => 
             disabled={busy || url.trim() === ''}
             onClick={clearUrl}
           >
-            Clear
+            {t('common.clear')}
           </button>
         </div>
       </form>
@@ -191,7 +208,7 @@ export function HomePage({ onNavigateDownloads }: { onNavigateDownloads?: () => 
           <span>{notice}</span>
           {onNavigateDownloads && (
             <button type="button" className="btn btn-quiet" onClick={onNavigateDownloads}>
-              Go to Downloads
+              {t('home.goToDownloads')}
             </button>
           )}
         </div>
@@ -201,11 +218,8 @@ export function HomePage({ onNavigateDownloads }: { onNavigateDownloads?: () => 
 
       {!inspection && !busy && !error && (
         <div className="home-hint">
-          <p className="home-hint-title">Supported links</p>
-          <p>
-            YouTube videos and playlists, plus other sites supported by the bundled media engine.
-            Only public, technically accessible media is supported.
-          </p>
+          <p className="home-hint-title">{t('home.supportedLinks')}</p>
+          <p>{t('home.supportedLinksBody')}</p>
         </div>
       )}
 
@@ -239,6 +253,7 @@ function MediaDetails({
   isFormatDownloading: (formatId: string) => boolean
   onDownload: (format: MediaFormat) => void
 }) {
+  const { t } = useTranslation()
   const meta: string[] = []
   if (media.uploader) {
     meta.push(media.uploader)
@@ -263,7 +278,7 @@ function MediaDetails({
           fallbackClassName="media-thumbnail media-thumbnail-fallback"
         />
         <div className="media-heading">
-          <p className="media-kind">Video</p>
+          <p className="media-kind">{t('home.videoKind')}</p>
           <h2>
             <bdi dir="auto">{media.title}</bdi>
           </h2>
@@ -278,14 +293,14 @@ function MediaDetails({
       <div className="section-divider" aria-hidden="true" />
 
       <div className="section-heading-row">
-        <h3>Formats</h3>
-        <span className="section-hint">Sorted by quality</span>
+        <h3>{t('home.formats')}</h3>
+        <span className="section-hint">{t('home.sortedByQuality')}</span>
       </div>
 
       <div className="format-table">
         <div className="format-table-head" aria-hidden="true">
-          <span>Format</span>
-          <span>Action</span>
+          <span>{t('home.formatColumn')}</span>
+          <span>{t('home.actionColumn')}</span>
         </div>
         <ul className="format-list">
           {media.formats.map((format) => {
@@ -307,7 +322,7 @@ function MediaDetails({
                   disabled={downloading}
                   onClick={() => onDownload(format)}
                 >
-                  {downloading ? 'Downloading' : 'Download'}
+                  {downloading ? t('common.downloading') : t('common.download')}
                 </button>
               </li>
             )
@@ -318,13 +333,17 @@ function MediaDetails({
   )
 }
 
-const PRESETS: ReadonlyArray<{ value: PlaylistFormat; label: string }> = [
-  { value: 'best', label: 'Best' },
+const PRESETS: ReadonlyArray<{
+  value: PlaylistFormat
+  labelKey?: TranslationKey
+  label?: string
+}> = [
+  { value: 'best', labelKey: 'home.presetBest' },
   { value: '1080', label: '1080p' },
   { value: '720', label: '720p' },
   { value: '480', label: '480p' },
   { value: '360', label: '360p' },
-  { value: 'audio', label: 'Audio' }
+  { value: 'audio', labelKey: 'home.presetAudio' }
 ]
 
 function PlaylistCard({
@@ -338,12 +357,17 @@ function PlaylistCard({
   downloads: Download[]
   onDownload: (preset: PlaylistFormat) => void
 }) {
+  const { t } = useTranslation()
   const [preset, setPreset] = useState<PlaylistFormat>('best')
   const meta: string[] = []
   if (playlist.website) {
     meta.push(playlist.website)
   }
-  meta.push(`${playlist.entries.length} video${playlist.entries.length === 1 ? '' : 's'}`)
+  meta.push(
+    playlist.entries.length === 1
+      ? t('home.videoCountOne', { count: playlist.entries.length })
+      : t('home.videoCountOther', { count: playlist.entries.length })
+  )
 
   const latest = downloads.reduce<Download | undefined>(
     (current, download) => (!current || download.createdAt >= current.createdAt ? download : current),
@@ -373,7 +397,7 @@ function PlaylistCard({
           fallbackClassName="media-thumbnail media-thumbnail-fallback"
         />
         <div className="media-heading">
-          <p className="media-kind">Playlist</p>
+          <p className="media-kind">{t('home.playlistKind')}</p>
           <h2>
             <bdi dir="auto">{playlist.title}</bdi>
           </h2>
@@ -388,11 +412,11 @@ function PlaylistCard({
       <div className="section-divider" aria-hidden="true" />
 
       <div className="section-heading-row">
-        <h3>Playlist quality</h3>
-        <span className="section-hint">Applied to every video</span>
+        <h3>{t('home.playlistQuality')}</h3>
+        <span className="section-hint">{t('home.appliedToEveryVideo')}</span>
       </div>
 
-      <div className="playlist-presets" role="radiogroup" aria-label="Playlist quality">
+      <div className="playlist-presets" role="radiogroup" aria-label={t('home.playlistQuality')}>
         {PRESETS.map((option) => (
           <label
             key={option.value}
@@ -405,7 +429,9 @@ function PlaylistCard({
               checked={preset === option.value}
               onChange={() => setPreset(option.value)}
             />
-            <span>{option.label}</span>
+            <span>
+              {option.labelKey ? t(option.labelKey) : option.label}
+            </span>
           </label>
         ))}
       </div>
@@ -415,18 +441,22 @@ function PlaylistCard({
           <ProgressBar
             percent={overall}
             status="downloading"
-            ariaLabel={`${playlist.title} download progress`}
-            valueText={`${completed} of ${total} videos, ${overall}%`}
+            ariaLabel={t('progress.download', { title: playlist.title })}
+            valueText={t('playlist.progressValue', {
+              completed,
+              total,
+              percent: overall
+            })}
           />
           <span className="progress-label">
-            {completed} of {total} videos · {overall}%
-            {skipped > 0 ? ` · ${skipped} skipped` : ''}
+            {t('playlist.progressLabel', { completed, total, percent: overall })}
+            {skipped > 0 ? t('playlist.skippedSuffix', { count: skipped }) : ''}
           </span>
         </div>
       ) : (
         <div className="playlist-action-row">
           <button type="button" className="btn btn-primary" disabled={active} onClick={() => onDownload(preset)}>
-            Download playlist
+            {t('home.downloadPlaylist')}
           </button>
         </div>
       )}

@@ -5,6 +5,7 @@ import type { AppSettings, SettingsPreferences } from '../../../shared/types/set
 import { DEFAULT_SETTINGS } from '../../../shared/constants/defaults'
 import {
   directionPreferenceSchema,
+  languagePreferenceSchema,
   proxySettingsSchema,
   themePreferenceSchema
 } from '../../../shared/schemas'
@@ -35,6 +36,7 @@ const persistedFieldSchemas = {
     .min(DEFAULT_SETTINGS.minConcurrencyLimit)
     .max(DEFAULT_SETTINGS.maxConcurrencyLimit),
   theme: themePreferenceSchema,
+  language: languagePreferenceSchema,
   direction: directionPreferenceSchema,
   proxy: proxySettingsSchema
 } as const
@@ -133,6 +135,7 @@ export function createSettingsManager(options: SettingsManagerOptions): Settings
         notificationsEnabled: preferences.notificationsEnabled,
         concurrencyLimit: preferences.concurrencyLimit,
         theme: preferences.theme,
+        language: preferences.language,
         direction: preferences.direction,
         proxy: preferences.proxy
       })

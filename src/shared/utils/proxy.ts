@@ -51,21 +51,40 @@ export function isValidProxyUrl(value: string): boolean {
   return parseProxyUrl(value) !== undefined
 }
 
-export function proxySettingsError(proxy: ProxySettings): string | undefined {
+export type ProxyValidationError = 'required' | 'format' | 'credentials' | 'username'
+
+export function proxySettingsErrorCode(
+  proxy: ProxySettings
+): ProxyValidationError | undefined {
   if (!proxy.enabled) {
     return undefined
   }
   const url = proxy.url.trim()
   if (url === '') {
-    return 'A proxy URL is required when the proxy is enabled.'
+    return 'required'
   }
   if (parseProxyUrl(url) === undefined) {
-    return hasUrlCredentials(url) ? PROXY_CREDENTIALS_MESSAGE : PROXY_URL_FORMAT_MESSAGE
+    return hasUrlCredentials(url) ? 'credentials' : 'format'
   }
   if (proxy.username.trim() === '' && proxy.password !== '') {
-    return 'Enter a proxy username when a password is set.'
+    return 'username'
   }
   return undefined
+}
+
+export function proxySettingsError(proxy: ProxySettings): string | undefined {
+  switch (proxySettingsErrorCode(proxy)) {
+    case 'required':
+      return 'A proxy URL is required when the proxy is enabled.'
+    case 'credentials':
+      return PROXY_CREDENTIALS_MESSAGE
+    case 'format':
+      return PROXY_URL_FORMAT_MESSAGE
+    case 'username':
+      return 'Enter a proxy username when a password is set.'
+    default:
+      return undefined
+  }
 }
 
 function hasUrlCredentials(value: string): boolean {

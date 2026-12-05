@@ -56,6 +56,7 @@ export interface ServicesDeps {
   isPackaged: boolean
   resourcesPath: string
   appPath: string
+  getSystemLanguages: () => readonly string[]
 }
 
 export function createServices(deps: ServicesDeps): Services {
@@ -94,6 +95,7 @@ export function createServices(deps: ServicesDeps): Services {
     notificationsEnabled: DEFAULT_SETTINGS.notificationsEnabled,
     concurrencyLimit: DEFAULT_SETTINGS.concurrencyLimit,
     theme: DEFAULT_SETTINGS.theme,
+    language: DEFAULT_SETTINGS.language,
     direction: DEFAULT_SETTINGS.direction,
     proxy: { ...DEFAULT_PROXY_SETTINGS }
   }
@@ -117,6 +119,7 @@ export function createServices(deps: ServicesDeps): Services {
   const notifications = createNotificationManager({
     isSupported: () => Notification.isSupported(),
     getSettings: () => settings.load(),
+    getSystemLanguages: deps.getSystemLanguages,
     show: (title, body) => {
       new Notification({ title, body }).show()
     }

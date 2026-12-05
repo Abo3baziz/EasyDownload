@@ -40,6 +40,7 @@ persistent history. Powered by bundled yt-dlp and FFmpeg binaries.
 - **Conversion & audio extraction** — turn finished downloads into MP4/MKV or extract MP3/AAC/Opus/FLAC audio through a concurrency-limited conversion queue.
 - **Persistent history** — downloads and inspected URLs survive restarts, grouped by day with thumbnails, file sizes, per-entry delete, and clear-all.
 - **Duplicate protection** — downloading the same video in the same format twice is rejected with a clear message.
+- **English and Arabic interface** — switch the interface language in Settings; pages, menus, notifications, and dates follow the choice, and Arabic uses a right-to-left layout.
 - **Desktop notifications** — optional completion/failure notifications.
 
 ## Download

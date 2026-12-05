@@ -4,8 +4,9 @@ import type { HistoryEntry } from '../../shared/types/history'
 import { useNowTick } from '../hooks/useNowTick'
 import { useHistoryState } from '../state/historyState'
 import { useHomeState } from '../state/homeState'
+import { useLocale } from '../state/preferencesState'
+import { useTranslation } from '../state/preferencesState'
 import { formatEntryTime, groupHistoryByDay } from '../utils/history'
-import { getSystemLocale } from '../utils/locale'
 import { ContextMenu } from './ContextMenu'
 import { EmptyState } from './EmptyState'
 import { ErrorAlert } from './ErrorAlert'
@@ -19,12 +20,12 @@ interface HistoryMenuState {
 }
 
 export function HistorySection({ onInspect }: { onInspect: (url: string) => void }) {
+  const { t, locale } = useLocale()
   const { entries, loaded, error, deleteEntry } = useHistoryState()
   const { setUrl } = useHomeState()
   const [actionError, setActionError] = useState<AppError | null>(null)
   const [menu, setMenu] = useState<HistoryMenuState | null>(null)
   const now = useNowTick(30_000)
-  const locale = getSystemLocale()
   const groups = groupHistoryByDay(entries, now, locale)
 
   async function handleInspect(entry: HistoryEntry) {
@@ -45,10 +46,8 @@ export function HistorySection({ onInspect }: { onInspect: (url: string) => void
     <section className="history-section">
       {error && <ErrorAlert error={error} />}
       {actionError && <ErrorAlert error={actionError} />}
-      {!error && !loaded && <p className="empty-state">Loading history…</p>}
-      {!error && loaded && groups.length === 0 && (
-        <EmptyState message="No history yet. URLs you inspect will appear here." />
-      )}
+      {!error && !loaded && <p className="empty-state">{t('history.loading')}</p>}
+      {!error && loaded && groups.length === 0 && <EmptyState message={t('history.empty')} />}
       {groups.map((group) => (
         <div key={group.key} className="history-day-group">
           <h3 className="history-day-label">{group.label}</h3>
@@ -73,9 +72,12 @@ export function HistorySection({ onInspect }: { onInspect: (url: string) => void
           x={menu.x}
           y={menu.y}
           items={[
-            { label: 'Inspect URL', onSelect: () => void handleInspect(menu.entry) },
             {
-              label: 'Delete',
+              label: t('history.inspectUrl'),
+              onSelect: () => void handleInspect(menu.entry)
+            },
+            {
+              label: t('common.delete'),
               danger: true,
               onSelect: () => void handleDelete(menu.entry)
             }
@@ -102,6 +104,7 @@ function HistoryEntryItem({
   onDelete: () => void
   onOpenMenu: (x: number, y: number) => void
 }) {
+  const { t } = useTranslation()
   return (
     <li
       className="history-entry"
@@ -112,7 +115,7 @@ function HistoryEntryItem({
     >
       <MediaThumbnail
         src={entry.thumbnail}
-        alt="URL thumbnail"
+        alt={t('history.urlThumbnail')}
         imgClassName="history-thumbnail"
         fallbackClassName="history-thumbnail-fallback"
         retryToken={entry.createdAt}
@@ -122,29 +125,29 @@ function HistoryEntryItem({
           <bdi dir="ltr">{entry.url}</bdi>
         </span>
         <span className="history-meta">
-          Inspected · {formatEntryTime(entry.createdAt, now, locale)}
+          {t('history.inspected', { time: formatEntryTime(entry.createdAt, now, locale) })}
         </span>
       </div>
       <div className="history-actions">
         <button
           type="button"
           className="btn btn-quiet history-action-btn"
-          title="Inspect this URL"
-          aria-label={`Inspect ${entry.url}`}
+          title={t('history.inspectThisUrl')}
+          aria-label={t('history.inspectAria', { url: entry.url })}
           onClick={onInspect}
         >
           <InspectIcon />
-          <span>Inspect</span>
+          <span>{t('common.inspect')}</span>
         </button>
         <button
           type="button"
           className="btn btn-quiet history-action-btn"
-          title="Delete this history entry"
-          aria-label={`Delete ${entry.url}`}
+          title={t('history.deleteThisEntry')}
+          aria-label={t('history.deleteAria', { url: entry.url })}
           onClick={onDelete}
         >
           <DeleteIcon />
-          <span>Delete</span>
+          <span>{t('common.delete')}</span>
         </button>
       </div>
     </li>

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
+import { useTranslation } from '../state/preferencesState'
 
 export interface ContextMenuItem {
   label: string
@@ -20,6 +21,7 @@ interface ContextMenuProps {
  * scrolling, or resizing, and focuses its first available item on open.
  */
 export function ContextMenu({ x, y, items, onClose }: ContextMenuProps) {
+  const { t } = useTranslation()
   const menuRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -76,7 +78,7 @@ export function ContextMenu({ x, y, items, onClose }: ContextMenuProps) {
       ref={menuRef}
       className="context-menu"
       role="menu"
-      aria-label="Download actions"
+      aria-label={t('downloads.actionsAria')}
       style={{ left: Math.max(8, left), top: Math.max(8, top) }}
     >
       {items.map((item) => (

@@ -5,12 +5,17 @@
 ### Added
 
 - Optional proxy configuration (FR-018): Settings now offers an enable switch, an HTTP/HTTPS/SOCKS proxy URL, optional username and password, and inline validation. The proxy applies to metadata inspection, playlist inspection, and downloads, and changes take effect on the next request without restarting the app.
-- Layout direction preference with System / Left to right / Right to left choices in Settings. `System` follows the operating system language; the choice is persisted with the other settings and applied as `dir` on the renderer root.
+- Layout direction preference with System / Left to right / Right to left choices in Settings. `System` follows the selected interface language; the choice is persisted with the other settings and applied as `dir` on the renderer root.
 - Right-to-left mirroring for the sidebar, Now panel, download rows, format tables, History, Settings, dialogs, context menus, toasts, scrollbars, progress bars, and directional icons.
 - Bidirectional isolation for mixed Arabic/Latin titles, playlist names, file names, paths, URLs, and hostnames, with full-value tooltips on truncated text.
-- System-locale formatting for dates, day labels, and relative times in History and download records.
+- Language-locale formatting for dates, day labels, and relative times in History and download records.
+- Full Arabic interface (FR-021): Settings now offers System / English / العربية, and the choice is persisted and applied without restarting. Renderer pages, shared components, dialogs, context menus, toasts, status labels, accessibility labels, validation messages, the native application menu, the About dialog, and notification titles use the selected language.
+- Shared typed translation catalog: English is the source catalog and Arabic mirrors its keys, with key-parity and interpolation-placeholder tests. Backend diagnostics from yt-dlp, FFmpeg, and settings remain in their source language under localized error headings.
+- The native application menu is rebuilt when the effective language changes, and dates and relative times follow the selected interface language.
 
 ### Changed
+
+- Layout direction's `System` choice now follows the resolved interface language: Arabic is right-to-left and English is left-to-right, while the manual `Left to right` and `Right to left` choices still override it.
 
 - Download history, conversion history, and inspection history now use the shared persistent-collection lifecycle for lazy loading and serialized writes. Manager APIs, rollback on failed saves, and the atomic JSON store are unchanged (R-001).
 - Download job state and queue scheduling now live in `JobRegistry` and `QueueScheduler`; the Download Manager keeps its public behavior, and execution generation tokens stop a stale finalizer from releasing a newer attempt's slot (R-002).
@@ -25,7 +30,7 @@
 - Documented the shared persistent-collection lifecycle in `docs/ARCHITECTURE.md`.
 - Reconciled `docs/tasks/` with shipped work: B-001, B-019–B-035, E-009–E-016, S-003, S-004, R-007, and F-001 are now marked Done; R-001, R-002, and E-008 were linked to issues #62, #63, and #61.
 - Clarified FR-018 and documented the settings and yt-dlp proxy integration.
-- Documented layout direction, RTL mirroring, bidirectional text behavior, and the remaining English-only interface copy in `docs/DESIGN.md`; updated the architecture and settings requirement.
+- Documented the interface language and translation catalog, language-driven layout direction, RTL mirroring, and bidirectional text behavior in `docs/DESIGN.md`; updated the architecture, settings, notifications, and interface-language requirements, and the testing strategy.
 - Marked R-001 (shared persistent-collection lifecycle) and R-002 (job registry and queue scheduler) Done after their pull requests merged.
 - Finalized ADR-008: the future Chrome extension will use Chrome Native Messaging through a thin native host that relays to the running Electron main process over a user-scoped named pipe or Unix domain socket. The record defines origin and manifest restrictions, payload validation, not-running behavior, and the remaining trade-offs; implementation is tracked in issue #76 and remains outside the MVP.
 

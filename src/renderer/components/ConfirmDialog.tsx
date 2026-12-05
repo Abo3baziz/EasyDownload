@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
+import { useTranslation } from '../state/preferencesState'
 
 interface ConfirmDialogProps {
   open: boolean
@@ -21,11 +22,13 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
-  cancelLabel = 'Cancel',
+  cancelLabel,
   tone = 'danger',
   onConfirm,
   onCancel
 }: ConfirmDialogProps) {
+  const { t } = useTranslation()
+  const cancelText = cancelLabel ?? t('common.cancel')
   const titleId = useId()
   const descriptionId = useId()
   const dialogRef = useRef<HTMLDivElement>(null)
@@ -96,7 +99,7 @@ export function ConfirmDialog({
         </p>
         <div className="dialog-actions">
           <button ref={cancelRef} type="button" className="btn btn-secondary" onClick={onCancel}>
-            {cancelLabel}
+            {cancelText}
           </button>
           <button
             type="button"

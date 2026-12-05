@@ -1,16 +1,18 @@
 import type { SidebarSection } from './Sidebar'
+import type { TranslationKey } from '../../shared/i18n'
+import { useTranslation } from '../state/preferencesState'
 import { useDownloadMeta, useDownloadsData } from '../state/downloadState'
 import { DownloadIcon } from './icons'
 
-const SECTION_LABELS: Record<SidebarSection, string> = {
-  home: 'Add download',
-  downloads: 'Downloads',
-  queue: 'Queue',
-  completed: 'Completed',
-  cancelled: 'Cancelled',
-  failed: 'Failed',
-  history: 'History',
-  settings: 'Settings'
+const SECTION_LABELS: Record<SidebarSection, TranslationKey> = {
+  home: 'section.home',
+  downloads: 'section.downloads',
+  queue: 'section.queue',
+  completed: 'section.completed',
+  cancelled: 'section.cancelled',
+  failed: 'section.failed',
+  history: 'section.history',
+  settings: 'section.settings'
 }
 
 const ACTIVE_STATUSES = new Set(['queued', 'inspecting', 'downloading', 'processing', 'paused'])
@@ -22,6 +24,7 @@ export function AppHeader({
   section: SidebarSection
   onOpenQueue: () => void
 }) {
+  const { t } = useTranslation()
   const { counts } = useDownloadMeta()
   const { downloads } = useDownloadsData()
   const active = downloads.filter((download) => ACTIVE_STATUSES.has(download.status))
@@ -42,7 +45,7 @@ export function AppHeader({
         </span>
         <span className="app-name">EasyDownload</span>
         <span className="app-header-divider" aria-hidden="true" />
-        <span className="app-section-name">{SECTION_LABELS[section]}</span>
+        <span className="app-section-name">{t(SECTION_LABELS[section])}</span>
       </div>
 
       {active.length > 0 ? (
@@ -50,17 +53,17 @@ export function AppHeader({
           type="button"
           className="app-transfer-summary"
           onClick={onOpenQueue}
-          aria-label="View active downloads"
+          aria-label={t('header.viewActiveDownloads')}
           aria-live="polite"
         >
           <span className="transfer-dot" aria-hidden="true" />
           <span>
-            {counts.queue} in queue
+            {t('header.inQueue', { count: counts.queue })}
             {overall !== undefined ? ` · ${overall}%` : ''}
           </span>
         </button>
       ) : (
-        <span className="app-transfer-idle">No active downloads</span>
+        <span className="app-transfer-idle">{t('header.noActiveDownloads')}</span>
       )}
     </header>
   )

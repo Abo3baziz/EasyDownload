@@ -2,32 +2,79 @@ import { useEffect, useState } from 'react'
 import type { DependencyStatus } from '../../shared/types/dependencies'
 import type { AppError } from '../../shared/types/errors'
 import { DEFAULT_SETTINGS } from '../../shared/constants/defaults'
-import type { AppSettings, DirectionPreference, ThemePreference } from '../../shared/types/settings'
-import { proxySettingsError } from '../../shared/utils/proxy'
+import type {
+  AppSettings,
+  DirectionPreference,
+  LanguagePreference,
+  ThemePreference
+} from '../../shared/types/settings'
+import { proxySettingsErrorCode } from '../../shared/utils/proxy'
+import type { ProxyValidationError } from '../../shared/utils/proxy'
+import type { TranslationKey } from '../../shared/i18n'
 import { ErrorAlert } from '../components/ErrorAlert'
 import { useMediaDownloader } from '../hooks/useMediaDownloader'
-import { useTheme } from '../state/themeState'
-import { useDirection } from '../state/directionState'
+import { usePreferences } from '../state/preferencesState'
 
-const THEME_OPTIONS: ReadonlyArray<{ value: ThemePreference; label: string; hint: string }> = [
-  { value: 'system', label: 'System', hint: 'Follow the operating system.' },
-  { value: 'light', label: 'Light', hint: 'The Quiet Desk light palette.' },
-  { value: 'dark', label: 'Dark', hint: 'Reduced glare in low light.' }
+const THEME_OPTIONS: ReadonlyArray<{
+  value: ThemePreference
+  labelKey: TranslationKey
+  hintKey: TranslationKey
+}> = [
+  { value: 'system', labelKey: 'settings.themeSystem', hintKey: 'settings.themeSystemHint' },
+  { value: 'light', labelKey: 'settings.themeLight', hintKey: 'settings.themeLightHint' },
+  { value: 'dark', labelKey: 'settings.themeDark', hintKey: 'settings.themeDarkHint' }
+]
+
+const LANGUAGE_OPTIONS: ReadonlyArray<{
+  value: LanguagePreference
+  labelKey: TranslationKey
+  hintKey: TranslationKey
+}> = [
+  {
+    value: 'system',
+    labelKey: 'settings.languageSystem',
+    hintKey: 'settings.languageSystemHint'
+  },
+  {
+    value: 'en',
+    labelKey: 'settings.languageEnglish',
+    hintKey: 'settings.languageEnglishHint'
+  },
+  {
+    value: 'ar',
+    labelKey: 'settings.languageArabic',
+    hintKey: 'settings.languageArabicHint'
+  }
 ]
 
 const DIRECTION_OPTIONS: ReadonlyArray<{
   value: DirectionPreference
-  label: string
-  hint: string
+  labelKey: TranslationKey
+  hintKey: TranslationKey
 }> = [
-  { value: 'system', label: 'System', hint: 'Follow the operating system language.' },
-  { value: 'ltr', label: 'Left to right', hint: 'Standard layout for English.' },
+  {
+    value: 'system',
+    labelKey: 'settings.languageSystem',
+    hintKey: 'settings.directionSystemHint'
+  },
+  {
+    value: 'ltr',
+    labelKey: 'settings.directionLtr',
+    hintKey: 'settings.directionLtrHint'
+  },
   {
     value: 'rtl',
-    label: 'Right to left',
-    hint: 'For Arabic, Hebrew, Persian, and other RTL languages.'
+    labelKey: 'settings.directionRtl',
+    hintKey: 'settings.directionRtlHint'
   }
 ]
+
+const PROXY_ERROR_KEYS: Record<ProxyValidationError, TranslationKey> = {
+  required: 'settings.proxyErrorRequired',
+  format: 'settings.proxyErrorFormat',
+  credentials: 'settings.proxyErrorCredentials',
+  username: 'settings.proxyErrorUsername'
+}
 
 export function parseConcurrencyLimit(raw: string): number {
   const parsed = Number(raw)
@@ -42,14 +89,13 @@ export function parseConcurrencyLimit(raw: string): number {
 
 export function SettingsPage() {
   const api = useMediaDownloader()
-  const { applyPreference } = useTheme()
-  const { applyPreference: applyDirection } = useDirection()
+  const { t, applyPreferences } = usePreferences()
   const [settings, setSettings] = useState<AppSettings | null>(null)
   const [dependencies, setDependencies] = useState<DependencyStatus[] | null>(null)
   const [dependencyError, setDependencyError] = useState<AppError | null>(null)
   const [loadError, setLoadError] = useState<AppError | null>(null)
   const [saveError, setSaveError] = useState<AppError | null>(null)
-  const [proxyError, setProxyError] = useState<string | null>(null)
+  const [proxyError, setProxyError] = useState<ProxyValidationError | null>(null)
   const [saved, setSaved] = useState(false)
   const [busy, setBusy] = useState(false)
 
@@ -136,11 +182,11 @@ export function SettingsPage() {
 
   async function handleSave() {
     if (!settings) return
-    const proxyMessage = proxySettingsError(settings.proxy)
-    if (proxyMessage) {
+    const proxyCode = proxySettingsErrorCode(settings.proxy)
+    if (proxyCode) {
       setSaved(false)
       setSaveError(null)
-      setProxyError(proxyMessage)
+      setProxyError(proxyCode)
       return
     }
     setProxyError(null)
@@ -152,13 +198,17 @@ export function SettingsPage() {
         notificationsEnabled: settings.notificationsEnabled,
         concurrencyLimit: settings.concurrencyLimit,
         theme: settings.theme,
+        language: settings.language,
         direction: settings.direction,
         proxy: settings.proxy
       })
       if (result.ok) {
         setSettings(result.data)
-        applyPreference(result.data.theme)
-        applyDirection(result.data.direction)
+        applyPreferences({
+          theme: result.data.theme,
+          language: result.data.language,
+          direction: result.data.direction
+        })
         setSaved(true)
       } else {
         setSaveError(result.error)
@@ -177,8 +227,8 @@ export function SettingsPage() {
     return (
       <section className="page">
         <header className="page-heading">
-          <p className="page-eyebrow">Preferences</p>
-          <h1>Settings</h1>
+          <p className="page-eyebrow">{t('settings.pageEyebrow')}</p>
+          <h1>{t('section.settings')}</h1>
         </header>
         <ErrorAlert error={loadError} />
       </section>
@@ -189,10 +239,10 @@ export function SettingsPage() {
     return (
       <section className="page">
         <header className="page-heading">
-          <p className="page-eyebrow">Preferences</p>
-          <h1>Settings</h1>
+          <p className="page-eyebrow">{t('settings.pageEyebrow')}</p>
+          <h1>{t('section.settings')}</h1>
         </header>
-        <p className="loading-note">Loading settings…</p>
+        <p className="loading-note">{t('settings.loading')}</p>
       </section>
     )
   }
@@ -200,11 +250,9 @@ export function SettingsPage() {
   return (
     <section className="page page-settings">
       <header className="page-heading">
-        <p className="page-eyebrow">Preferences</p>
-        <h1>Settings</h1>
-        <p className="page-lede">
-          Choose where files go and how the downloader behaves. Changes apply to new downloads.
-        </p>
+        <p className="page-eyebrow">{t('settings.pageEyebrow')}</p>
+        <h1>{t('section.settings')}</h1>
+        <p className="page-lede">{t('settings.lede')}</p>
       </header>
 
       {saveError && <ErrorAlert error={saveError} />}
@@ -219,10 +267,10 @@ export function SettingsPage() {
       >
         <section className="settings-panel" aria-labelledby="settings-appearance-heading">
           <div className="settings-panel-heading">
-            <h2 id="settings-appearance-heading">Appearance</h2>
-            <p>Match the system or choose a theme and layout direction.</p>
+            <h2 id="settings-appearance-heading">{t('settings.appearanceHeading')}</h2>
+            <p>{t('settings.appearanceDescription')}</p>
           </div>
-          <div className="theme-options" role="radiogroup" aria-label="Theme">
+          <div className="theme-options" role="radiogroup" aria-label={t('settings.themeGroup')}>
             {THEME_OPTIONS.map((option) => (
               <label
                 key={option.value}
@@ -235,18 +283,49 @@ export function SettingsPage() {
                   name="theme"
                   value={option.value}
                   checked={settings.theme === option.value}
-                  aria-label={option.label}
+                  aria-label={t(option.labelKey)}
                   onChange={() => setSettings({ ...settings, theme: option.value })}
                 />
                 <span className="theme-option-copy">
-                  <span className="theme-option-label">{option.label}</span>
-                  <span className="theme-option-hint">{option.hint}</span>
+                  <span className="theme-option-label">{t(option.labelKey)}</span>
+                  <span className="theme-option-hint">{t(option.hintKey)}</span>
                 </span>
               </label>
             ))}
           </div>
+          <div className="field">
+            <span id="settings-language-label">{t('settings.languageHeading')}</span>
+            <div
+              className="theme-options"
+              role="radiogroup"
+              aria-labelledby="settings-language-label"
+            >
+              {LANGUAGE_OPTIONS.map((option) => (
+                <label
+                  key={option.value}
+                  className={
+                    settings.language === option.value ? 'theme-option selected' : 'theme-option'
+                  }
+                >
+                  <input
+                    type="radio"
+                    name="language"
+                    value={option.value}
+                    checked={settings.language === option.value}
+                    aria-label={t(option.labelKey)}
+                    onChange={() => setSettings({ ...settings, language: option.value })}
+                  />
+                  <span className="theme-option-copy">
+                    <span className="theme-option-label">{t(option.labelKey)}</span>
+                    <span className="theme-option-hint">{t(option.hintKey)}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+            <span className="field-hint">{t('settings.languageHint')}</span>
+          </div>
           <div className="field settings-direction">
-            <span id="settings-direction-label">Layout direction</span>
+            <span id="settings-direction-label">{t('settings.directionHeading')}</span>
             <div
               className="theme-options"
               role="radiogroup"
@@ -264,36 +343,34 @@ export function SettingsPage() {
                     name="direction"
                     value={option.value}
                     checked={settings.direction === option.value}
-                    aria-label={option.label}
+                    aria-label={t(option.labelKey)}
                     onChange={() => setSettings({ ...settings, direction: option.value })}
                   />
                   <span className="theme-option-copy">
-                    <span className="theme-option-label">{option.label}</span>
-                    <span className="theme-option-hint">{option.hint}</span>
+                    <span className="theme-option-label">{t(option.labelKey)}</span>
+                    <span className="theme-option-hint">{t(option.hintKey)}</span>
                   </span>
                 </label>
               ))}
             </div>
-            <span className="field-hint">
-              Interface text stays in English; this controls the layout direction.
-            </span>
+            <span className="field-hint">{t('settings.directionHint')}</span>
           </div>
-          <p className="field-hint">Applied when you save settings.</p>
+          <p className="field-hint">{t('settings.appliedWhenSaved')}</p>
         </section>
 
         <section className="settings-panel" aria-labelledby="settings-downloads-heading">
           <div className="settings-panel-heading">
-            <h2 id="settings-downloads-heading">Downloads</h2>
-            <p>Where new files are saved.</p>
+            <h2 id="settings-downloads-heading">{t('settings.downloadsHeading')}</h2>
+            <p>{t('settings.downloadsDescription')}</p>
           </div>
           <label className="field">
-            <span>Download directory</span>
+            <span>{t('settings.downloadDirectory')}</span>
             <div className="directory-row">
               <input
                 type="text"
                 value={settings.downloadDirectory}
                 readOnly
-                aria-label="Download directory"
+                aria-label={t('settings.downloadDirectory')}
               />
               <button
                 type="button"
@@ -301,60 +378,53 @@ export function SettingsPage() {
                 disabled={busy}
                 onClick={() => void handleChooseDirectory()}
               >
-                Choose…
+                {t('settings.choose')}
               </button>
             </div>
-            <span className="field-hint">
-              Playlists are saved in their own folder inside this directory.
-            </span>
+            <span className="field-hint">{t('settings.directoryHint')}</span>
           </label>
         </section>
 
         <section className="settings-panel" aria-labelledby="settings-proxy-heading">
           <div className="settings-panel-heading">
-            <h2 id="settings-proxy-heading">Proxy</h2>
-            <p>Route network requests through an HTTP or SOCKS proxy.</p>
+            <h2 id="settings-proxy-heading">{t('settings.proxyHeading')}</h2>
+            <p>{t('settings.proxyDescription')}</p>
           </div>
 
           <label className="field checkbox-row">
             <input
               type="checkbox"
               checked={settings.proxy.enabled}
-              aria-label="Use a proxy"
+              aria-label={t('settings.useProxy')}
               onChange={(event) => updateProxy({ enabled: event.target.checked })}
             />
-            <span>Use a proxy</span>
-            <span className="field-hint">
-              Applies to inspections and downloads. Changes take effect on the next request.
-            </span>
+            <span>{t('settings.useProxy')}</span>
+            <span className="field-hint">{t('settings.useProxyHint')}</span>
           </label>
 
           <label className="field">
-            <span>Proxy URL</span>
+            <span>{t('settings.proxyUrl')}</span>
             <input
               type="url"
               value={settings.proxy.url}
               placeholder="http://127.0.0.1:8080"
-              aria-label="Proxy URL"
+              aria-label={t('settings.proxyUrl')}
               aria-invalid={proxyError ? true : undefined}
               disabled={!settings.proxy.enabled}
               spellCheck={false}
               onChange={(event) => updateProxy({ url: event.target.value })}
             />
-            <span className="field-hint">
-              HTTP, HTTPS, SOCKS4, SOCKS4A, SOCKS5, or SOCKS5H. Leave credentials out of the
-              URL.
-            </span>
+            <span className="field-hint">{t('settings.proxyUrlHint')}</span>
           </label>
 
           <div className="proxy-credentials">
             <label className="field">
-              <span>Username</span>
+              <span>{t('settings.username')}</span>
               <input
                 type="text"
                 value={settings.proxy.username}
                 autoComplete="off"
-                aria-label="Proxy username"
+                aria-label={t('settings.proxyUsername')}
                 aria-invalid={proxyError ? true : undefined}
                 disabled={!settings.proxy.enabled}
                 spellCheck={false}
@@ -362,57 +432,54 @@ export function SettingsPage() {
               />
             </label>
             <label className="field">
-              <span>Password</span>
+              <span>{t('settings.password')}</span>
               <input
                 type="password"
                 value={settings.proxy.password}
                 autoComplete="off"
-                aria-label="Proxy password"
+                aria-label={t('settings.proxyPassword')}
                 disabled={!settings.proxy.enabled}
                 onChange={(event) => updateProxy({ password: event.target.value })}
               />
             </label>
           </div>
-          <span className="field-hint">
-            Authentication is optional. Credentials are stored only in the local settings file
-            and are never written to logs or errors.
-          </span>
+          <span className="field-hint">{t('settings.proxyAuthHint')}</span>
 
           {proxyError && (
             <p className="field-error" role="alert">
-              {proxyError}
+              {t(PROXY_ERROR_KEYS[proxyError])}
             </p>
           )}
         </section>
 
         <section className="settings-panel" aria-labelledby="settings-behaviour-heading">
           <div className="settings-panel-heading">
-            <h2 id="settings-behaviour-heading">Behaviour</h2>
-            <p>Notifications and parallel transfers.</p>
+            <h2 id="settings-behaviour-heading">{t('settings.behaviourHeading')}</h2>
+            <p>{t('settings.behaviourDescription')}</p>
           </div>
 
           <label className="field checkbox-row">
             <input
               type="checkbox"
               checked={settings.notificationsEnabled}
-              aria-label="Enable desktop notifications"
+              aria-label={t('settings.notifications')}
               onChange={(event) =>
                 setSettings({ ...settings, notificationsEnabled: event.target.checked })
               }
             />
-            <span>Enable desktop notifications</span>
-            <span className="field-hint">Show a system notification when a download finishes.</span>
+            <span>{t('settings.notifications')}</span>
+            <span className="field-hint">{t('settings.notificationsHint')}</span>
           </label>
 
           <label className="field">
-            <span>Concurrent downloads</span>
+            <span>{t('settings.concurrentDownloads')}</span>
             <input
               className="number-input"
               type="number"
               min={DEFAULT_SETTINGS.minConcurrencyLimit}
               max={DEFAULT_SETTINGS.maxConcurrencyLimit}
               value={settings.concurrencyLimit}
-              aria-label="Concurrent downloads"
+              aria-label={t('settings.concurrentDownloads')}
               onChange={(event) =>
                 setSettings({
                   ...settings,
@@ -421,19 +488,21 @@ export function SettingsPage() {
               }
             />
             <span className="field-hint">
-              From {DEFAULT_SETTINGS.minConcurrencyLimit} to{' '}
-              {DEFAULT_SETTINGS.maxConcurrencyLimit}. Playlist videos download one at a time.
+              {t('settings.concurrencyHint', {
+                min: DEFAULT_SETTINGS.minConcurrencyLimit,
+                max: DEFAULT_SETTINGS.maxConcurrencyLimit
+              })}
             </span>
           </label>
         </section>
 
         <div className="settings-actions">
           <button type="submit" className="btn btn-primary" disabled={busy}>
-            {busy ? 'Saving…' : 'Save settings'}
+            {busy ? t('settings.saving') : t('settings.save')}
           </button>
           {saved && (
             <span className="saved-note" role="status">
-              Settings saved.
+              {t('settings.saved')}
             </span>
           )}
         </div>
@@ -441,17 +510,17 @@ export function SettingsPage() {
 
       <section
         className="settings-panel dependencies"
-        aria-label="Dependencies"
+        aria-label={t('settings.dependenciesAria')}
         aria-busy={!dependencies && !dependencyError}
       >
         <div className="settings-panel-heading">
-          <h2>Dependencies</h2>
-          <p>The media engine and encoder used by downloads.</p>
+          <h2>{t('settings.dependenciesHeading')}</h2>
+          <p>{t('settings.dependenciesDescription')}</p>
         </div>
         {dependencyError && <ErrorAlert error={dependencyError} />}
         {!dependencies && !dependencyError && (
           <p role="status" className="loading-note">
-            Checking dependencies…
+            {t('settings.checkingDependencies')}
           </p>
         )}
         {dependencies && (
@@ -466,7 +535,9 @@ export function SettingsPage() {
                   {dependencyLabel(dependency.name)}
                 </span>
                 <span className={dependency.available ? 'dependency-ok' : 'dependency-missing'}>
-                  {dependency.available ? (dependency.version ?? 'Available') : 'Not available'}
+                  {dependency.available
+                    ? (dependency.version ?? t('settings.available'))
+                    : t('settings.notAvailable')}
                 </span>
               </li>
             ))}

@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AppSettings } from '../../shared/types/settings'
 import type { PreloadApi } from '../../shared/types/preload'
+import { PreferencesProvider } from '../state/preferencesState'
 import { SettingsPage, parseConcurrencyLimit } from './SettingsPage'
 
 function createApiMock(): PreloadApi {
@@ -53,6 +54,7 @@ function defaultSettings(): AppSettings {
     notificationsEnabled: true,
     concurrencyLimit: 2,
     theme: 'system',
+    language: 'system',
     direction: 'system',
     proxy: {
       enabled: false,
@@ -69,6 +71,11 @@ describe('SettingsPage', () => {
   beforeEach(() => {
     api = createApiMock()
     window.mediaDownloader = api
+  })
+
+  afterEach(() => {
+    document.documentElement.lang = 'en'
+    document.documentElement.dir = 'ltr'
   })
 
   it('renders the settings form after loading', async () => {
@@ -115,7 +122,7 @@ describe('SettingsPage', () => {
     })
     render(<SettingsPage />)
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('DependencyError')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Missing dependency')
     expect(screen.getByLabelText('Download directory')).toHaveValue('C:\\Downloads')
     expect(screen.getByRole('button', { name: 'Save settings' })).toBeInTheDocument()
   })
@@ -124,7 +131,7 @@ describe('SettingsPage', () => {
     api.getDependencies = vi.fn().mockRejectedValue(new Error('IPC unavailable'))
     render(<SettingsPage />)
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('UnknownError')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Unexpected error')
     expect(screen.getByLabelText('Download directory')).toHaveValue('C:\\Downloads')
   })
 
@@ -136,7 +143,7 @@ describe('SettingsPage', () => {
     render(<SettingsPage />)
 
     await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent('FilesystemError')
+      expect(screen.getByRole('alert')).toHaveTextContent('File system error')
     })
     expect(screen.queryByText('Save settings')).not.toBeInTheDocument()
   })
@@ -154,7 +161,7 @@ describe('SettingsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save settings' }))
 
     await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent('FilesystemError')
+      expect(screen.getByRole('alert')).toHaveTextContent('File system error')
     })
     expect(screen.getByLabelText('Download directory')).toBeInTheDocument()
     expect(screen.getByLabelText('Enable desktop notifications')).toBeInTheDocument()
@@ -252,6 +259,40 @@ describe('SettingsPage', () => {
     })
   })
 
+  it('saves the selected language and switches the interface without a restart', async () => {
+    api.updateSettings = vi.fn().mockResolvedValue({
+      ok: true,
+      data: { ...defaultSettings(), language: 'ar' }
+    })
+    render(
+      <PreferencesProvider>
+        <SettingsPage />
+      </PreferencesProvider>
+    )
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('Download directory')).toHaveValue('C:\\Downloads')
+    })
+
+    const languageGroup = screen.getByRole('radiogroup', { name: 'Language' })
+    expect(within(languageGroup).getByLabelText('System')).toBeChecked()
+
+    fireEvent.click(within(languageGroup).getByLabelText('العربية'))
+    fireEvent.click(screen.getByRole('button', { name: 'Save settings' }))
+
+    await waitFor(() => {
+      expect(api.updateSettings).toHaveBeenCalledWith(
+        expect.objectContaining({ language: 'ar' })
+      )
+    })
+    await waitFor(() => {
+      expect(document.documentElement.lang).toBe('ar')
+    })
+    expect(document.documentElement.dir).toBe('rtl')
+    expect(screen.getByRole('heading', { name: 'الإعدادات' })).toBeInTheDocument()
+    expect(screen.getByLabelText('مجلد التنزيل')).toHaveValue('C:\\Downloads')
+  })
+
   it('shows an inline error when directory selection fails', async () => {
     api.selectDownloadDirectory = vi.fn().mockResolvedValue({
       ok: false,
@@ -266,7 +307,7 @@ describe('SettingsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Choose…' }))
 
     await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent('FilesystemError')
+      expect(screen.getByRole('alert')).toHaveTextContent('File system error')
     })
   })
 

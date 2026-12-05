@@ -1,5 +1,9 @@
+import type { LanguagePreference } from '../i18n'
+
 export type ThemePreference = 'system' | 'light' | 'dark'
 export type DirectionPreference = 'system' | 'ltr' | 'rtl'
+
+export type { LanguagePreference }
 
 export interface ProxySettings {
   enabled: boolean
@@ -13,6 +17,7 @@ export interface AppSettings {
   notificationsEnabled: boolean
   concurrencyLimit: number
   theme: ThemePreference
+  language: LanguagePreference
   direction: DirectionPreference
   proxy: ProxySettings
 }
@@ -24,5 +29,5 @@ export interface AppSettings {
  */
 export type SettingsPreferences = Pick<
   AppSettings,
-  'notificationsEnabled' | 'concurrencyLimit' | 'theme' | 'direction' | 'proxy'
+  'notificationsEnabled' | 'concurrencyLimit' | 'theme' | 'language' | 'direction' | 'proxy'
 >

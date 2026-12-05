@@ -1,26 +1,31 @@
 import { useState } from 'react'
 import type { Conversion, ConversionStartOptions } from '../../shared/types/conversion'
 import { formatDuration } from '../../shared/utils/format'
+import type { TranslationKey } from '../../shared/i18n'
+import { useTranslation } from '../state/preferencesState'
 
-const CONVERSION_OPTIONS: readonly { label: string; options: Omit<ConversionStartOptions, 'input'> }[] = [
+const CONVERSION_OPTIONS: readonly {
+  labelKey: TranslationKey
+  options: Omit<ConversionStartOptions, 'input'>
+}[] = [
   {
-    label: 'MP4 video (H.264)',
+    labelKey: 'conversion.videoH264',
     options: { type: 'convert', videoCodec: 'h264', audioCodec: 'copy' }
   },
   {
-    label: 'MP3 audio',
+    labelKey: 'conversion.audioMp3',
     options: { type: 'extractAudio', audioCodec: 'mp3' }
   },
   {
-    label: 'AAC audio',
+    labelKey: 'conversion.audioAac',
     options: { type: 'extractAudio', audioCodec: 'aac' }
   },
   {
-    label: 'Opus audio',
+    labelKey: 'conversion.audioOpus',
     options: { type: 'extractAudio', audioCodec: 'opus' }
   },
   {
-    label: 'FLAC audio',
+    labelKey: 'conversion.audioFlac',
     options: { type: 'extractAudio', audioCodec: 'flac' }
   }
 ]
@@ -33,14 +38,15 @@ interface ConversionControlProps {
 }
 
 export function ConversionControl({ conversion, disabled, onStart, onCancel }: ConversionControlProps) {
+  const { t } = useTranslation()
   const [selected, setSelected] = useState(0)
 
   if (conversion?.status === 'queued') {
     return (
       <div className="conversion-control">
-        <span className="progress-label">Queued…</span>
+        <span className="progress-label">{t('conversion.queued')}</span>
         <button type="button" className="btn" onClick={() => onCancel(conversion.id)}>
-          Cancel
+          {t('common.cancel')}
         </button>
       </div>
     )
@@ -51,10 +57,11 @@ export function ConversionControl({ conversion, disabled, onStart, onCancel }: C
     return (
       <div className="conversion-control">
         <span className="progress-label">
-          Converting…{processedSeconds > 0 ? ` · ${formatDuration(processedSeconds)}` : ''}
+          {t('conversion.running')}
+          {processedSeconds > 0 ? ` · ${formatDuration(processedSeconds)}` : ''}
         </span>
         <button type="button" className="btn" onClick={() => onCancel(conversion.id)}>
-          Cancel
+          {t('common.cancel')}
         </button>
       </div>
     )
@@ -70,19 +77,19 @@ export function ConversionControl({ conversion, disabled, onStart, onCancel }: C
             </span>
           )}
           {conversion.status === 'cancelled' && (
-            <span className="download-meta">Conversion cancelled.</span>
+            <span className="download-meta">{t('conversion.cancelled')}</span>
           )}
         </div>
       )}
       <div className="conversion-form">
         <select
-          aria-label="Conversion format"
+          aria-label={t('conversion.format')}
           value={selected}
           onChange={(event) => setSelected(Number(event.target.value))}
         >
           {CONVERSION_OPTIONS.map((option, index) => (
-            <option key={option.label} value={index}>
-              {option.label}
+            <option key={option.labelKey} value={index}>
+              {t(option.labelKey)}
             </option>
           ))}
         </select>
@@ -92,7 +99,7 @@ export function ConversionControl({ conversion, disabled, onStart, onCancel }: C
           disabled={disabled}
           onClick={() => onStart(CONVERSION_OPTIONS[selected]!.options)}
         >
-          {disabled ? 'Starting…' : 'Convert'}
+          {disabled ? t('conversion.starting') : t('common.convert')}
         </button>
       </div>
     </div>

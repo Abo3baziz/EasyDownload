@@ -66,6 +66,8 @@ Cover:
 * Error mapping.
 * Path validation.
 * Filename collision handling.
+* Translation catalog completeness, language resolution, and placeholder parity.
+* Native application menu labels and commands in English and Arabic.
 
 Unit tests must not spawn real external processes or write to the real filesystem.
 
@@ -86,8 +88,9 @@ Cover:
 * History persistence (FR-013).
 * Retry behavior (FR-014).
 * Settings persistence (FR-016), including proxy validation and fallback.
+* Interface language persistence and effective-language resolution (FR-021).
 * Proxy application to inspection and download arguments (FR-018).
-* Notification Manager behavior (FR-015).
+* Notification Manager behavior (FR-015), including localized notification titles and untranslated download subjects.
 * Conversion Manager behavior (convert / audio extraction, progress, cancellation).
 * Playlist downloads (FR-020): flat playlist inspection parsing, preset-to-format resolution, fan-out job creation with playlist tagging and subfolder derivation, skip of already-downloaded/duplicate entries, per-entry failure isolation, and playlist-level cancellation.
 * Per-download temp isolation against the bundled yt-dlp when `resources/bin` is present: the tests cancel a throttled local download and complete a fast one, verifying the destination stays empty/clean and the job temp directory is removed. CI downloads the binary before running the suite; local runs without it skip this file.
@@ -107,6 +110,7 @@ Cover:
 * Progress visualization.
 * Format selection.
 * Settings save validation and error display.
+* Language switching without restart, including `lang`, `dir`, translated labels, Arabic error headings with unchanged diagnostics, and mixed-direction text isolation.
 
 Renderer tests must not access the filesystem or spawn processes.
 

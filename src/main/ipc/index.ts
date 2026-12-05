@@ -10,6 +10,7 @@ import {
   settingsPreferencesSchema
 } from '../../shared/schemas'
 import type { InspectionResult } from '../../shared/types/media'
+import type { AppSettings } from '../../shared/types/settings'
 import { createAndStartDownload } from '../services/download/create-and-start'
 import type { Services } from '../services'
 import { deleteDownloadWithLinkedConversions } from './download-deletion'
@@ -18,7 +19,11 @@ import { createPathGuard } from './path-guard'
 import { createBroadcastThrottle } from './broadcast-throttle'
 import { createConversionBroadcastThrottle } from './conversion-broadcast-throttle'
 
-export function registerIpc(services: Services): void {
+export interface IpcOptions {
+  onSettingsChanged?: (settings: AppSettings) => void
+}
+
+export function registerIpc(services: Services, options: IpcOptions = {}): void {
   const pathGuard = createPathGuard({
     getDownloadDirectory: async () => (await services.settings.load()).downloadDirectory,
     getAllowedRoots: async () => [
@@ -118,6 +123,7 @@ export function registerIpc(services: Services): void {
     async (preferences) => {
       const settings = await services.settings.updatePreferences(preferences)
       nativeTheme.themeSource = settings.theme
+      options.onSettingsChanged?.(settings)
       return settings
     }
   )

@@ -77,13 +77,17 @@ State tints (`--success-soft: #1E3125`, `--danger-soft: #3B2524`, `--warning-sof
 
 State tints (`--success-soft`, `--danger-soft`, `--warning-soft`) are used as quiet backgrounds, never as large fills.
 
-### Layout direction and bidirectional text
+### Interface language and layout direction
 
-Settings offers a **Layout direction** preference with `System`, `Left to right`, and `Right to left` choices. `System` follows the operating system language: Arabic, Hebrew, Persian, Urdu, and other RTL locales resolve to right-to-left. The choice is persisted with the other settings. The system direction is applied before the renderer mounts, and the persisted choice replaces it as soon as settings load.
+Settings offers an **Interface language** preference with `System`, `English`, and `العربية`. `System` uses Arabic when the first operating-system language is Arabic and English otherwise; manual choices are independent of the operating system. The choice is persisted with the other settings and applied without restarting the app.
 
-The interface language remains English and `lang` stays `en`; choosing right-to-left mirrors the layout, not the copy. The sidebar moves to the right, the Now panel to the left, and the format table, download rows, History, Settings, dialogs, context menus, toasts, scrollbars, and inline status marks follow the inline direction. Layout rules use logical properties (`border-inline-start`, `margin-inline-start`, `inset-inline-end`, `text-align: start`), so the same components render in both directions. Directional icons such as the sidebar collapse control and the Open queue chevron are mirrored, and progress fills grow from the inline start.
+The interface is translated through a typed catalog shared by the renderer and the main process (`src/shared/i18n/`). English is the source catalog and Arabic mirrors its keys, so every string exists in both languages. Renderer copy, empty/loading/error headings, dialogs, context menus, toasts, status labels, and validation messages switch immediately. The native application menu is rebuilt in the selected language; the About dialog and notification titles use it too. Download titles, file names, URLs, and backend error text are data: they are shown as received and never translated. Technical diagnostics from yt-dlp, FFmpeg, and settings remain in their source language under a localized error heading.
 
-Mixed Arabic/Latin titles, playlist names, and file names are wrapped in `bdi dir="auto"`; URLs and hostnames are isolated as `dir="ltr"` so their separators keep the expected order. Truncated values keep a `title` tooltip with the full value. Alignment follows the UI direction rather than the language of the content. Dates and relative times use the system locale: English keeps the existing formats, while an Arabic system locale formats History dates, day labels, and relative times in Arabic.
+Layout direction follows the language when the **Layout direction** preference is `System`: Arabic is right-to-left and English is left-to-right. `Left to right` and `Right to left` remain manual overrides. The resolved language and direction are applied to `lang` and `dir` on the document root before the renderer mounts and update together when settings change.
+
+The sidebar moves to the right in RTL, the Now panel to the left, and the format table, download rows, History, Settings, dialogs, context menus, toasts, scrollbars, and inline status marks follow the inline direction. Layout rules use logical properties (`border-inline-start`, `margin-inline-start`, `inset-inline-end`, `text-align: start`), so the same components render in both directions. Directional icons such as the sidebar collapse control and the Open queue chevron are mirrored, and progress fills grow from the inline start.
+
+Mixed Arabic/Latin titles, playlist names, and file names are wrapped in `bdi dir="auto"`; URLs and hostnames are isolated as `dir="ltr"` so their separators keep the expected order. Truncated values keep a `title` tooltip with the full value. Alignment follows the UI direction rather than the language of the content. Dates and relative times follow the selected interface language: English keeps the existing formats, while Arabic formats History dates, day labels, and relative times in Arabic.
 
 ## Layout
 
@@ -107,7 +111,7 @@ Mixed Arabic/Latin titles, playlist names, and file names are wrapped in `bdi di
 - **Context menu:** row actions on right-click, keyboard-focusable, closes on Escape, outside click, scroll, or resize.
 - **Toast:** bottom inline end, role `status`, auto-dismisses; used for removals and cleared queues/history.
 - **Empty state:** dashed panel with a quiet icon and one actionable sentence.
-- **Settings:** panels for Appearance, Downloads, Behaviour, and Dependencies; a System/Light/Dark theme choice, a System/Left-to-right/Right-to-left layout direction choice, directory picker, notifications, concurrency, dependency versions.
+- **Settings:** panels for Appearance, Downloads, Behaviour, and Dependencies; a System/Light/Dark theme choice, a System/English/Arabic interface language choice, a System/Left-to-right/Right-to-left layout direction choice, directory picker, notifications, concurrency, dependency versions.
 
 ## Motion
 
@@ -139,11 +143,11 @@ Rules:
 - Context menus use `role="menu"` / `menuitem` and focus the first item.
 - Downloads remain reachable and controllable by keyboard; destructive actions always confirm.
 - `forced-colors` mode keeps borders and state markers visible.
-- The document keeps `lang="en"` while `dir` mirrors the layout; dynamic titles, file names, and paths are isolated with `bdi` so mixed-direction runs keep their visual order.
+- The document sets `lang` to the resolved interface language and `dir` to the resolved direction; dynamic titles, file names, and paths are isolated with `bdi` so mixed-direction runs keep their visual order.
 
 ## Keyboard and native integration
 
-- Native application menu: File (New Download, Quit), Edit roles, View (Home, Downloads, Queue, Completed, Cancelled, Failed, History, Settings, Toggle Sidebar, zoom, fullscreen), Window, Help/About.
+- Native application menu: File (New Download, Quit), Edit roles, View (Home, Downloads, Queue, Completed, Cancelled, Failed, History, Settings, Toggle Sidebar, zoom, fullscreen), Window, Help/About. The menu is rebuilt in the selected interface language when the preference changes.
 - Shortcuts: `Ctrl+N` / `Ctrl+L` new download, `Ctrl+1…5` sections, `Ctrl+,` settings, `Ctrl+B` sidebar.
 - Native directory picker for the download folder; confirmations are in-app desktop modals with native-equivalent semantics.
 - Tooltips via `title` on icon-only controls; row actions are also available in the context menu.
@@ -159,4 +163,4 @@ Rules:
 ## Out of scope
 
 - Subtitles (future scope; no backend exists).
-- Full Arabic translation: the interface strings and native application menu remain English. RTL layout, bidirectional content, and system-locale dates are supported.
+- Interface languages beyond English and Arabic.

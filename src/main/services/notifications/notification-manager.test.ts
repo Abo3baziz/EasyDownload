@@ -9,6 +9,7 @@ const SETTINGS: AppSettings = {
   notificationsEnabled: true,
   concurrencyLimit: 1,
   theme: 'system',
+  language: 'system',
   direction: 'system',
   proxy: {
     enabled: false,
@@ -33,6 +34,7 @@ function download(overrides: Partial<Download> = {}): Download {
 function setup(options: {
   isSupported?: boolean
   getSettings?: Mock<() => Promise<AppSettings>>
+  getSystemLanguages?: () => readonly string[]
   show?: Mock<(title: string, body: string) => void>
 }) {
   const show = options.show ?? vi.fn()
@@ -40,6 +42,7 @@ function setup(options: {
   const manager = createNotificationManager({
     isSupported: () => options.isSupported ?? true,
     getSettings,
+    getSystemLanguages: options.getSystemLanguages,
     show
   })
   return { manager, show, getSettings }
@@ -75,6 +78,27 @@ describe('createNotificationManager', () => {
     )
 
     expect(show).toHaveBeenCalledWith('Download failed', 'The network request failed.')
+  })
+
+  it('uses the Arabic notification titles for a manual Arabic preference', async () => {
+    const { manager, show } = setup({
+      getSettings: vi.fn().mockResolvedValue({ ...SETTINGS, language: 'ar' })
+    })
+    await manager.notify(download({ title: 'فيديو تجريبي' }))
+
+    expect(show).toHaveBeenCalledWith('اكتمل التنزيل', 'فيديو تجريبي')
+  })
+
+  it('follows the system language and leaves diagnostics untranslated', async () => {
+    const { manager, show } = setup({ getSystemLanguages: () => ['ar-EG', 'en-US'] })
+    await manager.notify(
+      download({
+        status: 'failed',
+        error: { code: 'NetworkError', message: 'The network request failed.' }
+      })
+    )
+
+    expect(show).toHaveBeenCalledWith('فشل التنزيل', 'The network request failed.')
   })
 
   it('does not notify for non-terminal states', async () => {
