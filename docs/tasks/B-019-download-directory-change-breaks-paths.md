@@ -1,6 +1,6 @@
 # B-019: Changing the download directory breaks file actions for existing downloads
 
-- **Status:** In Review
+- **Status:** Done
 - **Priority:** High
 - **Category:** Bug / Filesystem
 - **Branch:** `bugfix/download-root-trust`

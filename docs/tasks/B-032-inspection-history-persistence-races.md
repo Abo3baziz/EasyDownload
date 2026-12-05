@@ -1,6 +1,6 @@
 # B-032: Inspection-history persistence has write races and never stores dedupe
 
-- **Status:** In Review
+- **Status:** Done
 - **Priority:** Low
 - **Category:** Bug / Persistence
 - **Branch:** `bugfix/renderer-history-polish`

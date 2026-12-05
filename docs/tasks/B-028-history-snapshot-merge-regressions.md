@@ -1,6 +1,6 @@
 # B-028: History snapshot merge can overwrite pending refreshes
 
-- **Status:** In Review
+- **Status:** Done
 - **Priority:** Low
 - **Category:** Bug / State reconciliation
 - **Branch:** `bugfix/download-lifecycle`

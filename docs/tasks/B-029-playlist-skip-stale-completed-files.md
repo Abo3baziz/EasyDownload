@@ -1,6 +1,6 @@
 # B-029: Playlist skip check relies on stale completed records
 
-- **Status:** In Review
+- **Status:** Done
 - **Priority:** Low
 - **Category:** Bug / Playlist
 - **Branch:** `bugfix/playlist-progress`

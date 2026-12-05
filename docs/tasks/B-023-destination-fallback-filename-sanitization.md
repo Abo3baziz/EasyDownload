@@ -1,6 +1,6 @@
 # B-023: Destination-fallback filenames do not match yt-dlp sanitization
 
-- **Status:** In Review
+- **Status:** Done
 - **Priority:** Medium
 - **Category:** Bug / File path recovery
 - **Branch:** `bugfix/ytdlp-recovery`

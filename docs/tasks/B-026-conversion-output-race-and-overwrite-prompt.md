@@ -1,6 +1,6 @@
 # B-026: Conversion output race can hang FFmpeg and delete another file
 
-- **Status:** In Review
+- **Status:** Done
 - **Priority:** High
 - **Category:** Bug / Data safety
 - **Branch:** `bugfix/conversion-output-safety`

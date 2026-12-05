@@ -1,6 +1,6 @@
 # B-001: IPC path validation gaps (open/download/conversion)
 
-- **Status:** Open
+- **Status:** Done
 - **Priority:** Critical
 - **Category:** Bug / Security
 - **Branch:** `bugfix/ipc-path-validation`
@@ -32,6 +32,13 @@ A compromised renderer gains arbitrary-file open, write, and overwrite primitive
 - Validate/resolve `directory` against the configured `settings.downloadDirectory`, or remove the per-download override.
 - Validate conversion input is inside the managed downloads directory before starting ffmpeg.
 - Resolve paths to canonical form before comparison to prevent traversal tricks (`..`, symlinks).
+
+## Resolution
+
+- `src/main/ipc/path-guard.ts` provides the shared guard: `assertWithinDownloadDirectory` for write targets and `assertAllowedPath` for read/action paths.
+- `download:create`, `playlist:download`, `file:open`, `file:open-location`, and `conversion:start` validate paths through it in `src/main/ipc/index.ts`.
+- The guard canonicalizes existing path components, rejects relative paths and symlink/traversal escapes, and accepts the current download directory plus main-owned historical roots.
+- Unit tests in `src/main/ipc/path-guard.test.ts` cover allowed paths, outside paths, traversal escapes, symlink escapes, and historical roots.
 
 ## Acceptance Criteria
 

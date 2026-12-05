@@ -15,6 +15,7 @@
 
 ### Documentation
 
+- Reconciled `docs/tasks/` with shipped work: B-001, B-019–B-035, E-009–E-016, S-003, S-004, R-007, and F-001 are now marked Done; R-001, R-002, and E-008 remain Open with links to issues #62, #63, and #61.
 - Documented layout direction, RTL mirroring, bidirectional text behavior, and the remaining English-only interface copy in `docs/DESIGN.md`; updated the architecture and settings requirement.
 
 ## 2026-12-04 (v1.5.0)

@@ -1,6 +1,6 @@
 # B-020: Playlist run with no new entries leaves the Home card permanently active
 
-- **Status:** In Review
+- **Status:** Done
 - **Priority:** Medium
 - **Category:** Bug / UI state
 - **Branch:** `bugfix/playlist-progress`

@@ -1,6 +1,6 @@
 # B-030: Download and conversion dates are shown in UTC, not local time
 
-- **Status:** In Review
+- **Status:** Done
 - **Priority:** Low
 - **Category:** Bug / Date display
 - **Branch:** `bugfix/renderer-history-polish`

@@ -1,6 +1,6 @@
 # B-033: Download deletion removes conversion metadata before the download
 
-- **Status:** In Review
+- **Status:** Done
 - **Priority:** Low
 - **Category:** Bug / Data consistency
 - **Branch:** `bugfix/download-lifecycle`

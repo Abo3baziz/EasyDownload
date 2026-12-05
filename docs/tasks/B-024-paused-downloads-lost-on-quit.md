@@ -1,6 +1,6 @@
 # B-024: Paused downloads are silently discarded on quit
 
-- **Status:** In Review
+- **Status:** Done
 - **Priority:** Medium
 - **Category:** Bug / Lifecycle
 - **Branch:** `bugfix/download-lifecycle`

@@ -4,6 +4,7 @@
 - **Priority:** Medium
 - **Category:** Refactoring
 - **Branch:** `refactor/download-job-scheduler`
+- **Tracking Issue:** [#63](https://github.com/Abo3baziz/EasyDownload/issues/63)
 
 ## Source
 
@@ -13,6 +14,10 @@
 ## Problem
 
 `DownloadManager` carries `jobs`, `configs`, `queue`, `activeIds`, `executionPromises`, `handles`, `mediaOptionsById`, `mediaMetaById`, `pauseRequests`, `cancelRequests` as closures. The interactions between these collections are where state-machine bugs live (see B-002 cancel/retry race).
+
+## Current State
+
+`DownloadManager` still owns the job maps and queue scheduling. The extraction is tracked in [#63](https://github.com/Abo3baziz/EasyDownload/issues/63).
 
 ## Approach
 

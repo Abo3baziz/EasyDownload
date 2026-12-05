@@ -1,6 +1,6 @@
 # B-021: Permanent inspection failures are auto-retried as transient
 
-- **Status:** In Review
+- **Status:** Done
 - **Priority:** Medium
 - **Category:** Bug / Retry behaviour
 - **Branch:** `bugfix/ytdlp-recovery`

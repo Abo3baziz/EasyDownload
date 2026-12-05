@@ -1,6 +1,6 @@
 # S-004: Harden navigation, Chromium sandbox, and CSP (ADR-007 follow-up)
 
-- **Status:** In Review
+- **Status:** Done
 - **Priority:** High
 - **Category:** Security hardening
 - **Branch:** `chore/electron-shell-hardening`
