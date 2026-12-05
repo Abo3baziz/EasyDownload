@@ -118,7 +118,8 @@ export function SettingsPage() {
       const result = await api.updateSettings({
         notificationsEnabled: settings.notificationsEnabled,
         concurrencyLimit: settings.concurrencyLimit,
-        theme: settings.theme
+        theme: settings.theme,
+        proxy: settings.proxy
       })
       if (result.ok) {
         setSettings(result.data)

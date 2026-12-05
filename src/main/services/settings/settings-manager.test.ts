@@ -9,7 +9,20 @@ const defaults: AppSettings = {
   downloadDirectory: 'C:\\Downloads',
   notificationsEnabled: true,
   concurrencyLimit: 1,
-  theme: 'system'
+  theme: 'system',
+  proxy: {
+    enabled: false,
+    url: '',
+    username: '',
+    password: ''
+  }
+}
+
+const PROXY_SETTINGS: AppSettings['proxy'] = {
+  enabled: true,
+  url: 'http://proxy.example.com:8080',
+  username: 'user',
+  password: 'secret'
 }
 
 async function withTempDir(run: (dir: string) => Promise<void>): Promise<void> {
@@ -36,7 +49,8 @@ describe('createSettingsManager', () => {
         downloadDirectory: 'C:\\Media',
         notificationsEnabled: false,
         concurrencyLimit: 3,
-        theme: 'dark'
+        theme: 'dark',
+        proxy: PROXY_SETTINGS
       }
       await manager.save(updated)
 
@@ -120,14 +134,16 @@ describe('createSettingsManager', () => {
       const updated = await manager.updatePreferences({
         notificationsEnabled: false,
         concurrencyLimit: 4,
-        theme: 'dark'
+        theme: 'dark',
+        proxy: PROXY_SETTINGS
       })
 
       expect(updated).toEqual({
         downloadDirectory: 'C:\\Custom',
         notificationsEnabled: false,
         concurrencyLimit: 4,
-        theme: 'dark'
+        theme: 'dark',
+        proxy: PROXY_SETTINGS
       })
       await expect(manager.load()).resolves.toEqual(updated)
     })
@@ -156,7 +172,8 @@ describe('createSettingsManager', () => {
         downloadDirectory: defaults.downloadDirectory,
         notificationsEnabled: false,
         concurrencyLimit: 3,
-        theme: defaults.theme
+        theme: defaults.theme,
+        proxy: defaults.proxy
       })
     })
   })
@@ -236,5 +253,74 @@ describe('sanitizePersistedSettings', () => {
     expect(sanitizePersistedSettings({ theme: 'light' })).toEqual({ theme: 'light' })
     expect(sanitizePersistedSettings({ theme: 'system' })).toEqual({ theme: 'system' })
     expect(sanitizePersistedSettings({ theme: 'sepia' })).toEqual({})
+  })
+
+  it('keeps a valid proxy configuration', () => {
+    expect(sanitizePersistedSettings({ proxy: PROXY_SETTINGS })).toEqual({
+      proxy: PROXY_SETTINGS
+    })
+  })
+
+  it('drops an invalid proxy configuration so defaults apply', () => {
+    expect(
+      sanitizePersistedSettings({
+        proxy: {
+          enabled: true,
+          url: 'file:///C:/proxy',
+          username: '',
+          password: ''
+        }
+      })
+    ).toEqual({})
+    expect(
+      sanitizePersistedSettings({
+        proxy: {
+          enabled: true,
+          url: 'http://proxy.example.com:8080',
+          username: '',
+          password: 'secret'
+        }
+      })
+    ).toEqual({})
+  })
+})
+
+describe('proxy persistence', () => {
+  it('persists proxy settings and reloads them', async () => {
+    await withTempDir(async (dir) => {
+      const manager = createSettingsManager({ dir, defaults })
+
+      const updated = await manager.updatePreferences({
+        notificationsEnabled: true,
+        concurrencyLimit: 1,
+        theme: 'system',
+        proxy: PROXY_SETTINGS
+      })
+
+      expect(updated.proxy).toEqual(PROXY_SETTINGS)
+      const raw = JSON.parse(await readFile(join(dir, 'settings.json'), 'utf8'))
+      expect(raw.proxy).toEqual(PROXY_SETTINGS)
+      await expect(manager.load()).resolves.toEqual(updated)
+    })
+  })
+
+  it('falls back to a disabled proxy when the stored value is invalid', async () => {
+    await withTempDir(async (dir) => {
+      await writeFile(
+        join(dir, 'settings.json'),
+        JSON.stringify({
+          proxy: {
+            enabled: true,
+            url: 'ftp://proxy.example.com',
+            username: '',
+            password: ''
+          }
+        }),
+        'utf8'
+      )
+      const manager = createSettingsManager({ dir, defaults })
+
+      await expect(manager.load()).resolves.toEqual(defaults)
+    })
   })
 })

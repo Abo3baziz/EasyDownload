@@ -4,7 +4,7 @@ import { access, readdir, stat, unlink } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { Conversion } from '../../shared/types/conversion'
 import type { AppSettings } from '../../shared/types/settings'
-import { DEFAULT_SETTINGS } from '../../shared/constants/defaults'
+import { DEFAULT_PROXY_SETTINGS, DEFAULT_SETTINGS } from '../../shared/constants/defaults'
 import type { ConversionManager } from './conversion/conversion-manager'
 import { createConversionManager } from './conversion/conversion-manager'
 import type { DependencyManager } from './dependencies/dependency-manager'
@@ -92,7 +92,8 @@ export function createServices(deps: ServicesDeps): Services {
     downloadDirectory: deps.defaultDownloadDirectory,
     notificationsEnabled: DEFAULT_SETTINGS.notificationsEnabled,
     concurrencyLimit: DEFAULT_SETTINGS.concurrencyLimit,
-    theme: DEFAULT_SETTINGS.theme
+    theme: DEFAULT_SETTINGS.theme,
+    proxy: { ...DEFAULT_PROXY_SETTINGS }
   }
   const settings = createSettingsManager({
     dir: deps.userDataDir,
