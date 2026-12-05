@@ -574,7 +574,10 @@ describe('DownloadsPage', () => {
 
     renderSection('completed')
 
-    expect(await screen.findByText(/video\.mp4 · 100 MB/)).toBeInTheDocument()
+    expect(await screen.findByText('video.mp4')).toBeInTheDocument()
+    expect(screen.getByText('video.mp4').closest('.download-meta')).toHaveTextContent(
+      'video.mp4 · 100 MB'
+    )
   })
 
   it('shows the thumbnail and metadata for a completed download', async () => {
@@ -603,6 +606,33 @@ describe('DownloadsPage', () => {
     expect(screen.getByText('2026-08-12')).toBeInTheDocument()
     expect(screen.getByText('Location')).toBeInTheDocument()
     expect(screen.getByText('C:\\Downloads\\video.mp4')).toBeInTheDocument()
+  })
+
+  it('isolates mixed-direction titles, file names, and locations', async () => {
+    const title = 'العربية English Trailer'
+    const fileName = 'ملف عربي.mp4'
+    const destination = `C:\\Downloads\\${fileName}`
+    window.mediaDownloader.listDownloads = vi.fn().mockResolvedValue({
+      ok: true,
+      data: [{ ...completedDownload(), title, fileName, destination }]
+    })
+
+    renderSection('completed')
+
+    const renderedTitle = await screen.findByText(title)
+    expect(renderedTitle.tagName).toBe('BDI')
+    expect(renderedTitle).toHaveAttribute('dir', 'auto')
+    expect(renderedTitle.closest('.download-title')).toHaveAttribute('title', title)
+
+    const renderedFile = screen.getByText(fileName)
+    expect(renderedFile.tagName).toBe('BDI')
+    expect(renderedFile).toHaveAttribute('dir', 'auto')
+    expect(renderedFile).toHaveAttribute('title', fileName)
+
+    const renderedLocation = screen.getByText(destination)
+    expect(renderedLocation.tagName).toBe('BDI')
+    expect(renderedLocation).toHaveAttribute('dir', 'auto')
+    expect(renderedLocation.closest('dd')).toHaveAttribute('title', destination)
   })
 
   it('falls back to the download directory when no destination is stored', async () => {
@@ -691,7 +721,9 @@ describe('DownloadsPage', () => {
     renderSection('completed')
 
     expect(await screen.findByText('Finished Video')).toBeInTheDocument()
-    expect(screen.getByText(/video\.mp4 · 100 MB/)).toBeInTheDocument()
+    expect(screen.getByText('video.mp4').closest('.download-meta')).toHaveTextContent(
+      'video.mp4 · 100 MB'
+    )
     expect(screen.getByText('No thumbnail')).toBeInTheDocument()
     expect(screen.getByText('Downloaded')).toBeInTheDocument()
     expect(screen.getByText('2026-08-12')).toBeInTheDocument()

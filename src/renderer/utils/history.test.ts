@@ -40,6 +40,12 @@ describe('formatRelativeTime', () => {
     expect(formatRelativeTime(NOW - 2 * 3600_000, NOW)).toBe('2 hours ago')
     expect(formatRelativeTime(NOW - 3600_000, NOW)).toBe('1 hour ago')
   })
+
+  it('formats relative times in the active locale', () => {
+    const arabic = formatRelativeTime(NOW - 5 * 60_000, NOW, 'ar-EG')
+    expect(arabic).toMatch(/[\u0600-\u06FF]/)
+    expect(arabic).not.toContain('min ago')
+  })
 })
 
 describe('formatEntryTime', () => {
@@ -55,6 +61,13 @@ describe('formatEntryTime', () => {
   it('includes a readable date for older entries', () => {
     const older = new Date(2026, 7, 10, 8, 15).getTime()
     expect(formatEntryTime(older, NOW)).toContain('2026')
+  })
+
+  it('localizes day and date labels for the active locale', () => {
+    const yesterday = new Date(2026, 7, 12, 20, 30).getTime()
+    const older = new Date(2026, 7, 10, 8, 15).getTime()
+    expect(formatEntryTime(yesterday, NOW, 'ar-EG')).toMatch(/[\u0600-\u06FF]/)
+    expect(formatEntryTime(older, NOW, 'ar-EG')).toMatch(/[\u0600-\u06FF]/)
   })
 })
 
@@ -90,5 +103,16 @@ describe('groupHistoryByDay', () => {
 
     expect(groups[0].label).toBe('Today')
     expect(groups[1].label).not.toBe('Today')
+  })
+
+  it('localizes Today and Yesterday group labels', () => {
+    const today = entry(new Date(2026, 7, 13, 10, 0).getTime())
+    const yesterday = entry(new Date(2026, 7, 12, 20, 0).getTime())
+
+    const groups = groupHistoryByDay([today, yesterday], NOW, 'ar-EG')
+
+    expect(groups[0].label).toMatch(/[\u0600-\u06FF]/)
+    expect(groups[1].label).toMatch(/[\u0600-\u06FF]/)
+    expect(groups.map((group) => group.label)).not.toContain('Today')
   })
 })

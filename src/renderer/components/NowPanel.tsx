@@ -61,7 +61,7 @@ function NowItem({ download }: { download: Download }) {
     <li className="now-item">
       <div className="now-item-heading">
         <span className="now-item-title" title={title}>
-          {title}
+          <bdi dir="auto">{title}</bdi>
         </span>
         <span className="now-item-status">{STATUS_LABELS[download.status] ?? download.status}</span>
       </div>

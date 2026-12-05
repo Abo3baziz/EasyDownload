@@ -29,13 +29,20 @@ export function formatBytes(bytes?: number | null): string {
   return `${rounded} ${units[unitIndex]}`
 }
 
-export function formatDate(timestamp?: number | null): string {
+export function formatDate(timestamp?: number | null, locale?: string): string {
   if (timestamp == null || !Number.isFinite(timestamp) || timestamp < 0) {
     return ''
   }
   const date = new Date(timestamp)
   if (Number.isNaN(date.getTime())) {
     return ''
+  }
+  if (locale && !/^en(?:[-_]|$)/i.test(locale)) {
+    return date.toLocaleDateString(locale, {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    })
   }
   const year = date.getFullYear()
   const month = String(date.getMonth() + 1).padStart(2, '0')

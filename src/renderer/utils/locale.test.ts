@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { isRtlLocale, primaryLanguageTag, resolveDirection, resolveSystemDirection } from './locale'
+import {
+  getSystemLocale,
+  isRtlLocale,
+  primaryLanguageTag,
+  resolveDirection,
+  resolveSystemDirection
+} from './locale'
 
 describe('primaryLanguageTag', () => {
   it('returns the lowercase primary subtag', () => {
@@ -43,5 +49,11 @@ describe('resolveDirection', () => {
   it('keeps manual choices independent of the system language', () => {
     expect(resolveDirection('ltr', ['ar'])).toBe('ltr')
     expect(resolveDirection('rtl', ['en-US'])).toBe('rtl')
+  })
+})
+
+describe('getSystemLocale', () => {
+  it('returns a non-empty locale', () => {
+    expect(getSystemLocale().length).toBeGreaterThan(0)
   })
 })

@@ -17,6 +17,7 @@ import { hasTerminalStatus, useDownloadsData, useDownloadMeta } from '../state/d
 import { useMediaDownloader } from '../hooks/useMediaDownloader'
 import { formatBytes, formatDate, formatDuration } from '../../shared/utils/format'
 import { groupByDay } from '../utils/history'
+import { getSystemLocale } from '../utils/locale'
 
 export type DownloadSection = 'downloads' | 'queue' | 'completed' | 'cancelled' | 'failed'
 
@@ -272,7 +273,9 @@ export function DownloadsPage({ section }: { section: DownloadSection }) {
     statuses === null
       ? downloads
       : downloads.filter((download) => statuses.includes(download.status))
-  const groups = GROUPED_SECTIONS.has(section) ? groupByDay(items) : undefined
+  const groups = GROUPED_SECTIONS.has(section)
+    ? groupByDay(items, Date.now(), getSystemLocale())
+    : undefined
   const hasHistory = hasTerminalStatus(downloads)
   const hasQueuedDownloads = downloads.some((download) => download.status === 'queued')
   const alerts = (
@@ -596,7 +599,9 @@ function PlaylistGroup({
     <li className="playlist-group">
       <div className="playlist-group-header">
         <div className="playlist-group-heading">
-          <span className="playlist-group-title">{group.playlistTitle ?? 'Playlist'}</span>
+          <span className="playlist-group-title" title={group.playlistTitle ?? 'Playlist'}>
+            <bdi dir="auto">{group.playlistTitle ?? 'Playlist'}</bdi>
+          </span>
           <span className="playlist-group-count">
             {completed} of {total} videos · {overall}%
             {skipped > 0 ? ` · ${skipped} skipped` : ''}
@@ -677,11 +682,13 @@ function DownloadListItem({
         <div className="download-main">
           <div className="download-title-row">
             <span className="download-title" title={download.title ?? download.url}>
-              {download.title ?? download.url}
+              <bdi dir="auto">{download.title ?? download.url}</bdi>
             </span>
             <StatusBadge status={download.status} />
           </div>
-          <span className="download-source">{sourceLabel(download.url)}</span>
+          <span className="download-source">
+            <bdi dir="ltr">{sourceLabel(download.url)}</bdi>
+          </span>
         </div>
         <div className="download-actions">
           {canPause(download) && (
@@ -732,7 +739,10 @@ function DownloadListItem({
         download.fileName &&
         download.fileSize !== undefined && (
           <p className="download-meta">
-            {download.fileName} · {formatBytes(download.fileSize)}
+            <bdi dir="auto" title={download.fileName}>
+              {download.fileName}
+            </bdi>{' '}
+            · {formatBytes(download.fileSize)}
           </p>
         )}
 
@@ -825,13 +835,17 @@ function ConvertedFilesList({
           <div key={item.id} className="converted-item">
             <MediaThumbnail src={item.thumbnail} alt={`${kind} thumbnail`} />
             <div className="converted-main">
-              <span className="download-title">{item.title ?? `Converted ${kind.toLowerCase()}`}</span>
+              <span className="download-title" title={item.title ?? `Converted ${kind.toLowerCase()}`}>
+                <bdi dir="auto">{item.title ?? `Converted ${kind.toLowerCase()}`}</bdi>
+              </span>
               <span className="converted-metadata">
                 <span>{kind}</span>
                 {formatDuration(item.duration) && <span>{formatDuration(item.duration)}</span>}
                 {outputFormat(item.output) && <span>{outputFormat(item.output)}</span>}
                 {item.fileSize != null && <span>{formatBytes(item.fileSize)}</span>}
-                {formatDate(item.createdAt) && <span>{formatDate(item.createdAt)}</span>}
+                {formatDate(item.createdAt, getSystemLocale()) && (
+                  <span>{formatDate(item.createdAt, getSystemLocale())}</span>
+                )}
               </span>
             </div>
             <button type="button" className="btn btn-quiet" onClick={() => onOpen(item.output)}>
@@ -888,7 +902,7 @@ function DownloadMetadata({ download }: { download: Download }) {
   } else if (download.directory) {
     items.push({ label: 'Location', value: download.directory })
   }
-  const downloaded = formatDate(download.createdAt)
+  const downloaded = formatDate(download.createdAt, getSystemLocale())
   if (downloaded) {
     items.push({ label: 'Downloaded', value: downloaded })
   }
@@ -900,8 +914,11 @@ function DownloadMetadata({ download }: { download: Download }) {
       {items.map((item) => (
         <div key={item.label} className="download-metadata-item">
           <dt>{item.label}</dt>
-          <dd className={item.label === 'Location' ? 'download-location' : undefined}>
-            {item.value}
+          <dd
+            className={item.label === 'Location' ? 'download-location' : undefined}
+            title={item.label === 'Location' ? item.value : undefined}
+          >
+            {item.label === 'Location' ? <bdi dir="auto">{item.value}</bdi> : item.value}
           </dd>
         </div>
       ))}

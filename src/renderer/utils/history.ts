@@ -8,6 +8,14 @@ export interface DayGroup<T> {
 
 export type HistoryDayGroup = DayGroup<HistoryEntry>
 
+function isEnglishLocale(locale: string): boolean {
+  return /^en(?:[-_]|$)/i.test(locale)
+}
+
+function relativeTimeFormat(locale: string): Intl.RelativeTimeFormat {
+  return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
+}
+
 export function localDayKey(timestamp: number): string {
   const date = new Date(timestamp)
   const year = date.getFullYear()
@@ -16,28 +24,36 @@ export function localDayKey(timestamp: number): string {
   return `${year}-${month}-${day}`
 }
 
-export function formatRelativeTime(timestamp: number, now: number = Date.now()): string {
+export function formatRelativeTime(
+  timestamp: number,
+  now: number = Date.now(),
+  locale = 'en'
+): string {
   const diffMs = now - timestamp
   if (diffMs < 60_000) {
-    return 'Just now'
+    return isEnglishLocale(locale) ? 'Just now' : relativeTimeFormat(locale).format(0, 'second')
   }
   const minutes = Math.floor(diffMs / 60_000)
   if (minutes < 60) {
-    return `${minutes} min ago`
+    return isEnglishLocale(locale)
+      ? `${minutes} min ago`
+      : relativeTimeFormat(locale).format(-minutes, 'minute')
   }
   const hours = Math.floor(minutes / 60)
-  return `${hours} hour${hours === 1 ? '' : 's'} ago`
+  return isEnglishLocale(locale)
+    ? `${hours} hour${hours === 1 ? '' : 's'} ago`
+    : relativeTimeFormat(locale).format(-hours, 'hour')
 }
 
-export function formatLocalTime(timestamp: number): string {
-  return new Date(timestamp).toLocaleTimeString(undefined, {
+export function formatLocalTime(timestamp: number, locale = 'en'): string {
+  return new Date(timestamp).toLocaleTimeString(locale, {
     hour: 'numeric',
     minute: '2-digit'
   })
 }
 
-export function formatLocalDate(timestamp: number): string {
-  return new Date(timestamp).toLocaleDateString(undefined, {
+export function formatLocalDate(timestamp: number, locale = 'en'): string {
+  return new Date(timestamp).toLocaleDateString(locale, {
     year: 'numeric',
     month: 'long',
     day: 'numeric'
@@ -50,20 +66,32 @@ function localDayKeyOffset(now: number, days: number): string {
   return localDayKey(date.getTime())
 }
 
-export function formatEntryTime(timestamp: number, now: number = Date.now()): string {
+function translatedDayLabel(locale: string, days: number): string {
+  if (isEnglishLocale(locale)) {
+    return days === 0 ? 'Today' : 'Yesterday'
+  }
+  return relativeTimeFormat(locale).format(days === 0 ? 0 : -1, 'day')
+}
+
+export function formatEntryTime(
+  timestamp: number,
+  now: number = Date.now(),
+  locale = 'en'
+): string {
   const key = localDayKey(timestamp)
   if (key === localDayKey(now)) {
-    return formatRelativeTime(timestamp, now)
+    return formatRelativeTime(timestamp, now, locale)
   }
   if (key === localDayKeyOffset(now, -1)) {
-    return `Yesterday ${formatLocalTime(timestamp)}`
+    return `${translatedDayLabel(locale, -1)} ${formatLocalTime(timestamp, locale)}`
   }
-  return `${formatLocalDate(timestamp)} · ${formatLocalTime(timestamp)}`
+  return `${formatLocalDate(timestamp, locale)} · ${formatLocalTime(timestamp, locale)}`
 }
 
 export function groupByDay<T extends { createdAt: number }>(
   entries: T[],
-  now: number = Date.now()
+  now: number = Date.now(),
+  locale = 'en'
 ): DayGroup<T>[] {
   const todayKey = localDayKey(now)
   const yesterdayKey = localDayKeyOffset(now, -1)
@@ -80,10 +108,10 @@ export function groupByDay<T extends { createdAt: number }>(
       key,
       label:
         key === todayKey
-          ? 'Today'
+          ? translatedDayLabel(locale, 0)
           : key === yesterdayKey
-            ? 'Yesterday'
-            : formatLocalDate(groupEntries[0].createdAt),
+            ? translatedDayLabel(locale, -1)
+            : formatLocalDate(groupEntries[0].createdAt, locale),
       entries: groupEntries
     }))
     .sort((a, b) => (a.key < b.key ? 1 : -1))
@@ -91,7 +119,8 @@ export function groupByDay<T extends { createdAt: number }>(
 
 export function groupHistoryByDay(
   entries: HistoryEntry[],
-  now: number = Date.now()
+  now: number = Date.now(),
+  locale = 'en'
 ): HistoryDayGroup[] {
-  return groupByDay(entries, now)
+  return groupByDay(entries, now, locale)
 }

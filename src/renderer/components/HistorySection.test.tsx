@@ -113,6 +113,21 @@ describe('HistorySection', () => {
     )
   })
 
+  it('isolates mixed-direction URLs as LTR with a full-value tooltip', async () => {
+    const url = 'https://example.com/فيديو'
+    window.mediaDownloader.listInspectionHistory = vi.fn().mockResolvedValue({
+      ok: true,
+      data: [entry({ url })]
+    })
+
+    await renderSection()
+
+    const renderedUrl = screen.getByText(url)
+    expect(renderedUrl.tagName).toBe('BDI')
+    expect(renderedUrl).toHaveAttribute('dir', 'ltr')
+    expect(renderedUrl.closest('.history-url')).toHaveAttribute('title', url)
+  })
+
   it('shows a fallback when no thumbnail is available', async () => {
     window.mediaDownloader.listInspectionHistory = vi.fn().mockResolvedValue({
       ok: true,

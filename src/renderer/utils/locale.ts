@@ -46,6 +46,10 @@ export function getSystemLanguages(): string[] {
   return languages.filter((locale) => primaryLanguageTag(locale) !== '')
 }
 
+export function getSystemLocale(): string {
+  return getSystemLanguages()[0] ?? 'en'
+}
+
 export function resolveSystemDirection(languages: readonly string[] = getSystemLanguages()): ResolvedDirection {
   const primary = languages.find((locale) => primaryLanguageTag(locale) !== '')
   return isRtlLocale(primary) ? 'rtl' : 'ltr'

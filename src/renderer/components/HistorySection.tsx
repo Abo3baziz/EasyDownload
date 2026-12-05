@@ -5,6 +5,7 @@ import { useNowTick } from '../hooks/useNowTick'
 import { useHistoryState } from '../state/historyState'
 import { useHomeState } from '../state/homeState'
 import { formatEntryTime, groupHistoryByDay } from '../utils/history'
+import { getSystemLocale } from '../utils/locale'
 import { ContextMenu } from './ContextMenu'
 import { EmptyState } from './EmptyState'
 import { ErrorAlert } from './ErrorAlert'
@@ -23,7 +24,8 @@ export function HistorySection({ onInspect }: { onInspect: (url: string) => void
   const [actionError, setActionError] = useState<AppError | null>(null)
   const [menu, setMenu] = useState<HistoryMenuState | null>(null)
   const now = useNowTick(30_000)
-  const groups = groupHistoryByDay(entries)
+  const locale = getSystemLocale()
+  const groups = groupHistoryByDay(entries, now, locale)
 
   async function handleInspect(entry: HistoryEntry) {
     setActionError(null)
@@ -56,6 +58,7 @@ export function HistorySection({ onInspect }: { onInspect: (url: string) => void
                 key={entry.id}
                 entry={entry}
                 now={now}
+                locale={locale}
                 onInspect={() => void handleInspect(entry)}
                 onDelete={() => void handleDelete(entry)}
                 onOpenMenu={(x, y) => setMenu({ x, y, entry })}
@@ -87,12 +90,14 @@ export function HistorySection({ onInspect }: { onInspect: (url: string) => void
 function HistoryEntryItem({
   entry,
   now,
+  locale,
   onInspect,
   onDelete,
   onOpenMenu
 }: {
   entry: HistoryEntry
   now: number
+  locale: string
   onInspect: () => void
   onDelete: () => void
   onOpenMenu: (x: number, y: number) => void
@@ -114,9 +119,11 @@ function HistoryEntryItem({
       />
       <div className="history-entry-main">
         <span className="history-url" title={entry.url}>
-          {entry.url}
+          <bdi dir="ltr">{entry.url}</bdi>
         </span>
-        <span className="history-meta">Inspected · {formatEntryTime(entry.createdAt, now)}</span>
+        <span className="history-meta">
+          Inspected · {formatEntryTime(entry.createdAt, now, locale)}
+        </span>
       </div>
       <div className="history-actions">
         <button
