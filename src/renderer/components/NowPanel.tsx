@@ -48,7 +48,7 @@ export function NowPanel({
       {active.length > 0 && (
         <button type="button" className="now-panel-link" onClick={onOpenQueue}>
           Open queue
-          <ChevronRightIcon />
+          <ChevronRightIcon className="icon-directional" />
         </button>
       )}
     </aside>

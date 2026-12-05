@@ -158,6 +158,7 @@ describe('Sidebar', () => {
 
     expect(screen.getByRole('navigation')).toHaveClass('collapsed')
     expect(container.querySelector('.app-sidebar.collapsed .sidebar-chevron')).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'Show sidebar' }).querySelector('.icon-directional')).not.toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Show sidebar' }))
     expect(screen.getByRole('navigation')).not.toHaveClass('collapsed')

@@ -271,7 +271,8 @@ textarea {
   gap: 16px;
   height: 52px;
   flex-shrink: 0;
-  padding: 0 18px 0 20px;
+  padding-block: 0;
+  padding-inline: 20px 18px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
 }
@@ -390,7 +391,7 @@ textarea {
   flex-shrink: 0;
   padding: 16px 10px 12px;
   background: var(--surface);
-  border-right: 1px solid var(--border);
+  border-inline-end: 1px solid var(--border);
   overflow-y: auto;
   transition: width 180ms var(--ease-out);
 }
@@ -443,7 +444,7 @@ textarea {
   background: transparent;
   color: var(--text-muted);
   font-size: 13px;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   transition: background-color 120ms ease, color 120ms ease;
 }
@@ -466,7 +467,7 @@ textarea {
   position: absolute;
   top: 8px;
   bottom: 8px;
-  left: 0;
+  inset-inline-start: 0;
   width: 2px;
   border-radius: 2px;
   background: var(--primary);
@@ -479,6 +480,10 @@ textarea {
   opacity: 0.85;
 }
 
+:root[dir='rtl'] .icon-directional {
+  transform: scaleX(-1);
+}
+
 .sidebar-label {
   max-width: 180px;
   overflow: hidden;
@@ -488,13 +493,13 @@ textarea {
 }
 
 .sidebar-badge {
-  margin-left: auto;
+  margin-inline-start: auto;
   min-width: 18px;
   flex-shrink: 0;
   color: var(--text-muted);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
-  text-align: right;
+  text-align: end;
 }
 
 .sidebar-item.active .sidebar-badge {
@@ -508,7 +513,7 @@ textarea {
 
 .sidebar-chevron {
   display: flex;
-  margin-left: auto;
+  margin-inline-start: auto;
   flex-shrink: 0;
   color: var(--text-faint);
   transition: transform 180ms var(--ease-out);
@@ -542,7 +547,7 @@ textarea {
 }
 
 .sidebar-group .sidebar-item {
-  padding-left: 30px;
+  padding-inline-start: 30px;
 }
 
 .sidebar-toggle {
@@ -557,7 +562,7 @@ textarea {
   background: transparent;
   color: var(--text-muted);
   font-size: 12px;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   transition: background-color 120ms ease, color 120ms ease;
 }
@@ -589,12 +594,12 @@ textarea {
 }
 
 .app-sidebar.collapsed .sidebar-group .sidebar-item {
-  padding-left: 0;
+  padding-inline-start: 0;
 }
 
 .app-sidebar.collapsed .sidebar-chevron {
   position: absolute;
-  right: 3px;
+  inset-inline-end: 3px;
   bottom: 1px;
   opacity: 0;
 }
@@ -797,7 +802,7 @@ textarea {
 
 .checkbox-row .field-hint {
   flex-basis: 100%;
-  margin-left: 23px;
+  margin-inline-start: 23px;
 }
 
 /* ---------- Home ---------- */
@@ -854,7 +859,7 @@ textarea {
   margin: 14px 0;
   padding: 10px 14px;
   border: 1px solid var(--success-border);
-  border-left: 3px solid var(--success);
+  border-inline-start: 3px solid var(--success);
   border-radius: var(--radius-md);
   background: var(--success-soft);
   font-size: 12.5px;
@@ -866,7 +871,7 @@ textarea {
   margin: 14px 0;
   padding: 10px 14px;
   border: 1px solid var(--danger-border);
-  border-left: 3px solid var(--danger);
+  border-inline-start: 3px solid var(--danger);
   border-radius: var(--radius-md);
   background: var(--danger-soft);
   font-size: 12.5px;
@@ -1191,6 +1196,28 @@ textarea {
   box-shadow: inset 3px 0 0 var(--text-faint);
 }
 
+:root[dir='rtl'] .download-item[data-status='downloading'],
+:root[dir='rtl'] .download-item[data-status='inspecting'],
+:root[dir='rtl'] .download-item[data-status='processing'] {
+  box-shadow: inset -3px 0 0 var(--primary);
+}
+
+:root[dir='rtl'] .download-item[data-status='paused'] {
+  box-shadow: inset -3px 0 0 var(--warning);
+}
+
+:root[dir='rtl'] .download-item[data-status='completed'] {
+  box-shadow: inset -3px 0 0 var(--success);
+}
+
+:root[dir='rtl'] .download-item[data-status='failed'] {
+  box-shadow: inset -3px 0 0 var(--danger);
+}
+
+:root[dir='rtl'] .download-item[data-status='cancelled'] {
+  box-shadow: inset -3px 0 0 var(--text-faint);
+}
+
 .download-header {
   display: flex;
   align-items: flex-start;
@@ -1287,6 +1314,10 @@ textarea {
   transition: transform 240ms var(--ease-progress), background-color 200ms ease;
 }
 
+:root[dir='rtl'] .progress-fill {
+  transform-origin: right center;
+}
+
 .progress-track[data-state='downloading'] .progress-fill,
 .progress-track[data-state='inspecting'] .progress-fill,
 .progress-track[data-state='processing'] .progress-fill {
@@ -1317,11 +1348,18 @@ textarea {
 }
 
 .progress-indeterminate .progress-fill {
-  inset: 0 auto 0 0;
+  top: 0;
+  bottom: 0;
+  inset-inline-start: 0;
   width: 26%;
   transform: translateX(-110%);
   opacity: 0.55;
   animation: progress-indeterminate 2s linear infinite;
+}
+
+:root[dir='rtl'] .progress-indeterminate .progress-fill {
+  transform: translateX(110%);
+  animation-name: progress-indeterminate-rtl;
 }
 
 html[data-visibility='hidden'] .progress-indeterminate .progress-fill,
@@ -1332,6 +1370,12 @@ html[data-visibility='hidden'] .skeleton-row {
 @keyframes progress-indeterminate {
   to {
     transform: translateX(330%);
+  }
+}
+
+@keyframes progress-indeterminate-rtl {
+  to {
+    transform: translateX(-330%);
   }
 }
 
@@ -1429,7 +1473,8 @@ html[data-visibility='hidden'] .skeleton-row {
   align-items: center;
   gap: 5px;
   flex-shrink: 0;
-  padding: 2px 8px 2px 6px;
+  padding-block: 2px;
+  padding-inline: 6px 8px;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--surface-2);
@@ -1653,7 +1698,7 @@ html[data-visibility='hidden'] .skeleton-row {
   display: flex;
   flex-shrink: 0;
   gap: 2px;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .history-action-btn {
@@ -1887,7 +1932,7 @@ html[data-visibility='hidden'] .skeleton-row {
   gap: 12px;
   overflow-y: auto;
   padding: 24px 18px;
-  border-left: 1px solid var(--border);
+  border-inline-start: 1px solid var(--border);
   background: var(--surface);
 }
 
@@ -2068,7 +2113,7 @@ html[data-visibility='hidden'] .skeleton-row {
   background: transparent;
   color: var(--text);
   font-size: 12.5px;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -2084,7 +2129,7 @@ html[data-visibility='hidden'] .skeleton-row {
 
 .toast-region {
   position: fixed;
-  right: 20px;
+  inset-inline-end: 20px;
   bottom: 20px;
   z-index: 70;
   display: flex;
@@ -2097,7 +2142,7 @@ html[data-visibility='hidden'] .skeleton-row {
   max-width: 360px;
   padding: 10px 14px;
   border: 1px solid var(--border);
-  border-left: 3px solid var(--primary);
+  border-inline-start: 3px solid var(--primary);
   border-radius: var(--radius-md);
   background: var(--surface);
   box-shadow: var(--shadow-popover);
@@ -2172,12 +2217,12 @@ html[data-visibility='hidden'] .skeleton-row {
   }
 
   .app-sidebar .sidebar-group .sidebar-item {
-    padding-left: 0;
+    padding-inline-start: 0;
   }
 
   .app-sidebar .sidebar-chevron {
     position: absolute;
-    right: 3px;
+    inset-inline-end: 3px;
     bottom: 1px;
     opacity: 0;
   }
@@ -2217,7 +2262,7 @@ html[data-visibility='hidden'] .skeleton-row {
     justify-content: flex-start;
     width: 100%;
     max-width: none;
-    padding-left: 108px;
+    padding-inline-start: 108px;
   }
 
   .media-thumbnail,
@@ -2250,7 +2295,7 @@ html[data-visibility='hidden'] .skeleton-row {
   }
 
   .download-actions {
-    padding-left: 0;
+    padding-inline-start: 0;
   }
 
   .history-thumbnail,
@@ -2290,6 +2335,11 @@ html[data-visibility='hidden'] .skeleton-row {
     transform: scaleX(0.32);
     opacity: 0.55;
     animation: none;
+  }
+
+  :root[dir='rtl'] .progress-indeterminate .progress-fill {
+    transform: scaleX(0.32);
+    transform-origin: right center;
   }
 
   .skeleton-row {
