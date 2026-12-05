@@ -2,11 +2,19 @@ import { describe, expect, it } from 'vitest'
 import {
   downloadOptionsSchema,
   inspectUrlSchema,
+  proxySettingsSchema,
   settingsPreferencesSchema,
   urlSchema
 } from './index'
 
 const VALID_URL = 'https://example.com/watch?v=1'
+
+const PROXY = {
+  enabled: false,
+  url: '',
+  username: '',
+  password: ''
+}
 
 describe('urlSchema', () => {
   it('accepts http and https URLs', () => {
@@ -55,7 +63,8 @@ describe('settingsPreferencesSchema', () => {
       notificationsEnabled: true,
       concurrencyLimit: 1,
       theme: 'system',
-      direction: 'system'
+      direction: 'system',
+      proxy: PROXY
     })
     expect(result.success).toBe(false)
   })
@@ -65,7 +74,8 @@ describe('settingsPreferencesSchema', () => {
       notificationsEnabled: false,
       concurrencyLimit: 3,
       theme: 'dark',
-      direction: 'rtl'
+      direction: 'rtl',
+      proxy: PROXY
     })
     expect(result.success).toBe(true)
   })
@@ -75,7 +85,8 @@ describe('settingsPreferencesSchema', () => {
       notificationsEnabled: false,
       concurrencyLimit: 3,
       theme: 'sepia',
-      direction: 'system'
+      direction: 'system',
+      proxy: PROXY
     })
     expect(result.success).toBe(false)
   })
@@ -85,7 +96,8 @@ describe('settingsPreferencesSchema', () => {
       notificationsEnabled: false,
       concurrencyLimit: 3,
       theme: 'system',
-      direction: 'sideways'
+      direction: 'sideways',
+      proxy: PROXY
     })
     expect(result.success).toBe(false)
   })
@@ -94,8 +106,77 @@ describe('settingsPreferencesSchema', () => {
     const result = settingsPreferencesSchema.safeParse({
       notificationsEnabled: false,
       concurrencyLimit: 3,
-      theme: 'system'
+      theme: 'system',
+      proxy: PROXY
     })
+    expect(result.success).toBe(false)
+  })
+
+  it('requires the proxy block so stale renderers cannot drop it silently', () => {
+    const result = settingsPreferencesSchema.safeParse({
+      notificationsEnabled: false,
+      concurrencyLimit: 3,
+      theme: 'dark',
+      direction: 'system'
+    })
+    expect(result.success).toBe(false)
+  })
+})
+
+describe('proxySettingsSchema', () => {
+  it('accepts a disabled proxy with an empty URL', () => {
+    expect(proxySettingsSchema.safeParse(PROXY).success).toBe(true)
+  })
+
+  it('accepts a disabled proxy with a stale URL so it can be switched off', () => {
+    expect(proxySettingsSchema.safeParse({ ...PROXY, url: 'not a url' }).success).toBe(true)
+  })
+
+  it('accepts an enabled proxy with authentication', () => {
+    const result = proxySettingsSchema.safeParse({
+      enabled: true,
+      url: 'socks5://proxy.example.com:1080',
+      username: 'user',
+      password: 'secret'
+    })
+    expect(result.success).toBe(true)
+  })
+
+  it('rejects an enabled proxy without a URL', () => {
+    const result = proxySettingsSchema.safeParse({ ...PROXY, enabled: true })
+    expect(result.success).toBe(false)
+  })
+
+  it('rejects an unsupported proxy scheme', () => {
+    const result = proxySettingsSchema.safeParse({
+      ...PROXY,
+      enabled: true,
+      url: 'file:///C:/proxy'
+    })
+    expect(result.success).toBe(false)
+  })
+
+  it('rejects credentials embedded in the proxy URL', () => {
+    const result = proxySettingsSchema.safeParse({
+      ...PROXY,
+      enabled: true,
+      url: 'http://user:secret@proxy.example.com:8080'
+    })
+    expect(result.success).toBe(false)
+  })
+
+  it('rejects a password without a username', () => {
+    const result = proxySettingsSchema.safeParse({
+      ...PROXY,
+      enabled: true,
+      url: 'http://proxy.example.com:8080',
+      password: 'secret'
+    })
+    expect(result.success).toBe(false)
+  })
+
+  it('rejects unknown proxy fields', () => {
+    const result = proxySettingsSchema.safeParse({ ...PROXY, bypass: true })
     expect(result.success).toBe(false)
   })
 })

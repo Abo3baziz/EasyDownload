@@ -274,7 +274,9 @@ The Notification Manager owns desktop notifications (FR-015). It observes the Do
 
 The Inspection History Manager records every successful URL inspection as a persistent, offline-available history entry (URL, thumbnail reference, operation, absolute timestamp) using the shared JSON store (`inspection-history.json` in the user data directory). History keeps at most one entry per normalized URL (`normalizeUrl`): re-inspecting an existing URL refreshes that entry (new timestamp, updated thumbnail) instead of creating a duplicate, and legacy duplicate records are pruned to the newest one when loading. History is a rolling 30-day window: entries older than 30 days are pruned automatically whenever the store is loaded (app start, History section load) or a new entry is added, so the oldest entries are removed first as newer ones arrive; pruning is persisted (with the same rollback-and-report behavior on failure) and broadcast through the deletion event so open windows drop expired entries immediately. It lazy-loads persisted entries, saves new entries before surfacing them, and broadcasts each new or refreshed entry over IPC so the sidebar History section updates live without an app restart. Entries can be removed individually by id: the manager deletes the entry, persists the remaining list (rolling back and reporting failure if persistence fails), and broadcasts a deletion event so open windows drop the entry immediately. Persistence failures are logged and never break the inspection flow, and a missing or remote thumbnail never prevents an entry from being stored.
 
-The Settings Manager owns the download directory. The renderer cannot write it through the general settings update: a dedicated IPC channel opens the native directory dialog, canonicalizes the chosen path (absolute, existing, directory), and saves it in the main process. This keeps the path guard's trusted root out of renderer control. The same manager persists the notification, concurrency, theme, and layout direction preferences; theme changes are mirrored to Electron's `nativeTheme.themeSource` so native chrome matches the renderer. The renderer applies the direction as `dir` on the document root while the interface language stays English (`lang="en"`).
+The Settings Manager owns the download directory. The renderer cannot write it through the general settings update: a dedicated IPC channel opens the native directory dialog, canonicalizes the chosen path (absolute, existing, directory), and saves it in the main process. This keeps the path guard's trusted root out of renderer control. The same manager persists the notification, concurrency, theme, layout direction, and proxy preferences; theme changes are mirrored to Electron's `nativeTheme.themeSource` so native chrome matches the renderer. The renderer applies the direction as `dir` on the document root while the interface language stays English (`lang="en"`).
+
+Proxy preferences (FR-018) are an optional block with an enable flag, URL, and username/password. The zod schema restricts URLs to HTTP, HTTPS, SOCKS4, SOCKS4A, SOCKS5, and SOCKS5H, rejects credentials embedded in the URL, and requires a username when a password is set. Persisted proxy values are sanitized like every other settings field: an invalid stored value falls back to a disabled proxy. The renderer submits the block through `settings:update`; the main process converts it to a resolved proxy only at execution time, so starting, changing, or disabling the proxy affects the next inspection or download without a restart. The proxy URL, including authentication, is passed to yt-dlp as a single `--proxy` argument; it is never logged, and URL userinfo is redacted from yt-dlp error details before they reach the renderer.
 
 The path guard validates renderer-supplied paths against the current download directory plus directories recorded by the Download Manager and Conversion Manager (historical download folders and conversion outputs). Paths are resolved canonically, relative paths are rejected, and symlink escapes outside a trusted root are rejected.
 
@@ -400,6 +402,8 @@ The yt-dlp service is responsible for:
 * Returning structured results.
 
 Single-video inspection runs with `--dump-json --no-playlist --skip-download`. The Media Service's initial inspection and playlist enumeration run with `--dump-single-json --flat-playlist --skip-download` (no `--no-playlist`), producing a single JSON object: a playlist with `_type: 'playlist'` and an `entries` array when the URL is a playlist, or an ordinary video object (with formats) when it is not. Entry formats are resolved later at download time.
+
+When a proxy is enabled, the Media Service and Download Manager pass the current resolved proxy to the yt-dlp service. The service adds `--proxy <url>` to single-video inspection, playlist inspection, and download arguments. Credentials are supplied through the separate settings fields and percent-encoded into the proxy URL only when the argument is built; invalid or disabled proxy values produce no argument. yt-dlp proxy connection failures are mapped to `NetworkError` with guidance to check Settings, and any URL userinfo in yt-dlp error output is replaced with `[redacted]` before the error detail is exposed.
 
 ---
 
@@ -546,6 +550,17 @@ failure, cancellation (including queued jobs), history deletion, and quit. A pau
 `tempRetained` on its record so its directory survives shutdown; startup pruning keeps only those
 marked directories, and Retry clears the marker. A startup prune removes every other leftover
 directory, including completed/failed leftovers from a failed deletion attempt.
+
+## Persistent Collection Lifecycle
+
+Download history, completed conversions, and inspection history are JSON-backed collections that share `createPersistentCollection<T>` (`src/main/services/persistence/persistent-collection.ts`). The helper owns the lifecycle each manager used to implement separately:
+
+* Loads the store once on first access and shares the pending load between concurrent callers.
+* Serializes writes so an older snapshot cannot overwrite a newer one; each write takes its snapshot when it starts.
+* Applies one failure policy: load failures are logged and remembered but do not block the manager, and save failures are logged and returned as `false` so callers can roll back their mutation.
+* Serializes mutations where rollback must happen before the next mutation takes its snapshot (inspection history).
+
+`createJsonStore<T>` remains the storage layer: it reads the JSON file, falls back to its backup, and writes atomically. Without a store, the helper performs no I/O and every save succeeds. Conversion history still reports a `FilesystemError` from `getLinkedInputs` when its store could not be loaded, because linked downloads cannot be identified in that state.
 
 ## Download History Persistence
 

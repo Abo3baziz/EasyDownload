@@ -8,7 +8,7 @@ import { ThemeProvider, useTheme } from './themeState'
 function settingsResult(theme: string) {
   return {
     ok: true,
-    data: { downloadDirectory: 'C:\\Downloads', notificationsEnabled: true, concurrencyLimit: 1, theme, direction: 'system' }
+    data: { downloadDirectory: 'C:\\Downloads', notificationsEnabled: true, concurrencyLimit: 1, theme, direction: 'system', proxy: { enabled: false, url: '', username: '', password: '' } }
   }
 }
 

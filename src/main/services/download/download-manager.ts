@@ -9,12 +9,14 @@ import type {
   PlaylistStartResult
 } from '../../../shared/types/download'
 import type { DependencyStatus } from '../../../shared/types/dependencies'
+import type { ProxyConfig } from '../../../shared/utils/proxy'
 import { normalizeUrl } from '../../../shared/utils/url'
 import { AppError, toAppError } from '../../utils/errors'
 import { sanitizeFilename, sanitizeYtDlpFilename } from '../../utils/filename'
 import type { HistoryManager } from '../history/history-manager'
 import { isPathWithin } from '../filesystem/file-manager'
 import { buildResolution, isRealCodec, resolvePlaylistFormat } from '../media/normalize'
+import { createPersistentCollection } from '../persistence/persistent-collection'
 import { selectMergeSource } from './merge-format'
 import type { DownloadTempLocations } from './download-temp'
 import type {
@@ -54,6 +56,7 @@ export interface DownloadManagerOptions {
   fileExistsAsync?: (path: string) => Promise<boolean>
   listDirectory?: (path: string) => Promise<string[]>
   getConcurrencyLimit?: () => number | Promise<number>
+  getProxy?: () => ProxyConfig | undefined | Promise<ProxyConfig | undefined>
   getRetryDelayMs?: (attempt: number) => number
   tempLocations?: DownloadTempLocations
   getProtectedHistoryInputs?: () => Promise<Set<string>>
@@ -94,10 +97,34 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
   const transientAttempts = new Map<string, number>()
   const retryTimers = new Map<string, ReturnType<typeof setTimeout>>()
   let scheduleChain: Promise<void> = Promise.resolve()
-  let historyLoaded = false
-  let loadingHistory: Promise<void> | undefined
-  let persistChain: Promise<boolean> = Promise.resolve(true)
   let suppressPersist = false
+  const collection = createPersistentCollection<Download>({
+    store: options.history,
+    label: 'downloads',
+    applyLoaded: async (records) => {
+      for (const record of records) {
+        if (!jobs.has(record.id)) {
+          jobs.set(record.id, record)
+        }
+      }
+      await backfillMissingDestinations()
+      await options.tempLocations?.prune(
+        [...jobs.values()]
+          .filter((download) => download.tempRetained === true)
+          .map((download) => download.id)
+      )
+      const historyCandidates = [...jobs.values()].filter(
+        (download) => isTerminal(download.status) && !download.playlistId
+      ).length
+      if (historyCandidates > MAX_TERMINAL_HISTORY) {
+        await collection.persist()
+      }
+    },
+    prepareSave: async () => {
+      const { records, pruned } = await collectHistoryRecords()
+      return { records, afterSave: () => applyHistoryPrune(pruned) }
+    }
+  })
 
   function getOrThrow(id: string): Download {
     const download = jobs.get(id)
@@ -114,56 +141,6 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
   function isTerminalStatus(id: string): boolean {
     const download = jobs.get(id)
     return download !== undefined && isTerminal(download.status)
-  }
-
-  function ensureLoaded(): Promise<void> {
-    if (!options.history || historyLoaded) {
-      return Promise.resolve()
-    }
-    if (!loadingHistory) {
-      loadingHistory = options.history
-        .load()
-        .then(async (records) => {
-          for (const record of records) {
-            if (!jobs.has(record.id)) {
-              jobs.set(record.id, record)
-            }
-          }
-          await backfillMissingDestinations()
-          await options.tempLocations?.prune(
-            [...jobs.values()]
-              .filter((download) => download.tempRetained === true)
-              .map((download) => download.id)
-          )
-          const historyCandidates = [...jobs.values()].filter(
-            (download) => isTerminal(download.status) && !download.playlistId
-          ).length
-          if (historyCandidates > MAX_TERMINAL_HISTORY) {
-            await persistHistory()
-          }
-        })
-        .catch(() => undefined)
-        .finally(() => {
-          historyLoaded = true
-        })
-    }
-    return loadingHistory
-  }
-
-  function persistHistory(): Promise<boolean> {
-    if (!options.history) {
-      return Promise.resolve(true)
-    }
-    persistChain = persistChain
-      .catch(() => false)
-      .then(async () => {
-        const { records, pruned } = await collectHistoryRecords()
-        await options.history!.save(records)
-        await applyHistoryPrune(pruned)
-        return true
-      })
-      .catch(() => false)
-    return persistChain
   }
 
   async function collectHistoryRecords(): Promise<{
@@ -271,7 +248,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       for (const download of removed) {
         emitDelete(download)
       }
-      void persistHistory()
+      void collection.persist()
     }
   }
 
@@ -281,7 +258,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
     jobs.set(id, updated)
     emit(updated)
     if (isTerminal(updated.status) && !suppressPersist) {
-      void persistHistory()
+      void collection.persist()
     }
     return updated
   }
@@ -353,6 +330,10 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
     }
   }
 
+  async function resolveProxy(): Promise<ProxyConfig | undefined> {
+    return options.getProxy ? options.getProxy() : undefined
+  }
+
   async function resolveConcurrencyLimit(): Promise<number> {
     if (!options.getConcurrencyLimit) {
       return 1
@@ -417,11 +398,30 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       return
     }
 
+    let proxy: ProxyConfig | undefined
+    if (options.getProxy) {
+      try {
+        proxy = await resolveProxy()
+      } catch {
+        update(id, {
+          status: 'failed',
+          error: new AppError(
+            'UnknownError',
+            'The proxy settings could not be loaded. Check the settings and try again.'
+          ).toPayload(),
+          retryCount: undefined
+        })
+        return
+      }
+    }
+
     let mediaOptions = mediaOptionsById.get(id)
     if (!mediaOptions) {
       update(id, { status: 'inspecting', progress: {}, error: undefined })
       try {
-        const media = await options.ytDlp.inspect(config.url)
+        const media = proxy
+          ? await options.ytDlp.inspect(config.url, { proxy })
+          : await options.ytDlp.inspect(config.url)
         if (cancelRequests.has(id)) {
           await finishCancelled(id)
           return
@@ -566,16 +566,19 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       return
     }
 
-    const handle = options.ytDlp.startDownload(mediaOptions, {
-      onProgress: (progress) => {
-        if (cancelRequests.has(id) || pauseRequests.has(id) || isTerminalStatus(id)) return
-        update(id, { progress, status: 'downloading', retryCount: undefined })
-      },
-      onPhase: (phase) => {
-        if (cancelRequests.has(id) || pauseRequests.has(id) || isTerminalStatus(id)) return
-        update(id, { status: phase === 'processing' ? 'processing' : 'downloading' })
+    const handle = options.ytDlp.startDownload(
+      proxy ? { ...mediaOptions, proxy } : mediaOptions,
+      {
+        onProgress: (progress) => {
+          if (cancelRequests.has(id) || pauseRequests.has(id) || isTerminalStatus(id)) return
+          update(id, { progress, status: 'downloading', retryCount: undefined })
+        },
+        onPhase: (phase) => {
+          if (cancelRequests.has(id) || pauseRequests.has(id) || isTerminalStatus(id)) return
+          update(id, { status: phase === 'processing' ? 'processing' : 'downloading' })
+        }
       }
-    })
+    )
     handles.set(id, handle)
 
     try {
@@ -736,7 +739,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       changed = true
     }
     if (changed) {
-      void persistHistory()
+      void collection.persist()
     }
   }
 
@@ -864,7 +867,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
 
   return {
     async create(optionsPayload: DownloadOptions): Promise<Download> {
-      await ensureLoaded()
+      await collection.ensureLoaded()
       await pruneMissingFiles()
       const alreadyDownloaded = [...jobs.values()].some(
         (download) =>
@@ -909,7 +912,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
     },
 
     async start(id: string): Promise<Download> {
-      await ensureLoaded()
+      await collection.ensureLoaded()
       const download = getOrThrow(id)
       if (download.status !== 'queued') {
         throw new AppError('DownloadError', `Cannot start a download in state "${download.status}".`)
@@ -922,7 +925,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
     },
 
     async pause(id: string): Promise<Download> {
-      await ensureLoaded()
+      await collection.ensureLoaded()
       const download = getOrThrow(id)
       if (!ACTIVE_STATUSES.includes(download.status)) {
         throw new AppError('DownloadError', `Cannot pause a download in state "${download.status}".`)
@@ -933,7 +936,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
     },
 
     async resume(id: string): Promise<Download> {
-      await ensureLoaded()
+      await collection.ensureLoaded()
       const download = getOrThrow(id)
       if (download.status !== 'paused') {
         throw new AppError('DownloadError', `Cannot resume a download in state "${download.status}".`)
@@ -953,12 +956,12 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
     },
 
     async cancel(id: string): Promise<Download> {
-      await ensureLoaded()
+      await collection.ensureLoaded()
       return doCancel(id)
     },
 
     async retry(id: string): Promise<Download> {
-      await ensureLoaded()
+      await collection.ensureLoaded()
       const download = getOrThrow(id)
       if (download.status !== 'failed' && download.status !== 'cancelled') {
         throw new AppError(
@@ -983,15 +986,18 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       if (!queue.includes(id)) {
         queue.push(id)
       }
-      void persistHistory()
+      void collection.persist()
       schedule()
       return getOrThrow(id)
     },
 
     async downloadPlaylist(playlistOptions: PlaylistDownloadOptions): Promise<PlaylistStartResult> {
-      await ensureLoaded()
+      await collection.ensureLoaded()
       await pruneMissingFiles()
-      const raw = await options.ytDlp.inspectFlat(playlistOptions.url)
+      const proxy = options.getProxy ? await resolveProxy() : undefined
+      const raw = proxy
+        ? await options.ytDlp.inspectFlat(playlistOptions.url, { proxy })
+        : await options.ytDlp.inspectFlat(playlistOptions.url)
       const playlistId = raw.id
       const playlistTitle = raw.title
       const entries = normalizePlaylistEntries(raw.entries ?? [])
@@ -1092,7 +1098,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
     },
 
     async cancelPlaylist(playlistId: string): Promise<void> {
-      await ensureLoaded()
+      await collection.ensureLoaded()
       const targets = [...jobs.values()]
         .filter((download) => download.playlistId === playlistId)
         .map((download) => download.id)
@@ -1100,7 +1106,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
     },
 
     async remove(id: string): Promise<Download | undefined> {
-      await ensureLoaded()
+      await collection.ensureLoaded()
       let download = jobs.get(id)
       if (!download) {
         return undefined
@@ -1143,7 +1149,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
         queue.splice(queueIndex, 1)
       }
 
-      if (!(await persistHistory())) {
+      if (!(await collection.persist())) {
         jobs.set(id, download)
         if (config) {
           configs.set(id, config)
@@ -1169,18 +1175,18 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
     },
 
     async get(id: string): Promise<Download> {
-      await ensureLoaded()
+      await collection.ensureLoaded()
       return getOrThrow(id)
     },
 
     async list(): Promise<Download[]> {
-      await ensureLoaded()
+      await collection.ensureLoaded()
       await pruneMissingFiles()
       return [...jobs.values()]
     },
 
     async getKnownDirectories(): Promise<string[]> {
-      await ensureLoaded()
+      await collection.ensureLoaded()
       const directories = new Set<string>()
       for (const download of jobs.values()) {
         if (
@@ -1203,7 +1209,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
     },
 
     async clearQueue(): Promise<Download[]> {
-      await ensureLoaded()
+      await collection.ensureLoaded()
       const targets = [...jobs.values()]
         .filter((download) => download.status === 'queued')
         .map((download) => download.id)
@@ -1216,12 +1222,12 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       } finally {
         suppressPersist = false
       }
-      await persistHistory()
+      await collection.persist()
       return [...jobs.values()]
     },
 
     async clearHistory(): Promise<Download[]> {
-      await ensureLoaded()
+      await collection.ensureLoaded()
       const cleared: string[] = []
       for (const [id, download] of jobs) {
         if (isTerminal(download.status)) {
@@ -1229,13 +1235,13 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
           cleared.push(id)
         }
       }
-      await persistHistory()
+      await collection.persist()
       await Promise.allSettled(cleared.map((id) => cleanupTemp(id)))
       return [...jobs.values()]
     },
 
     async shutdown(): Promise<void> {
-      await ensureLoaded()
+      await collection.ensureLoaded()
       for (const timer of retryTimers.values()) {
         clearTimeout(timer)
       }
@@ -1291,7 +1297,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
           .filter((download) => !preserveTemp.has(download.id))
           .map((download) => cleanupTemp(download.id))
       )
-      await persistHistory()
+      await collection.persist()
     },
 
     onUpdate(listener: (download: Download) => void): () => void {

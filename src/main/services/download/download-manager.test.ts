@@ -168,6 +168,58 @@ describe('createDownloadManager', () => {
     expect(download.destination).toBe('D:\\Downloads\\Example Video [abc].mp4')
   })
 
+  it('passes the configured proxy to inspection and download', async () => {
+    const ytDlp = createMockYtDlp()
+    ytDlp.inspect.mockResolvedValue({ id: 'abc', title: 'Example Video' })
+    const { handle, completion } = downloadHandle()
+    ytDlp.startDownload.mockReturnValue(handle)
+    const proxy = {
+      url: 'http://proxy.example.com:8080',
+      username: 'user',
+      password: 'secret'
+    }
+    const manager = createDownloadManager({
+      ytDlp,
+      getProxy: () => proxy,
+      generateId: () => 'dl-1'
+    })
+    await manager.create(OPTIONS)
+    await manager.start('dl-1')
+    await flush()
+
+    expect(ytDlp.inspect).toHaveBeenCalledWith(OPTIONS.url, { proxy })
+    expect(ytDlp.startDownload).toHaveBeenCalledWith(
+      expect.objectContaining({ ...OPTIONS, proxy }),
+      expect.anything()
+    )
+
+    completion.resolve({ exitCode: 0, stdout: '', stderr: '', cancelled: false })
+    await flush()
+  })
+
+  it('fails clearly when the proxy settings cannot be loaded', async () => {
+    const ytDlp = createMockYtDlp()
+    const manager = createDownloadManager({
+      ytDlp,
+      getProxy: async () => {
+        throw new Error('settings unavailable')
+      },
+      generateId: () => 'dl-1'
+    })
+    await manager.create(OPTIONS)
+    await manager.start('dl-1')
+    await flush()
+
+    expect(ytDlp.inspect).not.toHaveBeenCalled()
+    await expect(manager.get('dl-1')).resolves.toMatchObject({
+      status: 'failed',
+      error: {
+        code: 'UnknownError',
+        message: expect.stringContaining('proxy settings')
+      }
+    })
+  })
+
   it('keeps a second download queued while one is active and starts it afterwards', async () => {
     const ytDlp = createMockYtDlp()
     ytDlp.inspect.mockResolvedValue({ id: 'abc', title: 'Example Video' })
@@ -2669,6 +2721,39 @@ describe('createDownloadManager', () => {
 
       expect(ytDlp.startDownload).toHaveBeenCalledTimes(2)
       expect((await manager.get('dl-2')).status).toBe('downloading')
+    })
+
+    it('passes the proxy to playlist inspection and entry downloads', async () => {
+      const ytDlp = createMockYtDlp()
+      ytDlp.inspectFlat.mockResolvedValue(
+        playlist({ id: 'v1', title: 'Video One', url: 'https://example.com/watch?v=1' })
+      )
+      ytDlp.inspect.mockResolvedValue({ id: 'v1', title: 'Video One', formats: MEDIA_FORMATS })
+      const { handle, completion } = downloadHandle()
+      ytDlp.startDownload.mockReturnValue(handle)
+      const proxy = { url: 'http://proxy.example.com:8080' }
+      const manager = createDownloadManager({
+        ytDlp,
+        getProxy: () => proxy,
+        generateId: () => 'dl-1'
+      })
+
+      await manager.downloadPlaylist({
+        url: PLAYLIST_URL,
+        preset: '720',
+        directory: 'D:\\Downloads'
+      })
+      await flush()
+
+      expect(ytDlp.inspectFlat).toHaveBeenCalledWith(PLAYLIST_URL, { proxy })
+      expect(ytDlp.inspect).toHaveBeenCalledWith('https://example.com/watch?v=1', { proxy })
+      expect(ytDlp.startDownload).toHaveBeenCalledWith(
+        expect.objectContaining({ proxy }),
+        expect.anything()
+      )
+
+      completion.resolve({ exitCode: 0, stdout: '', stderr: '', cancelled: false })
+      await flush()
     })
 
     it('still runs downloads from different playlists concurrently', async () => {

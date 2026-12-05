@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { DEFAULT_SETTINGS } from '../constants/defaults'
+import { proxySettingsError } from '../utils/proxy'
 import { isValidMediaUrl } from '../utils/url'
 
 export const urlSchema = z
@@ -38,6 +39,21 @@ export const pathSchema = z
 export const themePreferenceSchema = z.enum(['system', 'light', 'dark'])
 export const directionPreferenceSchema = z.enum(['system', 'ltr', 'rtl'])
 
+export const proxySettingsSchema = z
+  .object({
+    enabled: z.boolean(),
+    url: z.string().trim().max(2048),
+    username: z.string().trim().max(256),
+    password: z.string().max(256)
+  })
+  .strict()
+  .superRefine((proxy, ctx) => {
+    const message = proxySettingsError(proxy)
+    if (message) {
+      ctx.addIssue({ code: 'custom', path: ['url'], message })
+    }
+  })
+
 export const settingsPreferencesSchema = z
   .object({
     notificationsEnabled: z.boolean(),
@@ -47,7 +63,8 @@ export const settingsPreferencesSchema = z
       .min(DEFAULT_SETTINGS.minConcurrencyLimit)
       .max(DEFAULT_SETTINGS.maxConcurrencyLimit),
     theme: themePreferenceSchema,
-    direction: directionPreferenceSchema
+    direction: directionPreferenceSchema,
+    proxy: proxySettingsSchema
   })
   .strict()
 

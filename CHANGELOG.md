@@ -4,6 +4,7 @@
 
 ### Added
 
+- Optional proxy configuration (FR-018): Settings now offers an enable switch, an HTTP/HTTPS/SOCKS proxy URL, optional username and password, and inline validation. The proxy applies to metadata inspection, playlist inspection, and downloads, and changes take effect on the next request without restarting the app.
 - Layout direction preference with System / Left to right / Right to left choices in Settings. `System` follows the operating system language; the choice is persisted with the other settings and applied as `dir` on the renderer root.
 - Right-to-left mirroring for the sidebar, Now panel, download rows, format tables, History, Settings, dialogs, context menus, toasts, scrollbars, progress bars, and directional icons.
 - Bidirectional isolation for mixed Arabic/Latin titles, playlist names, file names, paths, URLs, and hostnames, with full-value tooltips on truncated text.
@@ -11,11 +12,18 @@
 
 ### Changed
 
+- Download history, conversion history, and inspection history now use the shared persistent-collection lifecycle for lazy loading and serialized writes. Manager APIs, rollback on failed saves, and the atomic JSON store are unchanged (R-001).
 - Quiet Desk layout rules now use logical CSS properties, so the same components render in both directions without a separate RTL stylesheet.
+
+### Security
+
+- Proxy credentials are added to yt-dlp as a single `--proxy` argument at execution time. They are not logged, and URL userinfo in yt-dlp error details is redacted before reaching the renderer.
 
 ### Documentation
 
-- Reconciled `docs/tasks/` with shipped work: B-001, B-019–B-035, E-009–E-016, S-003, S-004, R-007, and F-001 are now marked Done; R-001, R-002, and E-008 remain Open with links to issues #62, #63, and #61.
+- Documented the shared persistent-collection lifecycle in `docs/ARCHITECTURE.md`.
+- Reconciled `docs/tasks/` with shipped work: B-001, B-019–B-035, E-009–E-016, S-003, S-004, R-007, and F-001 are now marked Done; R-001, R-002, and E-008 were linked to issues #62, #63, and #61.
+- Clarified FR-018 and documented the settings and yt-dlp proxy integration.
 - Documented layout direction, RTL mirroring, bidirectional text behavior, and the remaining English-only interface copy in `docs/DESIGN.md`; updated the architecture and settings requirement.
 
 ## 2026-12-04 (v1.5.0)

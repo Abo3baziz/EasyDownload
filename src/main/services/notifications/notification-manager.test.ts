@@ -9,7 +9,13 @@ const SETTINGS: AppSettings = {
   notificationsEnabled: true,
   concurrencyLimit: 1,
   theme: 'system',
-  direction: 'system'
+  direction: 'system',
+  proxy: {
+    enabled: false,
+    url: '',
+    username: '',
+    password: ''
+  }
 }
 
 function download(overrides: Partial<Download> = {}): Download {

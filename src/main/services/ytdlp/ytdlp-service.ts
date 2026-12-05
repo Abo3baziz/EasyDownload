@@ -1,11 +1,13 @@
 import type { DownloadProgress } from '../../../shared/types/download'
+import { formatProxyUrl, redactProxyCredentials } from '../../../shared/utils/proxy'
+import type { ProxyConfig } from '../../../shared/utils/proxy'
 import { AppError } from '../../utils/errors'
 import type { ProcessManager, ProcessResult } from '../process/process-manager'
 import type { YtDlpMedia } from './types'
 
 export interface YtDlpService {
-  inspect(url: string): Promise<YtDlpMedia>
-  inspectFlat(url: string): Promise<YtDlpMedia>
+  inspect(url: string, options?: { proxy?: ProxyConfig }): Promise<YtDlpMedia>
+  inspectFlat(url: string, options?: { proxy?: ProxyConfig }): Promise<YtDlpMedia>
   startDownload(
     options: DownloadMediaOptions,
     callbacks?: YtDlpDownloadCallbacks
@@ -28,6 +30,7 @@ export interface DownloadMediaOptions {
   mergeOutputFormat?: string
   tempDirectory?: string
   resume?: boolean
+  proxy?: ProxyConfig
 }
 
 export type DownloadPhase = 'downloading' | 'processing'
@@ -54,7 +57,7 @@ export interface DownloadMediaHandle {
 
 const DEFAULT_TIMEOUT_MS = 60_000
 
-export function buildInspectArgs(url: string): readonly string[] {
+export function buildInspectArgs(url: string, proxy?: ProxyConfig): readonly string[] {
   return [
     '--dump-json',
     '--no-playlist',
@@ -62,11 +65,15 @@ export function buildInspectArgs(url: string): readonly string[] {
     '--no-warnings',
     '--encoding',
     'utf-8',
+    ...buildProxyArgs(proxy),
     url
   ]
 }
 
-export function buildPlaylistInspectArgs(url: string): readonly string[] {
+export function buildPlaylistInspectArgs(
+  url: string,
+  proxy?: ProxyConfig
+): readonly string[] {
   return [
     '--dump-single-json',
     '--flat-playlist',
@@ -75,8 +82,17 @@ export function buildPlaylistInspectArgs(url: string): readonly string[] {
     '--no-call-home',
     '--encoding',
     'utf-8',
+    ...buildProxyArgs(proxy),
     url
   ]
+}
+
+function buildProxyArgs(proxy: ProxyConfig | undefined): readonly string[] {
+  if (!proxy) {
+    return []
+  }
+  const proxyUrl = formatProxyUrl(proxy)
+  return proxyUrl ? ['--proxy', proxyUrl] : []
 }
 
 export function buildDownloadArgs(
@@ -88,6 +104,7 @@ export function buildDownloadArgs(
     ffmpegLocation?: string
     tempDirectory?: string
     resume?: boolean
+    proxy?: ProxyConfig
   } = {}
 ): readonly string[] {
   const audioSelector = options.merge?.audioFormatId ?? 'bestaudio'
@@ -98,6 +115,7 @@ export function buildDownloadArgs(
     '--progress',
     '--encoding',
     'utf-8',
+    ...buildProxyArgs(options.proxy),
     '-f',
     formatSelector,
     '-o',
@@ -127,17 +145,18 @@ export function createYtDlpService(options: YtDlpServiceOptions): YtDlpService {
 
   async function runInspection(
     url: string,
-    buildArgs: (url: string) => readonly string[],
+    inspectionOptions: { proxy?: ProxyConfig } | undefined,
+    buildArgs: (url: string, proxy?: ProxyConfig) => readonly string[],
     parse: (stdout: string) => YtDlpMedia = parseInspectionOutput
   ): Promise<YtDlpMedia> {
     let result: ProcessResult
     try {
       result = await options.processes.runToCompletion(ytDlpCommand, {
-        args: buildArgs(url),
+        args: buildArgs(url, inspectionOptions?.proxy),
         timeoutMs
       })
     } catch (err) {
-      const message = err instanceof Error ? err.message : String(err)
+      const message = redactProxyCredentials(err instanceof Error ? err.message : String(err))
       if (/ENOENT/.test(message)) {
         throw new AppError('DependencyError', 'yt-dlp is not available.')
       }
@@ -155,12 +174,20 @@ export function createYtDlpService(options: YtDlpServiceOptions): YtDlpService {
   }
 
   return {
-    async inspect(url: string): Promise<YtDlpMedia> {
-      return runInspection(url, buildInspectArgs)
+    async inspect(url: string, inspectionOptions?: { proxy?: ProxyConfig }): Promise<YtDlpMedia> {
+      return runInspection(url, inspectionOptions, buildInspectArgs)
     },
 
-    async inspectFlat(url: string): Promise<YtDlpMedia> {
-      return runInspection(url, buildPlaylistInspectArgs, parsePlaylistOutput)
+    async inspectFlat(
+      url: string,
+      inspectionOptions?: { proxy?: ProxyConfig }
+    ): Promise<YtDlpMedia> {
+      return runInspection(
+        url,
+        inspectionOptions,
+        buildPlaylistInspectArgs,
+        parsePlaylistOutput
+      )
     },
 
     startDownload(
@@ -185,7 +212,8 @@ export function createYtDlpService(options: YtDlpServiceOptions): YtDlpService {
               : undefined,
             ffmpegLocation,
             tempDirectory: downloadOptions.tempDirectory,
-            resume: downloadOptions.resume
+            resume: downloadOptions.resume,
+            proxy: downloadOptions.proxy
           }
         ),
         onStdout: (line) => handleLine(line, 'stdout'),
@@ -228,7 +256,9 @@ export function createYtDlpService(options: YtDlpServiceOptions): YtDlpService {
           }
         })
         .catch((err: unknown) => {
-          const message = err instanceof Error ? err.message : String(err)
+          const message = redactProxyCredentials(
+            err instanceof Error ? err.message : String(err)
+          )
           if (/ENOENT/.test(message)) {
             throw new AppError('DependencyError', 'yt-dlp is not available.')
           }
@@ -260,6 +290,13 @@ export function toInspectionError(result: ProcessResult): AppError {
     return new AppError(
       'DownloadError',
       'The media information could not be inspected in the requested format.',
+      detail
+    )
+  }
+  if (PROXY_FAILURE_PATTERNS.test(output)) {
+    return new AppError(
+      'NetworkError',
+      'Could not connect to the configured proxy. Check the proxy settings and try again.',
       detail
     )
   }
@@ -306,6 +343,13 @@ export function toDownloadError(
       detail
     )
   }
+  if (PROXY_FAILURE_PATTERNS.test(output)) {
+    return new AppError(
+      'NetworkError',
+      'Could not connect to the configured proxy. Check the proxy settings and try again.',
+      detail
+    )
+  }
   if (FILESYSTEM_FAILURE_PATTERNS.test(output)) {
     return new AppError('FilesystemError', 'yt-dlp could not write the downloaded file.', detail)
   }
@@ -343,6 +387,9 @@ const PERMANENT_FAILURE_PATTERNS =
 const TRANSIENT_FAILURE_PATTERNS =
   /HTTP Error (403|429|5\d\d)|\b429\b|too many requests|rate[- ]?limit|connection (reset|closed|refused|aborted|timed out)|timed out|read timed out|unable to download video data|unable to (fetch|extract) (data|media|webpage): (HTTP )?error|network is unreachable|getaddrinfo|name resolution|temporary failure in name resolution|name or service not known|eof occurred|tls handshake|handshake|ssl.*(reset|eof)|errno (11001|10054|10060)\b/i
 
+const PROXY_FAILURE_PATTERNS =
+  /proxy\s*(error|authentication required)|unable to connect to (the )?proxy|cannot connect to (the )?proxy|could not connect to (the )?proxy|tunnel connection failed|proxying failed|failed to establish (a )?proxy/i
+
 const FILESYSTEM_FAILURE_PATTERNS =
   /no space|disk full|no disk|permission|access denied|read-only file system|unable to write|error writing|destination (directory|folder|path)|invalid destination|no such file or directory|filename too long|errno (2|13|22|28|36)\b|winerror (3|5|112|123|206)\b/i
 
@@ -350,7 +397,11 @@ export function isTransientDownloadFailure(
   result: Pick<ProcessResult, 'stdout' | 'stderr'>
 ): boolean {
   const output = errorOutput(result)
-  if (PERMANENT_FAILURE_PATTERNS.test(output) || FILESYSTEM_FAILURE_PATTERNS.test(output)) {
+  if (
+    PERMANENT_FAILURE_PATTERNS.test(output) ||
+    FILESYSTEM_FAILURE_PATTERNS.test(output) ||
+    PROXY_FAILURE_PATTERNS.test(output)
+  ) {
     return false
   }
   return TRANSIENT_FAILURE_PATTERNS.test(output)
@@ -513,7 +564,7 @@ function extractErrorLine(stderr: string): string | undefined {
   for (const line of lines) {
     const trimmed = line.trim()
     if (/^ERROR:/i.test(trimmed)) {
-      return trimmed.replace(/^ERROR:\s*/i, '')
+      return redactProxyCredentials(trimmed.replace(/^ERROR:\s*/i, ''))
     }
   }
   return undefined
