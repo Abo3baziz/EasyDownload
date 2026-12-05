@@ -19,11 +19,9 @@ import { buildResolution, isRealCodec, resolvePlaylistFormat } from '../media/no
 import { createPersistentCollection } from '../persistence/persistent-collection'
 import { selectMergeSource } from './merge-format'
 import type { DownloadTempLocations } from './download-temp'
-import type {
-  DownloadMediaHandle,
-  DownloadMediaOptions,
-  YtDlpService
-} from '../ytdlp/ytdlp-service'
+import { createJobRegistry } from './job-registry'
+import { createQueueScheduler } from './queue-scheduler'
+import type { DownloadMediaOptions, YtDlpService } from '../ytdlp/ytdlp-service'
 import { isTransientDownloadFailure, toDownloadError } from '../ytdlp/ytdlp-service'
 import type { YtDlpMedia, YtDlpPlaylistEntry } from '../ytdlp/types'
 
@@ -81,39 +79,31 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
     options.getRetryDelayMs ??
     ((attempt: number) =>
       DEFAULT_RETRY_DELAYS[Math.min(attempt - 1, DEFAULT_RETRY_DELAYS.length - 1)])
-  const jobs = new Map<string, Download>()
-  const configs = new Map<string, DownloadOptions>()
-  const queue: string[] = []
-  const activeIds = new Set<string>()
-  const executionPromises = new Map<string, Promise<void>>()
-  const handles = new Map<string, DownloadMediaHandle>()
-  const mediaOptionsById = new Map<string, DownloadMediaOptions>()
-  const mediaMetaById = new Map<string, { id: string; title: string; extension: string }>()
-  const pauseRequests = new Set<string>()
-  const cancelRequests = new Set<string>()
-  const shutdownRequests = new Set<string>()
+  const registry = createJobRegistry({ now })
+  const scheduler = createQueueScheduler({
+    getConcurrencyLimit: options.getConcurrencyLimit,
+    getPlaylistId: (id) => registry.get(id)?.playlistId,
+    execute
+  })
   const listeners = new Set<(download: Download) => void>()
   const deleteListeners = new Set<(download: Download) => void>()
-  const transientAttempts = new Map<string, number>()
-  const retryTimers = new Map<string, ReturnType<typeof setTimeout>>()
-  let scheduleChain: Promise<void> = Promise.resolve()
   let suppressPersist = false
   const collection = createPersistentCollection<Download>({
     store: options.history,
     label: 'downloads',
     applyLoaded: async (records) => {
       for (const record of records) {
-        if (!jobs.has(record.id)) {
-          jobs.set(record.id, record)
+        if (!registry.has(record.id)) {
+          registry.set(record)
         }
       }
       await backfillMissingDestinations()
       await options.tempLocations?.prune(
-        [...jobs.values()]
+        [...registry.values()]
           .filter((download) => download.tempRetained === true)
           .map((download) => download.id)
       )
-      const historyCandidates = [...jobs.values()].filter(
+      const historyCandidates = [...registry.values()].filter(
         (download) => isTerminal(download.status) && !download.playlistId
       ).length
       if (historyCandidates > MAX_TERMINAL_HISTORY) {
@@ -127,11 +117,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
   })
 
   function getOrThrow(id: string): Download {
-    const download = jobs.get(id)
-    if (!download) {
-      throw new AppError('DownloadError', 'The download was not found.')
-    }
-    return download
+    return registry.getOrThrow(id)
   }
 
   function isTerminal(status: DownloadStatus): boolean {
@@ -139,7 +125,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
   }
 
   function isTerminalStatus(id: string): boolean {
-    const download = jobs.get(id)
+    const download = registry.get(id)
     return download !== undefined && isTerminal(download.status)
   }
 
@@ -147,7 +133,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
     records: Download[]
     pruned: Download[]
   }> {
-    const terminal = [...jobs.values()].filter((download) => isTerminal(download.status))
+    const terminal = [...registry.values()].filter((download) => isTerminal(download.status))
     const candidates = terminal.filter((download) => !download.playlistId)
     if (candidates.length <= MAX_TERMINAL_HISTORY) {
       return { records: terminal, pruned: [] }
@@ -184,7 +170,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
 
   async function applyHistoryPrune(pruned: Download[]): Promise<void> {
     for (const candidate of pruned) {
-      const current = jobs.get(candidate.id)
+      const current = registry.get(candidate.id)
       if (
         !current ||
         !isTerminal(current.status) ||
@@ -192,10 +178,10 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       ) {
         continue
       }
-      jobs.delete(current.id)
-      configs.delete(current.id)
-      mediaOptionsById.delete(current.id)
-      mediaMetaById.delete(current.id)
+      registry.delete(current.id)
+      registry.deleteConfig(current.id)
+      registry.deleteMediaOptions(current.id)
+      registry.deleteMediaMetadata(current.id)
       emitDelete(current)
       if (options.tempLocations) {
         await cleanupTemp(current.id)
@@ -209,7 +195,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
     }
     const exists = options.fileExistsAsync ?? (async (path: string) => !!options.fileExists?.(path))
     const missing: Download[] = []
-    for (const download of jobs.values()) {
+    for (const download of registry.values()) {
       if (download.status === 'completed' && download.destination) {
         if (!(await exists(download.destination))) {
           missing.push(download)
@@ -238,10 +224,10 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       ) {
         continue
       }
-      jobs.delete(download.id)
-      configs.delete(download.id)
-      mediaOptionsById.delete(download.id)
-      mediaMetaById.delete(download.id)
+      registry.delete(download.id)
+      registry.deleteConfig(download.id)
+      registry.deleteMediaOptions(download.id)
+      registry.deleteMediaMetadata(download.id)
       removed.push(download)
     }
     if (removed.length > 0) {
@@ -253,9 +239,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
   }
 
   function update(id: string, changes: Partial<Download>): Download {
-    const download = getOrThrow(id)
-    const updated: Download = { ...download, ...changes, updatedAt: now() }
-    jobs.set(id, updated)
+    const updated = registry.update(id, changes)
     emit(updated)
     if (isTerminal(updated.status) && !suppressPersist) {
       void collection.persist()
@@ -276,12 +260,12 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
   }
 
   function clearTransientRetry(id: string): void {
-    const timer = retryTimers.get(id)
+    const timer = registry.getRetryTimer(id)
     if (timer) {
       clearTimeout(timer)
-      retryTimers.delete(id)
+      registry.deleteRetryTimer(id)
     }
-    transientAttempts.delete(id)
+    registry.clearTransientAttempts(id)
   }
 
   function scheduleTransientRetry(id: string, attempts: number): void {
@@ -292,18 +276,16 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       retryCount: attempts
     })
     const timer = setTimeout(() => {
-      retryTimers.delete(id)
-      const current = jobs.get(id)
-      if (!current || cancelRequests.has(id) || pauseRequests.has(id)) {
-        transientAttempts.delete(id)
+      registry.deleteRetryTimer(id)
+      const current = registry.get(id)
+      if (!current || registry.isCancelRequested(id) || registry.isPauseRequested(id)) {
+        registry.clearTransientAttempts(id)
         return
       }
-      if (!queue.includes(id)) {
-        queue.push(id)
-      }
-      schedule()
+      scheduler.enqueue(id)
+      scheduler.schedule()
     }, getRetryDelayMs(attempts))
-    retryTimers.set(id, timer)
+    registry.setRetryTimer(id, timer)
   }
 
   async function cleanupFiles(destination: string | undefined): Promise<void> {
@@ -334,61 +316,8 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
     return options.getProxy ? options.getProxy() : undefined
   }
 
-  async function resolveConcurrencyLimit(): Promise<number> {
-    if (!options.getConcurrencyLimit) {
-      return 1
-    }
-    try {
-      const limit = await options.getConcurrencyLimit()
-      return Number.isFinite(limit) ? Math.max(1, Math.floor(limit)) : 1
-    } catch {
-      return 1
-    }
-  }
-
-  function schedule(): void {
-    scheduleChain = scheduleChain.then(executeNext).catch(() => undefined)
-  }
-
-  function canStartJob(id: string): boolean {
-    const download = jobs.get(id)
-    if (!download?.playlistId) {
-      return true
-    }
-    return !hasActivePlaylistEntry(download.playlistId)
-  }
-
-  function hasActivePlaylistEntry(playlistId: string): boolean {
-    for (const activeId of activeIds) {
-      const download = jobs.get(activeId)
-      if (download?.playlistId === playlistId) {
-        return true
-      }
-    }
-    return false
-  }
-
-  async function executeNext(): Promise<void> {
-    const limit = await resolveConcurrencyLimit()
-    while (queue.length > 0 && activeIds.size < limit) {
-      const index = queue.findIndex((id) => !activeIds.has(id) && canStartJob(id))
-      if (index === -1) {
-        break
-      }
-      const id = queue.splice(index, 1)[0] as string
-      activeIds.add(id)
-      const execution = execute(id).catch(() => undefined)
-      executionPromises.set(id, execution)
-      void execution.finally(() => {
-        executionPromises.delete(id)
-        activeIds.delete(id)
-        schedule()
-      })
-    }
-  }
-
   async function execute(id: string): Promise<void> {
-    const config = configs.get(id)
+    const config = registry.getConfig(id)
     if (!config) {
       update(id, {
         status: 'failed',
@@ -415,18 +344,18 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       }
     }
 
-    let mediaOptions = mediaOptionsById.get(id)
+    let mediaOptions = registry.getMediaOptions(id)
     if (!mediaOptions) {
       update(id, { status: 'inspecting', progress: {}, error: undefined })
       try {
         const media = proxy
           ? await options.ytDlp.inspect(config.url, { proxy })
           : await options.ytDlp.inspect(config.url)
-        if (cancelRequests.has(id)) {
+        if (registry.isCancelRequested(id)) {
           await finishCancelled(id)
           return
         }
-        if (pauseRequests.has(id)) {
+        if (registry.isPauseRequested(id)) {
           update(id, { status: 'paused' })
           return
         }
@@ -457,14 +386,14 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
             return
           }
           formatId = resolved.format_id
-          configs.set(id, { ...config, formatId })
+          registry.setConfig(id, { ...config, formatId })
         }
         mediaOptions = buildDownloadMediaOptions(config, media, formatId)
-        mediaOptionsById.set(id, mediaOptions)
+        registry.setMediaOptions(id, mediaOptions)
         const format = (media.formats ?? []).find(
           (candidate) => candidate?.format_id === formatId
         )
-        mediaMetaById.set(id, {
+        registry.setMediaMetadata(id, {
           id: media.id,
           title: media.title,
           extension: mediaOptions.mergeOutputFormat ?? format?.ext ?? 'mp4'
@@ -479,16 +408,16 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
           status: 'downloading'
         })
       } catch (err) {
-        if (cancelRequests.has(id)) {
+        if (registry.isCancelRequested(id)) {
           await finishCancelled(id)
-        } else if (!pauseRequests.has(id)) {
+        } else if (!registry.isPauseRequested(id)) {
           const appError = toAppError(err)
-          const attempts = transientAttempts.get(id) ?? 0
+          const attempts = registry.getTransientAttempts(id)
           if (appError.code === 'NetworkError' && attempts < MAX_TRANSIENT_RETRIES) {
-            transientAttempts.set(id, attempts + 1)
+            registry.setTransientAttempts(id, attempts + 1)
             scheduleTransientRetry(id, attempts + 1)
           } else {
-            transientAttempts.delete(id)
+            registry.clearTransientAttempts(id)
             update(id, { status: 'failed', error: appError.toPayload(), retryCount: undefined })
           }
         }
@@ -498,7 +427,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       update(id, { status: 'downloading', error: undefined })
     }
 
-    if (cancelRequests.has(id) || pauseRequests.has(id)) return
+    if (registry.isCancelRequested(id) || registry.isPauseRequested(id)) return
 
     if (mediaOptions.mergeAudio && options.checkFfmpeg) {
       let ffmpegAvailable = false
@@ -508,12 +437,12 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       } catch {
         ffmpegAvailable = false
       }
-      if (cancelRequests.has(id)) {
+      if (registry.isCancelRequested(id)) {
         await finishCancelled(id)
         return
       }
-      if (pauseRequests.has(id)) {
-        pauseRequests.delete(id)
+      if (registry.isPauseRequested(id)) {
+        registry.clearPause(id)
         update(id, { status: 'paused' })
         return
       }
@@ -535,14 +464,14 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       try {
         const tempDirectory = await options.tempLocations.prepare(id)
         mediaOptions = { ...mediaOptions, tempDirectory }
-        mediaOptionsById.set(id, mediaOptions)
+        registry.setMediaOptions(id, mediaOptions)
       } catch (err) {
-        if (cancelRequests.has(id)) {
+        if (registry.isCancelRequested(id)) {
           await finishCancelled(id)
           return
         }
-        if (pauseRequests.has(id)) {
-          pauseRequests.delete(id)
+        if (registry.isPauseRequested(id)) {
+          registry.clearPause(id)
           update(id, { status: 'paused' })
           return
         }
@@ -556,12 +485,12 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       }
     }
 
-    if (cancelRequests.has(id)) {
+    if (registry.isCancelRequested(id)) {
       await finishCancelled(id)
       return
     }
-    if (pauseRequests.has(id)) {
-      pauseRequests.delete(id)
+    if (registry.isPauseRequested(id)) {
+      registry.clearPause(id)
       update(id, { status: 'paused' })
       return
     }
@@ -570,30 +499,42 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       proxy ? { ...mediaOptions, proxy } : mediaOptions,
       {
         onProgress: (progress) => {
-          if (cancelRequests.has(id) || pauseRequests.has(id) || isTerminalStatus(id)) return
+          if (
+            registry.isCancelRequested(id) ||
+            registry.isPauseRequested(id) ||
+            isTerminalStatus(id)
+          ) {
+            return
+          }
           update(id, { progress, status: 'downloading', retryCount: undefined })
         },
         onPhase: (phase) => {
-          if (cancelRequests.has(id) || pauseRequests.has(id) || isTerminalStatus(id)) return
+          if (
+            registry.isCancelRequested(id) ||
+            registry.isPauseRequested(id) ||
+            isTerminalStatus(id)
+          ) {
+            return
+          }
           update(id, { status: phase === 'processing' ? 'processing' : 'downloading' })
         }
       }
     )
-    handles.set(id, handle)
+    registry.setHandle(id, handle)
 
     try {
       const result = await handle.result
-      if (result.cancelled || cancelRequests.has(id)) {
+      if (result.cancelled || registry.isCancelRequested(id)) {
         await finishCancelled(id, result.destination)
-      } else if (result.paused || pauseRequests.has(id)) {
-        pauseRequests.delete(id)
+      } else if (result.paused || registry.isPauseRequested(id)) {
+        registry.clearPause(id)
         if (result.destination) {
           update(id, { destination: result.destination })
         }
       } else if (result.exitCode === 0) {
         const destination = result.destination ?? (await deriveCompletedDestination(id))
         const fileSize = await readFileSize(destination)
-        transientAttempts.delete(id)
+        registry.clearTransientAttempts(id)
         update(id, {
           status: 'completed',
           progress: { percent: 100 },
@@ -608,12 +549,12 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
         }
       } else {
         const error = toDownloadError(result).toPayload()
-        const attempts = transientAttempts.get(id) ?? 0
+        const attempts = registry.getTransientAttempts(id)
         if (attempts < MAX_TRANSIENT_RETRIES && isTransientDownloadFailure(result)) {
-          transientAttempts.set(id, attempts + 1)
+          registry.setTransientAttempts(id, attempts + 1)
           scheduleTransientRetry(id, attempts + 1)
         } else {
-          transientAttempts.delete(id)
+          registry.clearTransientAttempts(id)
           update(id, {
             status: 'failed',
             error,
@@ -626,10 +567,10 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
         }
       }
     } catch (err) {
-      if (cancelRequests.has(id)) {
+      if (registry.isCancelRequested(id)) {
         await finishCancelled(id)
-      } else if (pauseRequests.has(id)) {
-        pauseRequests.delete(id)
+      } else if (registry.isPauseRequested(id)) {
+        registry.clearPause(id)
       } else {
         update(id, {
           status: 'failed',
@@ -642,12 +583,12 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
         }
       }
     } finally {
-      handles.delete(id)
+      registry.deleteHandle(id)
     }
   }
 
   async function finishCancelled(id: string, destination?: string): Promise<void> {
-    if (!shutdownRequests.has(id)) {
+    if (!registry.isShutdownRequested(id)) {
       await cleanupFiles(destination)
       if (options.tempLocations) {
         await cleanupTemp(id)
@@ -676,8 +617,8 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
   }
 
   async function deriveCompletedDestination(id: string): Promise<string | undefined> {
-    const meta = mediaMetaById.get(id)
-    const config = configs.get(id)
+    const meta = registry.getMediaMetadata(id)
+    const config = registry.getConfig(id)
     if (!meta || !config || !options.fileExists) {
       return undefined
     }
@@ -710,7 +651,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       return
     }
     let changed = false
-    for (const download of jobs.values()) {
+    for (const download of registry.values()) {
       if (download.status !== 'completed' || download.destination) {
         continue
       }
@@ -730,7 +671,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       if (!options.fileExists(destination)) {
         continue
       }
-      jobs.set(download.id, {
+      registry.set({
         ...download,
         destination,
         fileName: match.fileName,
@@ -812,7 +753,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
 
   function hasCompletedUrl(url: string): boolean {
     const normalized = normalizeUrl(url)
-    return [...jobs.values()].some(
+    return [...registry.values()].some(
       (download) =>
         download.status === 'completed' && normalizeUrl(download.url) === normalized
     )
@@ -820,7 +761,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
 
   function hasActiveUrl(url: string): boolean {
     const normalized = normalizeUrl(url)
-    return [...jobs.values()].some(
+    return [...registry.values()].some(
       (download) =>
         !isTerminal(download.status) && normalizeUrl(download.url) === normalized
     )
@@ -830,10 +771,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
     clearTransientRetry(id)
     const download = getOrThrow(id)
     if (download.status === 'queued') {
-      const index = queue.indexOf(id)
-      if (index >= 0) {
-        queue.splice(index, 1)
-      }
+      scheduler.dequeue(id)
       if (options.tempLocations) {
         await cleanupTemp(id)
       }
@@ -845,18 +783,15 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       })
     }
     if (download.status === 'paused') {
-      cancelRequests.add(id)
-      pauseRequests.delete(id)
+      registry.requestCancel(id)
+      registry.clearPause(id)
       await finishCancelled(id, download.destination)
       return getOrThrow(id)
     }
     if (ACTIVE_STATUSES.includes(download.status)) {
-      cancelRequests.add(id)
-      pauseRequests.delete(id)
-      const handle = handles.get(id)
-      if (handle) {
-        handle.cancel()
-      }
+      registry.requestCancel(id)
+      registry.clearPause(id)
+      registry.getHandle(id)?.cancel()
       return update(id, { status: 'cancelled', progress: {}, retryCount: undefined })
     }
     throw new AppError(
@@ -869,7 +804,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
     async create(optionsPayload: DownloadOptions): Promise<Download> {
       await collection.ensureLoaded()
       await pruneMissingFiles()
-      const alreadyDownloaded = [...jobs.values()].some(
+      const alreadyDownloaded = [...registry.values()].some(
         (download) =>
           download.status === 'completed' &&
           download.formatId === optionsPayload.formatId &&
@@ -881,7 +816,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
           'This video has already been downloaded in this format.'
         )
       }
-      const alreadyActive = [...jobs.values()].some(
+      const alreadyActive = [...registry.values()].some(
         (download) =>
           normalizeUrl(download.url) === normalizeUrl(optionsPayload.url) &&
           !isTerminal(download.status) &&
@@ -905,8 +840,8 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
         createdAt: now(),
         updatedAt: now()
       }
-      jobs.set(download.id, download)
-      configs.set(download.id, optionsPayload)
+      registry.set(download)
+      registry.setConfig(download.id, optionsPayload)
       emit(download)
       return download
     },
@@ -917,10 +852,8 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       if (download.status !== 'queued') {
         throw new AppError('DownloadError', `Cannot start a download in state "${download.status}".`)
       }
-      if (!queue.includes(id)) {
-        queue.push(id)
-      }
-      schedule()
+      scheduler.enqueue(id)
+      scheduler.schedule()
       return getOrThrow(id)
     },
 
@@ -930,8 +863,8 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       if (!ACTIVE_STATUSES.includes(download.status)) {
         throw new AppError('DownloadError', `Cannot pause a download in state "${download.status}".`)
       }
-      pauseRequests.add(id)
-      handles.get(id)?.pause?.()
+      registry.requestPause(id)
+      registry.getHandle(id)?.pause?.()
       return update(id, { status: 'paused' })
     },
 
@@ -941,17 +874,15 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       if (download.status !== 'paused') {
         throw new AppError('DownloadError', `Cannot resume a download in state "${download.status}".`)
       }
-      pauseRequests.delete(id)
-      cancelRequests.delete(id)
-      const existingOptions = mediaOptionsById.get(id)
+      registry.clearPause(id)
+      registry.clearCancel(id)
+      const existingOptions = registry.getMediaOptions(id)
       if (existingOptions) {
-        mediaOptionsById.set(id, { ...existingOptions, resume: true })
+        registry.setMediaOptions(id, { ...existingOptions, resume: true })
       }
       update(id, { status: 'queued', error: undefined })
-      if (!queue.includes(id)) {
-        queue.push(id)
-      }
-      schedule()
+      scheduler.enqueue(id)
+      scheduler.schedule()
       return getOrThrow(id)
     },
 
@@ -969,13 +900,13 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
           `Cannot retry a download in state "${download.status}".`
         )
       }
-      const config = configs.get(id) ?? configFromDownload(download)
-      configs.set(id, config)
-      cancelRequests.delete(id)
-      pauseRequests.delete(id)
+      const config = registry.getConfig(id) ?? configFromDownload(download)
+      registry.setConfig(id, config)
+      registry.clearCancel(id)
+      registry.clearPause(id)
       clearTransientRetry(id)
-      mediaOptionsById.delete(id)
-      mediaMetaById.delete(id)
+      registry.deleteMediaOptions(id)
+      registry.deleteMediaMetadata(id)
       update(id, {
         status: 'queued',
         progress: {},
@@ -983,11 +914,9 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
         retryCount: undefined,
         tempRetained: undefined
       })
-      if (!queue.includes(id)) {
-        queue.push(id)
-      }
+      scheduler.enqueue(id)
       void collection.persist()
-      schedule()
+      scheduler.schedule()
       return getOrThrow(id)
     },
 
@@ -1007,7 +936,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
           'This playlist does not contain any downloadable videos.'
         )
       }
-      const playlistActive = [...jobs.values()].some(
+      const playlistActive = [...registry.values()].some(
         (download) => download.playlistId === playlistId && !isTerminal(download.status)
       )
       if (playlistActive) {
@@ -1073,8 +1002,8 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
           createdAt: now(),
           updatedAt: now()
         }
-        jobs.set(download.id, download)
-        configs.set(download.id, {
+        registry.set(download)
+        registry.setConfig(download.id, {
           url: entry.url,
           directory: playlistDirectory,
           playlistId,
@@ -1086,9 +1015,9 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
           preset: playlistOptions.preset
         })
         emit(download)
-        queue.push(download.id)
+        scheduler.enqueue(download.id)
       }
-      schedule()
+      scheduler.schedule()
       return {
         playlistId,
         created: candidates.length,
@@ -1099,7 +1028,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
 
     async cancelPlaylist(playlistId: string): Promise<void> {
       await collection.ensureLoaded()
-      const targets = [...jobs.values()]
+      const targets = [...registry.values()]
         .filter((download) => download.playlistId === playlistId)
         .map((download) => download.id)
       await Promise.allSettled(targets.map((id) => doCancel(id)))
@@ -1107,7 +1036,7 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
 
     async remove(id: string): Promise<Download | undefined> {
       await collection.ensureLoaded()
-      let download = jobs.get(id)
+      let download = registry.get(id)
       if (!download) {
         return undefined
       }
@@ -1118,10 +1047,10 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
         )
       }
 
-      const execution = executionPromises.get(id)
+      const execution = scheduler.getExecution(id)
       if (execution) {
         await execution
-        download = jobs.get(id)
+        download = registry.get(id)
         if (!download) {
           return undefined
         }
@@ -1133,38 +1062,33 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
         }
       }
 
-      const config = configs.get(id)
-      const mediaOptions = mediaOptionsById.get(id)
-      const wasPaused = pauseRequests.delete(id)
-      const wasCancelled = cancelRequests.delete(id)
+      const config = registry.getConfig(id)
+      const mediaOptions = registry.getMediaOptions(id)
+      const wasPaused = registry.isPauseRequested(id)
+      const wasCancelled = registry.isCancelRequested(id)
+      registry.clearPause(id)
+      registry.clearCancel(id)
       clearTransientRetry(id)
-      const queueIndex = queue.indexOf(id)
+      const queueIndex = scheduler.dequeue(id)
 
-      jobs.delete(id)
-      configs.delete(id)
-      mediaOptionsById.delete(id)
-      mediaMetaById.delete(id)
-      handles.delete(id)
-      if (queueIndex >= 0) {
-        queue.splice(queueIndex, 1)
-      }
+      registry.forget(id)
 
       if (!(await collection.persist())) {
-        jobs.set(id, download)
+        registry.set(download)
         if (config) {
-          configs.set(id, config)
+          registry.setConfig(id, config)
         }
         if (mediaOptions) {
-          mediaOptionsById.set(id, mediaOptions)
+          registry.setMediaOptions(id, mediaOptions)
         }
         if (wasPaused) {
-          pauseRequests.add(id)
+          registry.requestPause(id)
         }
         if (wasCancelled) {
-          cancelRequests.add(id)
+          registry.requestCancel(id)
         }
         if (queueIndex >= 0) {
-          queue.splice(queueIndex, 0, id)
+          scheduler.enqueueAt(id, queueIndex)
         }
         throw new AppError('FilesystemError', 'Failed to delete the download history entry.')
       }
@@ -1182,13 +1106,13 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
     async list(): Promise<Download[]> {
       await collection.ensureLoaded()
       await pruneMissingFiles()
-      return [...jobs.values()]
+      return [...registry.values()]
     },
 
     async getKnownDirectories(): Promise<string[]> {
       await collection.ensureLoaded()
       const directories = new Set<string>()
-      for (const download of jobs.values()) {
+      for (const download of registry.values()) {
         if (
           download.status !== 'completed' ||
           !download.directory ||
@@ -1210,11 +1134,11 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
 
     async clearQueue(): Promise<Download[]> {
       await collection.ensureLoaded()
-      const targets = [...jobs.values()]
+      const targets = [...registry.values()]
         .filter((download) => download.status === 'queued')
         .map((download) => download.id)
       if (targets.length === 0) {
-        return [...jobs.values()]
+        return [...registry.values()]
       }
       suppressPersist = true
       try {
@@ -1223,52 +1147,46 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
         suppressPersist = false
       }
       await collection.persist()
-      return [...jobs.values()]
+      return [...registry.values()]
     },
 
     async clearHistory(): Promise<Download[]> {
       await collection.ensureLoaded()
       const cleared: string[] = []
-      for (const [id, download] of jobs) {
+      for (const [id, download] of registry.entries()) {
         if (isTerminal(download.status)) {
-          jobs.delete(id)
+          registry.delete(id)
           cleared.push(id)
         }
       }
       await collection.persist()
       await Promise.allSettled(cleared.map((id) => cleanupTemp(id)))
-      return [...jobs.values()]
+      return [...registry.values()]
     },
 
     async shutdown(): Promise<void> {
       await collection.ensureLoaded()
-      for (const timer of retryTimers.values()) {
-        clearTimeout(timer)
-      }
-      retryTimers.clear()
-      transientAttempts.clear()
+      registry.clearRetryTimers()
+      registry.clearTransientAttempts()
       const preserveTemp = new Set<string>(
-        [...jobs.values()]
+        [...registry.values()]
           .filter((download) => download.tempRetained === true)
           .map((download) => download.id)
       )
-      for (const [id, download] of [...jobs]) {
+      for (const [id, download] of [...registry.entries()]) {
         if (download.status === 'queued') {
-          const index = queue.indexOf(id)
-          if (index >= 0) {
-            queue.splice(index, 1)
-          }
+          scheduler.dequeue(id)
           update(id, { status: 'cancelled', progress: {}, retryCount: undefined })
           continue
         }
         if (download.status === 'paused') {
           // A paused job may still have a live inspection. Cancel it so the
           // download cannot start during quit, but keep partial files for Retry.
-          shutdownRequests.add(id)
+          registry.requestShutdown(id)
           preserveTemp.add(id)
-          pauseRequests.delete(id)
-          cancelRequests.add(id)
-          handles.get(id)?.cancel()
+          registry.clearPause(id)
+          registry.requestCancel(id)
+          registry.getHandle(id)?.cancel()
           update(id, {
             status: 'cancelled',
             progress: {},
@@ -1280,20 +1198,17 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
         if (!ACTIVE_STATUSES.includes(download.status)) {
           continue
         }
-        cancelRequests.add(id)
-        pauseRequests.delete(id)
-        handles.get(id)?.cancel()
+        registry.requestCancel(id)
+        registry.clearPause(id)
+        registry.getHandle(id)?.cancel()
         update(id, { status: 'cancelled', progress: {} })
       }
-      await Promise.allSettled([...executionPromises.values()])
+      await scheduler.waitForAll()
       // An inspection failure may have scheduled a retry while settling.
-      for (const timer of retryTimers.values()) {
-        clearTimeout(timer)
-      }
-      retryTimers.clear()
-      transientAttempts.clear()
+      registry.clearRetryTimers()
+      registry.clearTransientAttempts()
       await Promise.allSettled(
-        [...jobs.values()]
+        [...registry.values()]
           .filter((download) => !preserveTemp.has(download.id))
           .map((download) => cleanupTemp(download.id))
       )
