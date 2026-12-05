@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AppSettings } from '../../shared/types/settings'
 import type { PreloadApi } from '../../shared/types/preload'
+import { PreferencesProvider } from '../state/preferencesState'
 import { SettingsPage, parseConcurrencyLimit } from './SettingsPage'
 
 function createApiMock(): PreloadApi {
@@ -70,6 +71,11 @@ describe('SettingsPage', () => {
   beforeEach(() => {
     api = createApiMock()
     window.mediaDownloader = api
+  })
+
+  afterEach(() => {
+    document.documentElement.lang = 'en'
+    document.documentElement.dir = 'ltr'
   })
 
   it('renders the settings form after loading', async () => {
@@ -251,6 +257,40 @@ describe('SettingsPage', () => {
         expect.objectContaining({ direction: 'rtl' })
       )
     })
+  })
+
+  it('saves the selected language and switches the interface without a restart', async () => {
+    api.updateSettings = vi.fn().mockResolvedValue({
+      ok: true,
+      data: { ...defaultSettings(), language: 'ar' }
+    })
+    render(
+      <PreferencesProvider>
+        <SettingsPage />
+      </PreferencesProvider>
+    )
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('Download directory')).toHaveValue('C:\\Downloads')
+    })
+
+    const languageGroup = screen.getByRole('radiogroup', { name: 'Language' })
+    expect(within(languageGroup).getByLabelText('System')).toBeChecked()
+
+    fireEvent.click(within(languageGroup).getByLabelText('العربية'))
+    fireEvent.click(screen.getByRole('button', { name: 'Save settings' }))
+
+    await waitFor(() => {
+      expect(api.updateSettings).toHaveBeenCalledWith(
+        expect.objectContaining({ language: 'ar' })
+      )
+    })
+    await waitFor(() => {
+      expect(document.documentElement.lang).toBe('ar')
+    })
+    expect(document.documentElement.dir).toBe('rtl')
+    expect(screen.getByRole('heading', { name: 'الإعدادات' })).toBeInTheDocument()
+    expect(screen.getByLabelText('مجلد التنزيل')).toHaveValue('C:\\Downloads')
   })
 
   it('shows an inline error when directory selection fails', async () => {
