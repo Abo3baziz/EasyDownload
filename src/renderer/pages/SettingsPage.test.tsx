@@ -53,6 +53,7 @@ function defaultSettings(): AppSettings {
     notificationsEnabled: true,
     concurrencyLimit: 2,
     theme: 'system',
+    language: 'system',
     direction: 'system',
     proxy: {
       enabled: false,

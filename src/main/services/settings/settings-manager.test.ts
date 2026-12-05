@@ -10,6 +10,7 @@ const defaults: AppSettings = {
   notificationsEnabled: true,
   concurrencyLimit: 1,
   theme: 'system',
+  language: 'system',
   direction: 'system',
   proxy: {
     enabled: false,
@@ -51,6 +52,7 @@ describe('createSettingsManager', () => {
         notificationsEnabled: false,
         concurrencyLimit: 3,
         theme: 'dark',
+        language: 'ar',
         direction: 'rtl',
         proxy: PROXY_SETTINGS
       }
@@ -137,6 +139,7 @@ describe('createSettingsManager', () => {
         notificationsEnabled: false,
         concurrencyLimit: 4,
         theme: 'dark',
+        language: 'ar',
         direction: 'rtl',
         proxy: PROXY_SETTINGS
       })
@@ -146,6 +149,7 @@ describe('createSettingsManager', () => {
         notificationsEnabled: false,
         concurrencyLimit: 4,
         theme: 'dark',
+        language: 'ar',
         direction: 'rtl',
         proxy: PROXY_SETTINGS
       })
@@ -177,6 +181,7 @@ describe('createSettingsManager', () => {
         notificationsEnabled: false,
         concurrencyLimit: 3,
         theme: defaults.theme,
+        language: defaults.language,
         direction: defaults.direction,
         proxy: defaults.proxy
       })
@@ -267,6 +272,13 @@ describe('sanitizePersistedSettings', () => {
     expect(sanitizePersistedSettings({ direction: 'sideways' })).toEqual({})
   })
 
+  it('accepts only known language preferences', () => {
+    expect(sanitizePersistedSettings({ language: 'system' })).toEqual({ language: 'system' })
+    expect(sanitizePersistedSettings({ language: 'en' })).toEqual({ language: 'en' })
+    expect(sanitizePersistedSettings({ language: 'ar' })).toEqual({ language: 'ar' })
+    expect(sanitizePersistedSettings({ language: 'fr' })).toEqual({})
+  })
+
   it('keeps a valid proxy configuration', () => {
     expect(sanitizePersistedSettings({ proxy: PROXY_SETTINGS })).toEqual({
       proxy: PROXY_SETTINGS
@@ -306,6 +318,7 @@ describe('proxy persistence', () => {
         notificationsEnabled: true,
         concurrencyLimit: 1,
         theme: 'system',
+        language: 'system',
         direction: 'system',
         proxy: PROXY_SETTINGS
       })

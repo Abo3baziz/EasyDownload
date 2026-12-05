@@ -2,6 +2,7 @@ export const DEFAULT_SETTINGS = {
   notificationsEnabled: true,
   concurrencyLimit: 1,
   theme: 'system',
+  language: 'system',
   direction: 'system',
   minConcurrencyLimit: 1,
   maxConcurrencyLimit: 10

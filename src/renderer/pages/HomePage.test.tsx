@@ -169,7 +169,7 @@ describe('HomePage', () => {
     )
     window.mediaDownloader.getSettings = vi.fn().mockResolvedValue({
       ok: true,
-      data: { downloadDirectory: 'C:\\Downloads', notificationsEnabled: true, concurrencyLimit: 1, theme: 'system', direction: 'system', proxy: { enabled: false, url: '', username: '', password: '' } }
+      data: { downloadDirectory: 'C:\\Downloads', notificationsEnabled: true, concurrencyLimit: 1, theme: 'system', language: 'system', direction: 'system', proxy: { enabled: false, url: '', username: '', password: '' } }
     })
     window.mediaDownloader.startDownload = vi.fn().mockResolvedValue({
       ok: true,
@@ -232,7 +232,7 @@ describe('HomePage', () => {
     )
     window.mediaDownloader.getSettings = vi.fn().mockResolvedValue({
       ok: true,
-      data: { downloadDirectory: 'C:\\Downloads', notificationsEnabled: true, concurrencyLimit: 1, theme: 'system', direction: 'system', proxy: { enabled: false, url: '', username: '', password: '' } }
+      data: { downloadDirectory: 'C:\\Downloads', notificationsEnabled: true, concurrencyLimit: 1, theme: 'system', language: 'system', direction: 'system', proxy: { enabled: false, url: '', username: '', password: '' } }
     })
     window.mediaDownloader.downloadPlaylist = vi.fn().mockResolvedValue({
       ok: true,
@@ -265,7 +265,7 @@ describe('HomePage', () => {
     )
     window.mediaDownloader.getSettings = vi.fn().mockResolvedValue({
       ok: true,
-      data: { downloadDirectory: 'C:\\Downloads', notificationsEnabled: true, concurrencyLimit: 1, theme: 'system', direction: 'system', proxy: { enabled: false, url: '', username: '', password: '' } }
+      data: { downloadDirectory: 'C:\\Downloads', notificationsEnabled: true, concurrencyLimit: 1, theme: 'system', language: 'system', direction: 'system', proxy: { enabled: false, url: '', username: '', password: '' } }
     })
     window.mediaDownloader.downloadPlaylist = vi.fn().mockResolvedValue({
       ok: true,
@@ -427,7 +427,7 @@ describe('HomePage', () => {
     )
     window.mediaDownloader.getSettings = vi.fn().mockResolvedValue({
       ok: true,
-      data: { downloadDirectory: 'C:\\Downloads', notificationsEnabled: true, concurrencyLimit: 1, theme: 'system', direction: 'system', proxy: { enabled: false, url: '', username: '', password: '' } }
+      data: { downloadDirectory: 'C:\\Downloads', notificationsEnabled: true, concurrencyLimit: 1, theme: 'system', language: 'system', direction: 'system', proxy: { enabled: false, url: '', username: '', password: '' } }
     })
     window.mediaDownloader.downloadPlaylist = vi.fn().mockResolvedValue({
       ok: true,
@@ -481,7 +481,7 @@ describe('HomePage', () => {
     )
     window.mediaDownloader.getSettings = vi.fn().mockResolvedValue({
       ok: true,
-      data: { downloadDirectory: 'C:\\Downloads', notificationsEnabled: true, concurrencyLimit: 1, theme: 'system', direction: 'system', proxy: { enabled: false, url: '', username: '', password: '' } }
+      data: { downloadDirectory: 'C:\\Downloads', notificationsEnabled: true, concurrencyLimit: 1, theme: 'system', language: 'system', direction: 'system', proxy: { enabled: false, url: '', username: '', password: '' } }
     })
     window.mediaDownloader.downloadPlaylist = vi.fn().mockResolvedValue({
       ok: false,
@@ -508,7 +508,7 @@ describe('HomePage', () => {
     )
     window.mediaDownloader.getSettings = vi.fn().mockResolvedValue({
       ok: true,
-      data: { downloadDirectory: 'C:\\Downloads', notificationsEnabled: true, concurrencyLimit: 1, theme: 'system', direction: 'system', proxy: { enabled: false, url: '', username: '', password: '' } }
+      data: { downloadDirectory: 'C:\\Downloads', notificationsEnabled: true, concurrencyLimit: 1, theme: 'system', language: 'system', direction: 'system', proxy: { enabled: false, url: '', username: '', password: '' } }
     })
     window.mediaDownloader.startDownload = vi.fn().mockResolvedValue({
       ok: true,
@@ -543,7 +543,7 @@ describe('HomePage', () => {
     )
     window.mediaDownloader.getSettings = vi.fn().mockResolvedValue({
       ok: true,
-      data: { downloadDirectory: 'C:\\Downloads', notificationsEnabled: true, concurrencyLimit: 1, theme: 'system', direction: 'system', proxy: { enabled: false, url: '', username: '', password: '' } }
+      data: { downloadDirectory: 'C:\\Downloads', notificationsEnabled: true, concurrencyLimit: 1, theme: 'system', language: 'system', direction: 'system', proxy: { enabled: false, url: '', username: '', password: '' } }
     })
     window.mediaDownloader.startDownload = vi.fn().mockResolvedValue({
       ok: true,
@@ -582,7 +582,7 @@ describe('HomePage', () => {
     )
     window.mediaDownloader.getSettings = vi.fn().mockResolvedValue({
       ok: true,
-      data: { downloadDirectory: 'C:\\Downloads', notificationsEnabled: true, concurrencyLimit: 1, theme: 'system', direction: 'system', proxy: { enabled: false, url: '', username: '', password: '' } }
+      data: { downloadDirectory: 'C:\\Downloads', notificationsEnabled: true, concurrencyLimit: 1, theme: 'system', language: 'system', direction: 'system', proxy: { enabled: false, url: '', username: '', password: '' } }
     })
     window.mediaDownloader.startDownload = vi.fn().mockResolvedValue({
       ok: true,
@@ -625,7 +625,7 @@ describe('HomePage', () => {
     )
     window.mediaDownloader.getSettings = vi.fn().mockResolvedValue({
       ok: true,
-      data: { downloadDirectory: 'C:\\Downloads', notificationsEnabled: true, concurrencyLimit: 1, theme: 'system', direction: 'system', proxy: { enabled: false, url: '', username: '', password: '' } }
+      data: { downloadDirectory: 'C:\\Downloads', notificationsEnabled: true, concurrencyLimit: 1, theme: 'system', language: 'system', direction: 'system', proxy: { enabled: false, url: '', username: '', password: '' } }
     })
     window.mediaDownloader.startDownload = vi.fn().mockResolvedValue({
       ok: true,
@@ -671,7 +671,7 @@ describe('HomePage', () => {
     )
     window.mediaDownloader.getSettings = vi.fn().mockResolvedValue({
       ok: true,
-      data: { downloadDirectory: 'C:\\Downloads', notificationsEnabled: true, concurrencyLimit: 1, theme: 'system', direction: 'system', proxy: { enabled: false, url: '', username: '', password: '' } }
+      data: { downloadDirectory: 'C:\\Downloads', notificationsEnabled: true, concurrencyLimit: 1, theme: 'system', language: 'system', direction: 'system', proxy: { enabled: false, url: '', username: '', password: '' } }
     })
     window.mediaDownloader.startDownload = vi.fn().mockResolvedValue({
       ok: false,
@@ -699,7 +699,7 @@ describe('HomePage', () => {
     )
     window.mediaDownloader.getSettings = vi.fn().mockResolvedValue({
       ok: true,
-      data: { downloadDirectory: 'C:\\Downloads', notificationsEnabled: true, concurrencyLimit: 1, theme: 'system', direction: 'system', proxy: { enabled: false, url: '', username: '', password: '' } }
+      data: { downloadDirectory: 'C:\\Downloads', notificationsEnabled: true, concurrencyLimit: 1, theme: 'system', language: 'system', direction: 'system', proxy: { enabled: false, url: '', username: '', password: '' } }
     })
     window.mediaDownloader.startDownload = vi.fn().mockResolvedValue({
       ok: false,

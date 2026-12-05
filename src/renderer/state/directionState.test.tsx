@@ -13,6 +13,7 @@ function settingsResult(direction: string) {
       notificationsEnabled: true,
       concurrencyLimit: 1,
       theme: 'system',
+      language: 'system',
       direction,
       proxy: { enabled: false, url: '', username: '', password: '' }
     }

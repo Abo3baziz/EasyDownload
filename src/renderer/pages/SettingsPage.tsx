@@ -152,6 +152,7 @@ export function SettingsPage() {
         notificationsEnabled: settings.notificationsEnabled,
         concurrencyLimit: settings.concurrencyLimit,
         theme: settings.theme,
+        language: settings.language,
         direction: settings.direction,
         proxy: settings.proxy
       })

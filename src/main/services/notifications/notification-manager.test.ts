@@ -9,6 +9,7 @@ const SETTINGS: AppSettings = {
   notificationsEnabled: true,
   concurrencyLimit: 1,
   theme: 'system',
+  language: 'system',
   direction: 'system',
   proxy: {
     enabled: false,

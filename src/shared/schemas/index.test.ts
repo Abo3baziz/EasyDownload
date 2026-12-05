@@ -63,6 +63,7 @@ describe('settingsPreferencesSchema', () => {
       notificationsEnabled: true,
       concurrencyLimit: 1,
       theme: 'system',
+      language: 'system',
       direction: 'system',
       proxy: PROXY
     })
@@ -74,6 +75,7 @@ describe('settingsPreferencesSchema', () => {
       notificationsEnabled: false,
       concurrencyLimit: 3,
       theme: 'dark',
+      language: 'ar',
       direction: 'rtl',
       proxy: PROXY
     })
@@ -85,6 +87,19 @@ describe('settingsPreferencesSchema', () => {
       notificationsEnabled: false,
       concurrencyLimit: 3,
       theme: 'sepia',
+      language: 'system',
+      direction: 'system',
+      proxy: PROXY
+    })
+    expect(result.success).toBe(false)
+  })
+
+  it('rejects an unknown language', () => {
+    const result = settingsPreferencesSchema.safeParse({
+      notificationsEnabled: false,
+      concurrencyLimit: 3,
+      theme: 'system',
+      language: 'fr',
       direction: 'system',
       proxy: PROXY
     })
@@ -96,7 +111,19 @@ describe('settingsPreferencesSchema', () => {
       notificationsEnabled: false,
       concurrencyLimit: 3,
       theme: 'system',
+      language: 'system',
       direction: 'sideways',
+      proxy: PROXY
+    })
+    expect(result.success).toBe(false)
+  })
+
+  it('requires a language preference', () => {
+    const result = settingsPreferencesSchema.safeParse({
+      notificationsEnabled: false,
+      concurrencyLimit: 3,
+      theme: 'system',
+      direction: 'system',
       proxy: PROXY
     })
     expect(result.success).toBe(false)
@@ -107,6 +134,7 @@ describe('settingsPreferencesSchema', () => {
       notificationsEnabled: false,
       concurrencyLimit: 3,
       theme: 'system',
+      language: 'system',
       proxy: PROXY
     })
     expect(result.success).toBe(false)
@@ -117,6 +145,7 @@ describe('settingsPreferencesSchema', () => {
       notificationsEnabled: false,
       concurrencyLimit: 3,
       theme: 'dark',
+      language: 'system',
       direction: 'system'
     })
     expect(result.success).toBe(false)

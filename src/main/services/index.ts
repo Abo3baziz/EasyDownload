@@ -94,6 +94,7 @@ export function createServices(deps: ServicesDeps): Services {
     notificationsEnabled: DEFAULT_SETTINGS.notificationsEnabled,
     concurrencyLimit: DEFAULT_SETTINGS.concurrencyLimit,
     theme: DEFAULT_SETTINGS.theme,
+    language: DEFAULT_SETTINGS.language,
     direction: DEFAULT_SETTINGS.direction,
     proxy: { ...DEFAULT_PROXY_SETTINGS }
   }
