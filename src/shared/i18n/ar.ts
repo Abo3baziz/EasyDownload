@@ -264,6 +264,7 @@ export const ar: Record<TranslationKey, string> = {
   'menu.about': 'حول EasyDownload',
   'menu.aboutDescription':
     'أداة تنزيل وسائط محلية أولًا لـ YouTube وغيرها من المواقع المدعومة.',
+  'menu.bringAllToFront': 'إظهار الكل في المقدمة',
   'menu.close': 'إغلاق',
   'menu.copy': 'نسخ',
   'menu.cut': 'قص',
@@ -285,6 +286,7 @@ export const ar: Record<TranslationKey, string> = {
   'menu.version': 'الإصدار {version}',
   'menu.view': 'عرض',
   'menu.window': 'نافذة',
+  'menu.zoom': 'تكبير النافذة',
   'menu.zoomIn': 'تكبير',
   'menu.zoomOut': 'تصغير',
 

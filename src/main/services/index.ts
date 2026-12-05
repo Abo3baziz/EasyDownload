@@ -56,6 +56,7 @@ export interface ServicesDeps {
   isPackaged: boolean
   resourcesPath: string
   appPath: string
+  getSystemLanguages: () => readonly string[]
 }
 
 export function createServices(deps: ServicesDeps): Services {
@@ -118,6 +119,7 @@ export function createServices(deps: ServicesDeps): Services {
   const notifications = createNotificationManager({
     isSupported: () => Notification.isSupported(),
     getSettings: () => settings.load(),
+    getSystemLanguages: deps.getSystemLanguages,
     show: (title, body) => {
       new Notification({ title, body }).show()
     }

@@ -269,6 +269,7 @@ export const en = {
   'menu.about': 'About EasyDownload',
   'menu.aboutDescription':
     'A local-first media downloader for YouTube and other supported sites.',
+  'menu.bringAllToFront': 'Bring All to Front',
   'menu.close': 'Close',
   'menu.copy': 'Copy',
   'menu.cut': 'Cut',
@@ -290,6 +291,7 @@ export const en = {
   'menu.version': 'Version {version}',
   'menu.view': 'View',
   'menu.window': 'Window',
+  'menu.zoom': 'Zoom',
   'menu.zoomIn': 'Zoom In',
   'menu.zoomOut': 'Zoom Out',
 
