@@ -10,6 +10,7 @@ const defaults: AppSettings = {
   notificationsEnabled: true,
   concurrencyLimit: 1,
   theme: 'system',
+  direction: 'system',
   proxy: {
     enabled: false,
     url: '',
@@ -50,6 +51,7 @@ describe('createSettingsManager', () => {
         notificationsEnabled: false,
         concurrencyLimit: 3,
         theme: 'dark',
+        direction: 'rtl',
         proxy: PROXY_SETTINGS
       }
       await manager.save(updated)
@@ -135,6 +137,7 @@ describe('createSettingsManager', () => {
         notificationsEnabled: false,
         concurrencyLimit: 4,
         theme: 'dark',
+        direction: 'rtl',
         proxy: PROXY_SETTINGS
       })
 
@@ -143,6 +146,7 @@ describe('createSettingsManager', () => {
         notificationsEnabled: false,
         concurrencyLimit: 4,
         theme: 'dark',
+        direction: 'rtl',
         proxy: PROXY_SETTINGS
       })
       await expect(manager.load()).resolves.toEqual(updated)
@@ -173,6 +177,7 @@ describe('createSettingsManager', () => {
         notificationsEnabled: false,
         concurrencyLimit: 3,
         theme: defaults.theme,
+        direction: defaults.direction,
         proxy: defaults.proxy
       })
     })
@@ -255,6 +260,13 @@ describe('sanitizePersistedSettings', () => {
     expect(sanitizePersistedSettings({ theme: 'sepia' })).toEqual({})
   })
 
+  it('accepts only known layout direction preferences', () => {
+    expect(sanitizePersistedSettings({ direction: 'system' })).toEqual({ direction: 'system' })
+    expect(sanitizePersistedSettings({ direction: 'ltr' })).toEqual({ direction: 'ltr' })
+    expect(sanitizePersistedSettings({ direction: 'rtl' })).toEqual({ direction: 'rtl' })
+    expect(sanitizePersistedSettings({ direction: 'sideways' })).toEqual({})
+  })
+
   it('keeps a valid proxy configuration', () => {
     expect(sanitizePersistedSettings({ proxy: PROXY_SETTINGS })).toEqual({
       proxy: PROXY_SETTINGS
@@ -294,6 +306,7 @@ describe('proxy persistence', () => {
         notificationsEnabled: true,
         concurrencyLimit: 1,
         theme: 'system',
+        direction: 'system',
         proxy: PROXY_SETTINGS
       })
 

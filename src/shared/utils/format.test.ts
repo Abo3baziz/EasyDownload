@@ -41,6 +41,12 @@ describe('formatDate', () => {
     expect(formatDate(new Date(2026, 7, 12, 23, 30).getTime())).toBe('2026-08-12')
   })
 
+  it('uses the active locale when one is provided', () => {
+    const timestamp = new Date(2026, 7, 12, 12, 0).getTime()
+    expect(formatDate(timestamp, 'de-DE')).toBe('12.08.2026')
+    expect(formatDate(timestamp, 'ar-EG')).toMatch(/[\u0600-\u06FF]/)
+  })
+
   it('returns an empty string for missing or invalid values', () => {
     expect(formatDate()).toBe('')
     expect(formatDate(null)).toBe('')

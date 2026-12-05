@@ -63,6 +63,7 @@ describe('settingsPreferencesSchema', () => {
       notificationsEnabled: true,
       concurrencyLimit: 1,
       theme: 'system',
+      direction: 'system',
       proxy: PROXY
     })
     expect(result.success).toBe(false)
@@ -73,6 +74,7 @@ describe('settingsPreferencesSchema', () => {
       notificationsEnabled: false,
       concurrencyLimit: 3,
       theme: 'dark',
+      direction: 'rtl',
       proxy: PROXY
     })
     expect(result.success).toBe(true)
@@ -83,6 +85,28 @@ describe('settingsPreferencesSchema', () => {
       notificationsEnabled: false,
       concurrencyLimit: 3,
       theme: 'sepia',
+      direction: 'system',
+      proxy: PROXY
+    })
+    expect(result.success).toBe(false)
+  })
+
+  it('rejects an unknown layout direction', () => {
+    const result = settingsPreferencesSchema.safeParse({
+      notificationsEnabled: false,
+      concurrencyLimit: 3,
+      theme: 'system',
+      direction: 'sideways',
+      proxy: PROXY
+    })
+    expect(result.success).toBe(false)
+  })
+
+  it('requires a layout direction', () => {
+    const result = settingsPreferencesSchema.safeParse({
+      notificationsEnabled: false,
+      concurrencyLimit: 3,
+      theme: 'system',
       proxy: PROXY
     })
     expect(result.success).toBe(false)
@@ -92,7 +116,8 @@ describe('settingsPreferencesSchema', () => {
     const result = settingsPreferencesSchema.safeParse({
       notificationsEnabled: false,
       concurrencyLimit: 3,
-      theme: 'dark'
+      theme: 'dark',
+      direction: 'system'
     })
     expect(result.success).toBe(false)
   })

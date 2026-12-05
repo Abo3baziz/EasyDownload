@@ -264,8 +264,14 @@ function MediaDetails({
         />
         <div className="media-heading">
           <p className="media-kind">Video</p>
-          <h2>{media.title}</h2>
-          {meta.length > 0 && <p className="media-meta">{meta.join(' · ')}</p>}
+          <h2>
+            <bdi dir="auto">{media.title}</bdi>
+          </h2>
+          {meta.length > 0 && (
+            <p className="media-meta">
+              <bdi dir="auto">{meta.join(' · ')}</bdi>
+            </p>
+          )}
         </div>
       </div>
 
@@ -368,8 +374,14 @@ function PlaylistCard({
         />
         <div className="media-heading">
           <p className="media-kind">Playlist</p>
-          <h2>{playlist.title}</h2>
-          {meta.length > 0 && <p className="media-meta">{meta.join(' · ')}</p>}
+          <h2>
+            <bdi dir="auto">{playlist.title}</bdi>
+          </h2>
+          {meta.length > 0 && (
+            <p className="media-meta">
+              <bdi dir="auto">{meta.join(' · ')}</bdi>
+            </p>
+          )}
         </div>
       </div>
 

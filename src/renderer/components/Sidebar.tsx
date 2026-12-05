@@ -129,7 +129,7 @@ export function Sidebar({ section, onNavigate }: SidebarProps) {
         title={collapsed ? 'Show sidebar' : 'Hide sidebar'}
         onClick={() => setCollapsed((current) => !current)}
       >
-        {collapsed ? <SidebarOpenIcon /> : <SidebarCloseIcon />}
+        {collapsed ? <SidebarOpenIcon className="icon-directional" /> : <SidebarCloseIcon className="icon-directional" />}
         <span className="sidebar-label">Hide sidebar</span>
       </button>
     </nav>

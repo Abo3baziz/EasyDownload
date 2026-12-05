@@ -26,7 +26,7 @@ function createApiMock(): PreloadApi {
     openFileLocation: vi.fn(),
     getSettings: vi.fn().mockResolvedValue({
       ok: true,
-      data: { downloadDirectory: '', notificationsEnabled: true, concurrencyLimit: 1, theme: 'system' }
+      data: { downloadDirectory: '', notificationsEnabled: true, concurrencyLimit: 1, theme: 'system', direction: 'system', proxy: { enabled: false, url: '', username: '', password: '' } }
     }),
     updateSettings: vi.fn(),
     getDependencies: vi.fn().mockResolvedValue({
@@ -250,7 +250,7 @@ describe('App', () => {
     })
     window.mediaDownloader.getSettings = vi.fn().mockResolvedValue({
       ok: true,
-      data: { downloadDirectory: 'C:\\Downloads', notificationsEnabled: true, concurrencyLimit: 1, theme: 'system' }
+      data: { downloadDirectory: 'C:\\Downloads', notificationsEnabled: true, concurrencyLimit: 1, theme: 'system', direction: 'system', proxy: { enabled: false, url: '', username: '', password: '' } }
     })
     window.mediaDownloader.startDownload = vi.fn().mockResolvedValue({
       ok: true,

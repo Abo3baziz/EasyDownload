@@ -2,16 +2,31 @@ import { useEffect, useState } from 'react'
 import type { DependencyStatus } from '../../shared/types/dependencies'
 import type { AppError } from '../../shared/types/errors'
 import { DEFAULT_SETTINGS } from '../../shared/constants/defaults'
-import type { AppSettings, ThemePreference } from '../../shared/types/settings'
+import type { AppSettings, DirectionPreference, ThemePreference } from '../../shared/types/settings'
 import { proxySettingsError } from '../../shared/utils/proxy'
 import { ErrorAlert } from '../components/ErrorAlert'
 import { useMediaDownloader } from '../hooks/useMediaDownloader'
 import { useTheme } from '../state/themeState'
+import { useDirection } from '../state/directionState'
 
 const THEME_OPTIONS: ReadonlyArray<{ value: ThemePreference; label: string; hint: string }> = [
   { value: 'system', label: 'System', hint: 'Follow the operating system.' },
   { value: 'light', label: 'Light', hint: 'The Quiet Desk light palette.' },
   { value: 'dark', label: 'Dark', hint: 'Reduced glare in low light.' }
+]
+
+const DIRECTION_OPTIONS: ReadonlyArray<{
+  value: DirectionPreference
+  label: string
+  hint: string
+}> = [
+  { value: 'system', label: 'System', hint: 'Follow the operating system language.' },
+  { value: 'ltr', label: 'Left to right', hint: 'Standard layout for English.' },
+  {
+    value: 'rtl',
+    label: 'Right to left',
+    hint: 'For Arabic, Hebrew, Persian, and other RTL languages.'
+  }
 ]
 
 export function parseConcurrencyLimit(raw: string): number {
@@ -28,6 +43,7 @@ export function parseConcurrencyLimit(raw: string): number {
 export function SettingsPage() {
   const api = useMediaDownloader()
   const { applyPreference } = useTheme()
+  const { applyPreference: applyDirection } = useDirection()
   const [settings, setSettings] = useState<AppSettings | null>(null)
   const [dependencies, setDependencies] = useState<DependencyStatus[] | null>(null)
   const [dependencyError, setDependencyError] = useState<AppError | null>(null)
@@ -136,11 +152,13 @@ export function SettingsPage() {
         notificationsEnabled: settings.notificationsEnabled,
         concurrencyLimit: settings.concurrencyLimit,
         theme: settings.theme,
+        direction: settings.direction,
         proxy: settings.proxy
       })
       if (result.ok) {
         setSettings(result.data)
         applyPreference(result.data.theme)
+        applyDirection(result.data.direction)
         setSaved(true)
       } else {
         setSaveError(result.error)
@@ -202,7 +220,7 @@ export function SettingsPage() {
         <section className="settings-panel" aria-labelledby="settings-appearance-heading">
           <div className="settings-panel-heading">
             <h2 id="settings-appearance-heading">Appearance</h2>
-            <p>Match the system or choose a theme.</p>
+            <p>Match the system or choose a theme and layout direction.</p>
           </div>
           <div className="theme-options" role="radiogroup" aria-label="Theme">
             {THEME_OPTIONS.map((option) => (
@@ -226,6 +244,39 @@ export function SettingsPage() {
                 </span>
               </label>
             ))}
+          </div>
+          <div className="field settings-direction">
+            <span id="settings-direction-label">Layout direction</span>
+            <div
+              className="theme-options"
+              role="radiogroup"
+              aria-labelledby="settings-direction-label"
+            >
+              {DIRECTION_OPTIONS.map((option) => (
+                <label
+                  key={option.value}
+                  className={
+                    settings.direction === option.value ? 'theme-option selected' : 'theme-option'
+                  }
+                >
+                  <input
+                    type="radio"
+                    name="direction"
+                    value={option.value}
+                    checked={settings.direction === option.value}
+                    aria-label={option.label}
+                    onChange={() => setSettings({ ...settings, direction: option.value })}
+                  />
+                  <span className="theme-option-copy">
+                    <span className="theme-option-label">{option.label}</span>
+                    <span className="theme-option-hint">{option.hint}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+            <span className="field-hint">
+              Interface text stays in English; this controls the layout direction.
+            </span>
           </div>
           <p className="field-hint">Applied when you save settings.</p>
         </section>

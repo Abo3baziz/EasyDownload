@@ -381,6 +381,7 @@ Settings should include:
 * Whether desktop notifications are enabled.
 * Download concurrency limit where supported.
 * Theme preference (follow the system, light, or dark).
+* Layout direction preference (follow the system, left-to-right, or right-to-left).
 * Dependency management preferences where applicable.
 
 Settings must be persisted locally.

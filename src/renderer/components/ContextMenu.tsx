@@ -66,7 +66,9 @@ export function ContextMenu({ x, y, items, onClose }: ContextMenuProps) {
 
   const width = 216
   const height = items.length * 34 + 12
-  const left = Math.min(x, window.innerWidth - width - 8)
+  const isRtl = document.documentElement.dir === 'rtl'
+  const maxLeft = Math.max(8, window.innerWidth - width - 8)
+  const left = isRtl ? Math.min(Math.max(8, x - width), maxLeft) : Math.min(x, maxLeft)
   const top = Math.min(y, window.innerHeight - height - 8)
 
   return createPortal(
