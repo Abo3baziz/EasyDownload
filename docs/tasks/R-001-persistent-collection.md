@@ -1,6 +1,6 @@
 # R-001: Extract shared persistent-collection abstraction
 
-- **Status:** In Review
+- **Status:** Done
 - **Priority:** Medium
 - **Category:** Refactoring
 - **Branch:** `refactor/persistent-collection`
@@ -34,5 +34,5 @@ Three near-identical implementations of `ensureLoaded` + memoized load promise +
 
 ## Acceptance Criteria
 
-- [ ] Single implementation of load/persist lifecycle used by all three managers.
-- [ ] Behavior-preserving; existing manager tests pass unmodified (or with minimal updates).
+- [x] Single implementation of load/persist lifecycle used by all three managers.
+- [x] Behavior-preserving; existing manager tests pass unmodified (or with minimal updates).

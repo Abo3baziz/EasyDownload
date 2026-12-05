@@ -26,6 +26,7 @@
 - Reconciled `docs/tasks/` with shipped work: B-001, B-019–B-035, E-009–E-016, S-003, S-004, R-007, and F-001 are now marked Done; R-001, R-002, and E-008 were linked to issues #62, #63, and #61.
 - Clarified FR-018 and documented the settings and yt-dlp proxy integration.
 - Documented layout direction, RTL mirroring, bidirectional text behavior, and the remaining English-only interface copy in `docs/DESIGN.md`; updated the architecture and settings requirement.
+- Marked R-001 (shared persistent-collection lifecycle) and R-002 (job registry and queue scheduler) Done after their pull requests merged.
 
 ## 2026-12-04 (v1.5.0)
 

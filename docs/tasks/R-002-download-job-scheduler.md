@@ -1,6 +1,6 @@
 # R-002: Extract job registry/scheduler from DownloadManager
 
-- **Status:** In Review
+- **Status:** Done
 - **Priority:** Medium
 - **Category:** Refactoring
 - **Branch:** `refactor/download-job-scheduler`
@@ -35,5 +35,5 @@ Download job state lives in `JobRegistry`, and queue scheduling lives in `QueueS
 
 ## Acceptance Criteria
 
-- [ ] DownloadManager reduced to orchestration over extracted modules.
-- [ ] All existing download-manager tests pass; new tests cover cancel/retry/pause interleavings.
+- [x] DownloadManager reduced to orchestration over extracted modules.
+- [x] All existing download-manager tests pass; new tests cover cancel/retry/pause interleavings.

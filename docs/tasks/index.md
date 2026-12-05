@@ -67,8 +67,8 @@ Each task has its own file. Update the Status column here when a task changes st
 
 | ID    | Title                                                        | Priority | Status | Task File                                          |
 | ----- | ------------------------------------------------------------ | -------- | ------ | -------------------------------------------------- |
-| R-001 | Extract shared persistent-collection abstraction              | Medium   | In Review ([#62](https://github.com/Abo3baziz/EasyDownload/issues/62)) | [R-001-persistent-collection.md](R-001-persistent-collection.md) |
-| R-002 | Extract job registry/scheduler from DownloadManager           | Medium   | In Review ([#63](https://github.com/Abo3baziz/EasyDownload/issues/63)) | [R-002-download-job-scheduler.md](R-002-download-job-scheduler.md) |
+| R-001 | Extract shared persistent-collection abstraction              | Medium   | Done   | [R-001-persistent-collection.md](R-001-persistent-collection.md) |
+| R-002 | Extract job registry/scheduler from DownloadManager           | Medium   | Done   | [R-002-download-job-scheduler.md](R-002-download-job-scheduler.md) |
 | R-003 | Create shared DownloadStateProvider for renderer              | Medium   | Done   | [R-003-download-state-provider.md](R-003-download-state-provider.md) |
 | R-004 | Collapse duplicated action handlers and alert markup          | Low      | Done   | [R-004-renderer-handler-deduplication.md](R-004-renderer-handler-deduplication.md) |
 | R-005 | Remove dead code (spawnProcess, FfmpegService.merge, isPathInside decision) | Low | Done | [R-005-remove-dead-code.md](R-005-remove-dead-code.md) |
@@ -106,6 +106,4 @@ Each task has its own file. Update the Status column here when a task changes st
 
 ## Remaining Work
 
-- R-001 — extract the shared persistent-collection lifecycle ([#62](https://github.com/Abo3baziz/EasyDownload/issues/62)).
-- R-002 — extract the job registry and queue scheduler ([#63](https://github.com/Abo3baziz/EasyDownload/issues/63)).
 - E-008 — bundle or detect a JavaScript runtime for yt-dlp ([#61](https://github.com/Abo3baziz/EasyDownload/issues/61)).
