@@ -972,6 +972,80 @@ describe('createYtDlpService.startDownload', () => {
     expect(onProgress.mock.calls.map(([progress]) => progress.percent)).toEqual([25, 50, 54, 100])
   })
 
+  it('starts at zero when the first stream is complete before progress begins', async () => {
+    const { processes } = createStreamingProcesses({
+      stderr:
+        '[download] 100% of 10.00MiB\n' +
+        '[download]   8% of 2.00MiB\n' +
+        '[download]  40% of 2.00MiB\n' +
+        '[download] 100% of 2.00MiB\n'
+    })
+    const onProgress = vi.fn()
+    const service = createYtDlpService({ processes })
+
+    await service
+      .startDownload(
+        {
+          url: 'https://example.com/watch?v=1',
+          formatId: '137',
+          directory: 'D:\\Downloads',
+          mergeAudio: true
+        },
+        { onProgress }
+      )
+      .result
+
+    expect(onProgress.mock.calls.map(([progress]) => progress.percent)).toEqual([0, 8, 40, 100])
+  })
+
+  it('keeps the full range for the remaining stream when its destination is reported', async () => {
+    const { processes } = createStreamingProcesses({
+      stderr:
+        '[download] Destination: D:\\Downloads\\Example.f137.mp4\n' +
+        '[download] 100% of 10.00MiB\n' +
+        '[download] Destination: D:\\Downloads\\Example.f251.webm\n' +
+        '[download]  25% of 2.00MiB\n'
+    })
+    const onProgress = vi.fn()
+    const service = createYtDlpService({ processes })
+
+    await service
+      .startDownload(
+        {
+          url: 'https://example.com/watch?v=1',
+          formatId: '137',
+          directory: 'D:\\Downloads',
+          mergeAudio: true
+        },
+        { onProgress }
+      )
+      .result
+
+    expect(onProgress.mock.calls.map(([progress]) => progress.percent)).toEqual([0, 25])
+  })
+
+  it('advances when a remaining stream resumes near completion without a destination', async () => {
+    const { processes } = createStreamingProcesses({
+      stderr: '[download] 100% of 10.00MiB\n[download]  96% of 2.00MiB\n'
+    })
+    const onProgress = vi.fn()
+    const service = createYtDlpService({ processes })
+
+    await service
+      .startDownload(
+        {
+          url: 'https://example.com/watch?v=1',
+          formatId: '137',
+          directory: 'D:\\Downloads',
+          mergeAudio: true
+        },
+        { onProgress }
+      )
+      .result
+
+    expect(onProgress.mock.calls.map(([progress]) => progress.percent)).toEqual([0, 96])
+  })
+
   it('reports the final merged file as the destination for merged downloads', async () => {
     const { processes } = createStreamingProcesses({
       exitCode: 0,
