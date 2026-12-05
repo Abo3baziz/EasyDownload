@@ -56,6 +56,7 @@ Unit tests target isolated modules and functions.
 Cover:
 
 * URL validation.
+* Proxy URL validation and proxy argument construction.
 * Format normalization.
 * yt-dlp output parsing.
 * FFmpeg argument construction and progress parsing.
@@ -84,7 +85,8 @@ Cover:
 * Queue behavior (FR-012).
 * History persistence (FR-013).
 * Retry behavior (FR-014).
-* Settings persistence (FR-016).
+* Settings persistence (FR-016), including proxy validation and fallback.
+* Proxy application to inspection and download arguments (FR-018).
 * Notification Manager behavior (FR-015).
 * Conversion Manager behavior (convert / audio extraction, progress, cancellation).
 * Playlist downloads (FR-020): flat playlist inspection parsing, preset-to-format resolution, fan-out job creation with playlist tagging and subfolder derivation, skip of already-downloaded/duplicate entries, per-entry failure isolation, and playlist-level cancellation.
@@ -104,6 +106,7 @@ Cover:
 * Error display.
 * Progress visualization.
 * Format selection.
+* Settings save validation and error display.
 
 Renderer tests must not access the filesystem or spawn processes.
 

@@ -407,11 +407,17 @@ The chosen behavior must never write outside the selected download directory.
 
 ## FR-018 — Proxy / Network Configuration
 
-The application should allow optional proxy configuration for network operations.
+The application must allow optional proxy configuration for network operations.
 
-Proxy settings must be passed safely to yt-dlp.
+Settings must include an enable/disable preference, a proxy URL, and optional authentication.
 
-Proxy support may be deferred to a future version.
+Proxy URLs must be validated before use and restricted to HTTP, HTTPS, SOCKS4, SOCKS4A, SOCKS5, and SOCKS5H.
+
+Proxy settings must be passed safely to yt-dlp for metadata inspection, playlist inspection, and downloads.
+
+Proxy credentials must never appear in logs, error messages, download history, or other persisted data outside the settings file.
+
+Enabling, changing, or disabling the proxy must apply to subsequent operations without restarting the application.
 
 ---
 
@@ -879,6 +885,7 @@ Agents working on this project must:
 * Desktop notifications (FR-015)
 * Application settings (FR-016)
 * Filename collision handling (FR-017)
+* Proxy / network configuration (FR-018)
 
 ## P2 — Future
 
@@ -888,7 +895,6 @@ Agents working on this project must:
 * Subtitle downloads
 * Advanced presets
 * Multi-download concurrency
-* Proxy / network configuration (FR-018)
 * Application and dependency auto-updates (FR-019)
 
 ---
