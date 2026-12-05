@@ -200,6 +200,7 @@ export function createYtDlpService(options: YtDlpServiceOptions): YtDlpService {
       let streamDestination: string | undefined
       let streamIndex = 0
       let previousStreamPercent: number | undefined
+      let firstStreamSkipped = false
 
       const started = options.processes.startStreaming(ytDlpCommand, {
         args: buildDownloadArgs(
@@ -248,16 +249,28 @@ export function createYtDlpService(options: YtDlpServiceOptions): YtDlpService {
         const progress = parseProgressLine(line)
         if (progress) {
           if (downloadOptions.mergeAudio && progress.percent !== undefined) {
+            const streamPercent = progress.percent
+            if (streamIndex === 0 && previousStreamPercent === undefined && streamPercent >= 99) {
+              firstStreamSkipped = true
+            }
             if (
               streamIndex === 0 &&
               previousStreamPercent !== undefined &&
               previousStreamPercent >= 99 &&
-              progress.percent < 95
+              streamPercent < 95
             ) {
               streamIndex = 1
             }
-            previousStreamPercent = progress.percent
-            progress.percent = (streamIndex * 100 + progress.percent) / 2
+            previousStreamPercent = streamPercent
+            progress.percent = firstStreamSkipped
+              ? streamIndex === 0
+                ? 0
+                : streamPercent
+              : (streamIndex * 100 + streamPercent) / 2
+            if (firstStreamSkipped && streamIndex === 0) {
+              delete progress.downloadedBytes
+              delete progress.totalBytes
+            }
           }
           callbacks?.onPhase?.('downloading')
           callbacks?.onProgress?.(progress)

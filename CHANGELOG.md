@@ -4,7 +4,7 @@
 
 ### Fixed
 
-- Merged downloads now advance beyond 50% when yt-dlp omits the second stream's `Destination` line.
+- Merged downloads start at 0% when the first stream is already complete, and keep advancing when yt-dlp omits the second stream's `Destination` line.
 
 ## 2026-12-05 (v1.6.0)
 
