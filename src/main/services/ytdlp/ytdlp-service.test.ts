@@ -77,6 +77,57 @@ describe('buildInspectArgs', () => {
       url
     ])
   })
+
+  it('passes the proxy as a single argument before the URL', () => {
+    const url = 'https://example.com/watch?v=123'
+    expect(buildInspectArgs(url, { url: 'http://127.0.0.1:8080' })).toEqual([
+      '--dump-json',
+      '--no-playlist',
+      '--skip-download',
+      '--no-warnings',
+      '--encoding',
+      'utf-8',
+      '--proxy',
+      'http://127.0.0.1:8080/',
+      url
+    ])
+  })
+
+  it('includes percent-encoded proxy authentication', () => {
+    const args = buildInspectArgs('https://example.com/watch?v=123', {
+      url: 'http://proxy.example.com:8080',
+      username: 'user',
+      password: 'p@ss word'
+    })
+    expect(args).toContain('http://user:p%40ss%20word@proxy.example.com:8080/')
+  })
+
+  it('omits the proxy argument for an invalid proxy URL', () => {
+    const args = buildInspectArgs('https://example.com/watch?v=123', {
+      url: 'file:///C:/proxy'
+    })
+    expect(args).not.toContain('--proxy')
+  })
+})
+
+describe('buildPlaylistInspectArgs', () => {
+  it('passes the proxy to flat playlist inspection', () => {
+    const args = buildPlaylistInspectArgs('https://example.com/playlist?list=1', {
+      url: 'socks5://proxy.example.com:1080'
+    })
+    expect(args).toEqual([
+      '--dump-single-json',
+      '--flat-playlist',
+      '--skip-download',
+      '--no-warnings',
+      '--no-call-home',
+      '--encoding',
+      'utf-8',
+      '--proxy',
+      'socks5://proxy.example.com:1080',
+      'https://example.com/playlist?list=1'
+    ])
+  })
 })
 
 describe('createYtDlpService.inspect', () => {
@@ -87,6 +138,22 @@ describe('createYtDlpService.inspect', () => {
     await expect(service.inspect('https://example.com/watch?v=abc123')).resolves.toEqual(SAMPLE_JSON)
     expect(processes.runToCompletion).toHaveBeenCalledWith('yt-dlp', {
       args: buildInspectArgs('https://example.com/watch?v=abc123'),
+      timeoutMs: 60_000
+    })
+  })
+
+  it('passes the configured proxy to inspection', async () => {
+    const processes = createMockProcesses(successResult(JSON.stringify(SAMPLE_JSON)))
+    const service = createYtDlpService({ processes })
+
+    await service.inspect('https://example.com/watch?v=abc123', {
+      proxy: { url: 'http://127.0.0.1:8080' }
+    })
+
+    expect(processes.runToCompletion).toHaveBeenCalledWith('yt-dlp', {
+      args: buildInspectArgs('https://example.com/watch?v=abc123', {
+        url: 'http://127.0.0.1:8080'
+      }),
       timeoutMs: 60_000
     })
   })
@@ -343,6 +410,34 @@ describe('buildDownloadArgs', () => {
     expect(args).toContain('temp:C:\\Temp\\job-1')
   })
 
+  it('passes the proxy to downloads', () => {
+    const args = buildDownloadArgs('https://example.com/watch?v=1', '137', 'D:\\Downloads', {
+      proxy: {
+        url: 'http://proxy.example.com:8080',
+        username: 'user',
+        password: 'secret'
+      }
+    })
+    expect(args).toEqual([
+      '--newline',
+      '--no-playlist',
+      '--progress',
+      '--encoding',
+      'utf-8',
+      '--proxy',
+      'http://user:secret@proxy.example.com:8080/',
+      '-f',
+      '137',
+      '-o',
+      '%(title)s [%(id)s] [137].%(ext)s',
+      '--paths',
+      'home:D:\\Downloads',
+      '--print',
+      'after_move:filepath',
+      'https://example.com/watch?v=1'
+    ])
+  })
+
   it('selects best audio without forcing a container when merging has no output format', () => {
     const args = buildDownloadArgs('https://example.com/watch?v=1', '248', 'D:\\Downloads', {
       merge: {}
@@ -538,6 +633,24 @@ describe('toDownloadError', () => {
       message: '[foo] 123: Unexpected failure'
     })
   })
+
+  it('reports proxy connection failures without retrying', () => {
+    expect(toDownloadError(result('ERROR: Unable to connect to proxy')).code).toBe('NetworkError')
+    expect(
+      toDownloadError(result('ERROR: proxy authentication required')).code
+    ).toBe('NetworkError')
+    expect(isTransientDownloadFailure(result('ERROR: Unable to connect to proxy'))).toBe(false)
+  })
+
+  it('removes proxy credentials from error details', () => {
+    const error = toDownloadError(
+      result('ERROR: Unable to connect to proxy http://user:secret@proxy.example.com:8080')
+    )
+    expect(error.details).toBe(
+      'Unable to connect to proxy http://[redacted]@proxy.example.com:8080'
+    )
+    expect(String(error.details)).not.toContain('secret')
+  })
 })
 
 describe('isTransientDownloadFailure', () => {
@@ -656,6 +769,21 @@ describe('toInspectionError', () => {
     expect(
       toInspectionError(result('ERROR: Unable to download webpage: HTTP Error 404')).code
     ).toBe('DownloadError')
+  })
+
+  it('reports proxy connection failures with clear guidance', () => {
+    expect(toInspectionError(result('ERROR: Unable to connect to proxy')).message).toMatch(
+      /configured proxy/i
+    )
+  })
+
+  it('removes proxy credentials from inspection error details', () => {
+    const error = toInspectionError(
+      result('ERROR: Unable to connect to proxy http://user:secret@proxy.example.com:8080')
+    )
+    expect(error.details).toBe(
+      'Unable to connect to proxy http://[redacted]@proxy.example.com:8080'
+    )
   })
 })
 

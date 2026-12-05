@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path'
 import type { Conversion } from '../../shared/types/conversion'
 import type { AppSettings } from '../../shared/types/settings'
 import { DEFAULT_PROXY_SETTINGS, DEFAULT_SETTINGS } from '../../shared/constants/defaults'
+import { toProxyConfig } from '../../shared/utils/proxy'
 import type { ConversionManager } from './conversion/conversion-manager'
 import { createConversionManager } from './conversion/conversion-manager'
 import type { DependencyManager } from './dependencies/dependency-manager'
@@ -100,6 +101,7 @@ export function createServices(deps: ServicesDeps): Services {
     defaults: settingsDefaults,
     resolveDirectory: files.resolveDirectory
   })
+  const getProxy = async () => toProxyConfig((await settings.load()).proxy)
   const history = createHistoryManager({ dir: deps.userDataDir })
   const inspectionHistory = createInspectionHistoryManager({
     history: createJsonStore({
@@ -129,7 +131,7 @@ export function createServices(deps: ServicesDeps): Services {
     },
     statFile
   })
-  const media = createMediaService({ dependencies, ytDlp })
+  const media = createMediaService({ dependencies, ytDlp, getProxy })
   const downloads = createDownloadManager({
     ytDlp,
     checkFfmpeg: () => dependencies.checkFfmpeg(),
@@ -145,6 +147,7 @@ export function createServices(deps: ServicesDeps): Services {
       }
     },
     getConcurrencyLimit: async () => (await settings.load()).concurrencyLimit,
+    getProxy,
     fileExistsAsync: async (path) => {
       try {
         await access(path)

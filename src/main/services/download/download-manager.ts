@@ -9,6 +9,7 @@ import type {
   PlaylistStartResult
 } from '../../../shared/types/download'
 import type { DependencyStatus } from '../../../shared/types/dependencies'
+import type { ProxyConfig } from '../../../shared/utils/proxy'
 import { normalizeUrl } from '../../../shared/utils/url'
 import { AppError, toAppError } from '../../utils/errors'
 import { sanitizeFilename, sanitizeYtDlpFilename } from '../../utils/filename'
@@ -54,6 +55,7 @@ export interface DownloadManagerOptions {
   fileExistsAsync?: (path: string) => Promise<boolean>
   listDirectory?: (path: string) => Promise<string[]>
   getConcurrencyLimit?: () => number | Promise<number>
+  getProxy?: () => ProxyConfig | undefined | Promise<ProxyConfig | undefined>
   getRetryDelayMs?: (attempt: number) => number
   tempLocations?: DownloadTempLocations
   getProtectedHistoryInputs?: () => Promise<Set<string>>
@@ -353,6 +355,10 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
     }
   }
 
+  async function resolveProxy(): Promise<ProxyConfig | undefined> {
+    return options.getProxy ? options.getProxy() : undefined
+  }
+
   async function resolveConcurrencyLimit(): Promise<number> {
     if (!options.getConcurrencyLimit) {
       return 1
@@ -417,11 +423,30 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       return
     }
 
+    let proxy: ProxyConfig | undefined
+    if (options.getProxy) {
+      try {
+        proxy = await resolveProxy()
+      } catch {
+        update(id, {
+          status: 'failed',
+          error: new AppError(
+            'UnknownError',
+            'The proxy settings could not be loaded. Check the settings and try again.'
+          ).toPayload(),
+          retryCount: undefined
+        })
+        return
+      }
+    }
+
     let mediaOptions = mediaOptionsById.get(id)
     if (!mediaOptions) {
       update(id, { status: 'inspecting', progress: {}, error: undefined })
       try {
-        const media = await options.ytDlp.inspect(config.url)
+        const media = proxy
+          ? await options.ytDlp.inspect(config.url, { proxy })
+          : await options.ytDlp.inspect(config.url)
         if (cancelRequests.has(id)) {
           await finishCancelled(id)
           return
@@ -566,16 +591,19 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
       return
     }
 
-    const handle = options.ytDlp.startDownload(mediaOptions, {
-      onProgress: (progress) => {
-        if (cancelRequests.has(id) || pauseRequests.has(id) || isTerminalStatus(id)) return
-        update(id, { progress, status: 'downloading', retryCount: undefined })
-      },
-      onPhase: (phase) => {
-        if (cancelRequests.has(id) || pauseRequests.has(id) || isTerminalStatus(id)) return
-        update(id, { status: phase === 'processing' ? 'processing' : 'downloading' })
+    const handle = options.ytDlp.startDownload(
+      proxy ? { ...mediaOptions, proxy } : mediaOptions,
+      {
+        onProgress: (progress) => {
+          if (cancelRequests.has(id) || pauseRequests.has(id) || isTerminalStatus(id)) return
+          update(id, { progress, status: 'downloading', retryCount: undefined })
+        },
+        onPhase: (phase) => {
+          if (cancelRequests.has(id) || pauseRequests.has(id) || isTerminalStatus(id)) return
+          update(id, { status: phase === 'processing' ? 'processing' : 'downloading' })
+        }
       }
-    })
+    )
     handles.set(id, handle)
 
     try {
@@ -991,7 +1019,10 @@ export function createDownloadManager(options: DownloadManagerOptions): Download
     async downloadPlaylist(playlistOptions: PlaylistDownloadOptions): Promise<PlaylistStartResult> {
       await ensureLoaded()
       await pruneMissingFiles()
-      const raw = await options.ytDlp.inspectFlat(playlistOptions.url)
+      const proxy = options.getProxy ? await resolveProxy() : undefined
+      const raw = proxy
+        ? await options.ytDlp.inspectFlat(playlistOptions.url, { proxy })
+        : await options.ytDlp.inspectFlat(playlistOptions.url)
       const playlistId = raw.id
       const playlistTitle = raw.title
       const entries = normalizePlaylistEntries(raw.entries ?? [])

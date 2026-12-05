@@ -1,4 +1,5 @@
 import type { InspectionResult, PlaylistInfo } from '../../../shared/types/media'
+import type { ProxyConfig } from '../../../shared/utils/proxy'
 import { isValidMediaUrl } from '../../../shared/utils/url'
 import { AppError } from '../../utils/errors'
 import type { DependencyManager } from '../dependencies/dependency-manager'
@@ -13,6 +14,7 @@ export interface MediaService {
 export interface MediaServiceOptions {
   dependencies: DependencyManager
   ytDlp: YtDlpService
+  getProxy?: () => ProxyConfig | undefined | Promise<ProxyConfig | undefined>
 }
 
 export function createMediaService(options: MediaServiceOptions): MediaService {
@@ -27,7 +29,10 @@ export function createMediaService(options: MediaServiceOptions): MediaService {
         throw new AppError('DependencyError', 'yt-dlp is not available.')
       }
 
-      const raw = await options.ytDlp.inspectFlat(url)
+      const proxy = options.getProxy ? await options.getProxy() : undefined
+      const raw = proxy
+        ? await options.ytDlp.inspectFlat(url, { proxy })
+        : await options.ytDlp.inspectFlat(url)
       if (isPlaylist(raw)) {
         return { kind: 'playlist', playlist: normalizePlaylist(raw) }
       }
