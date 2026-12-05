@@ -122,7 +122,7 @@ describe('SettingsPage', () => {
     })
     render(<SettingsPage />)
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('DependencyError')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Missing dependency')
     expect(screen.getByLabelText('Download directory')).toHaveValue('C:\\Downloads')
     expect(screen.getByRole('button', { name: 'Save settings' })).toBeInTheDocument()
   })
@@ -131,7 +131,7 @@ describe('SettingsPage', () => {
     api.getDependencies = vi.fn().mockRejectedValue(new Error('IPC unavailable'))
     render(<SettingsPage />)
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('UnknownError')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Unexpected error')
     expect(screen.getByLabelText('Download directory')).toHaveValue('C:\\Downloads')
   })
 
@@ -143,7 +143,7 @@ describe('SettingsPage', () => {
     render(<SettingsPage />)
 
     await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent('FilesystemError')
+      expect(screen.getByRole('alert')).toHaveTextContent('File system error')
     })
     expect(screen.queryByText('Save settings')).not.toBeInTheDocument()
   })
@@ -161,7 +161,7 @@ describe('SettingsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save settings' }))
 
     await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent('FilesystemError')
+      expect(screen.getByRole('alert')).toHaveTextContent('File system error')
     })
     expect(screen.getByLabelText('Download directory')).toBeInTheDocument()
     expect(screen.getByLabelText('Enable desktop notifications')).toBeInTheDocument()
@@ -307,7 +307,7 @@ describe('SettingsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Choose…' }))
 
     await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent('FilesystemError')
+      expect(screen.getByRole('alert')).toHaveTextContent('File system error')
     })
   })
 

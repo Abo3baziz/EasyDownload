@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { DownloadSection } from '../pages/DownloadsPage'
+import type { TranslationKey } from '../../shared/i18n'
 import { useDownloadMeta } from '../state/downloadState'
+import { useTranslation } from '../state/preferencesState'
 import {
   CancelledIcon,
   ChevronDownIcon,
@@ -20,14 +22,14 @@ export type SidebarSection = 'home' | DownloadSection | 'history' | 'settings'
 
 const DOWNLOAD_ITEMS: ReadonlyArray<{
   id: DownloadSection
-  label: string
+  labelKey: TranslationKey
   icon: (props: { className?: string }) => React.JSX.Element
 }> = [
-  { id: 'downloads', label: 'Downloads', icon: DownloadIcon },
-  { id: 'queue', label: 'Queue', icon: QueueIcon },
-  { id: 'completed', label: 'Completed', icon: CompletedIcon },
-  { id: 'cancelled', label: 'Cancelled', icon: CancelledIcon },
-  { id: 'failed', label: 'Failed', icon: FailedIcon }
+  { id: 'downloads', labelKey: 'section.downloads', icon: DownloadIcon },
+  { id: 'queue', labelKey: 'section.queue', icon: QueueIcon },
+  { id: 'completed', labelKey: 'section.completed', icon: CompletedIcon },
+  { id: 'cancelled', labelKey: 'section.cancelled', icon: CancelledIcon },
+  { id: 'failed', labelKey: 'section.failed', icon: FailedIcon }
 ]
 
 interface SidebarProps {
@@ -36,6 +38,7 @@ interface SidebarProps {
 }
 
 export function Sidebar({ section, onNavigate }: SidebarProps) {
+  const { t } = useTranslation()
   const [collapsed, setCollapsed] = useState(false)
   const [groupOpen, setGroupOpen] = useState(true)
   const { counts } = useDownloadMeta()
@@ -54,16 +57,19 @@ export function Sidebar({ section, onNavigate }: SidebarProps) {
   }
 
   return (
-    <nav className={collapsed ? 'app-sidebar collapsed' : 'app-sidebar'} aria-label="Primary">
+    <nav
+      className={collapsed ? 'app-sidebar collapsed' : 'app-sidebar'}
+      aria-label={t('nav.primary')}
+    >
       <div className="sidebar-heading" aria-hidden={collapsed}>
-        <span className="sidebar-heading-label">Library</span>
+        <span className="sidebar-heading-label">{t('sidebar.library')}</span>
       </div>
 
       <ul className="sidebar-list">
         <li>
           <SidebarItem
             icon={HomeIcon}
-            label="Home"
+            label={t('nav.home')}
             active={section === 'home'}
             onClick={() => onNavigate('home')}
           />
@@ -74,12 +80,12 @@ export function Sidebar({ section, onNavigate }: SidebarProps) {
             className={groupOpen ? 'sidebar-group-toggle open' : 'sidebar-group-toggle'}
             aria-expanded={groupOpen}
             aria-controls="download-sections-group"
-            aria-label="Download Sections"
-            title="Download Sections"
+            aria-label={t('sidebar.downloadSections')}
+            title={t('sidebar.downloadSections')}
             onClick={() => setGroupOpen((current) => !current)}
           >
             <FolderIcon className="sidebar-icon" />
-            <span className="sidebar-label">Download Sections</span>
+            <span className="sidebar-label">{t('sidebar.downloadSections')}</span>
             <span className="sidebar-chevron">
               <ChevronDownIcon />
             </span>
@@ -93,7 +99,7 @@ export function Sidebar({ section, onNavigate }: SidebarProps) {
                 <li key={item.id}>
                   <SidebarItem
                     icon={item.icon}
-                    label={item.label}
+                    label={t(item.labelKey)}
                     active={section === item.id}
                     count={countFor(item.id)}
                     onClick={() => onNavigate(item.id)}
@@ -107,7 +113,7 @@ export function Sidebar({ section, onNavigate }: SidebarProps) {
         <li>
           <SidebarItem
             icon={HistoryIcon}
-            label="History"
+            label={t('section.history')}
             active={section === 'history'}
             onClick={() => onNavigate('history')}
           />
@@ -115,7 +121,7 @@ export function Sidebar({ section, onNavigate }: SidebarProps) {
         <li>
           <SidebarItem
             icon={SettingsIcon}
-            label="Settings"
+            label={t('section.settings')}
             active={section === 'settings'}
             onClick={() => onNavigate('settings')}
           />
@@ -125,12 +131,12 @@ export function Sidebar({ section, onNavigate }: SidebarProps) {
       <button
         type="button"
         className="sidebar-toggle"
-        aria-label={collapsed ? 'Show sidebar' : 'Hide sidebar'}
-        title={collapsed ? 'Show sidebar' : 'Hide sidebar'}
+        aria-label={collapsed ? t('sidebar.show') : t('sidebar.hide')}
+        title={collapsed ? t('sidebar.show') : t('sidebar.hide')}
         onClick={() => setCollapsed((current) => !current)}
       >
         {collapsed ? <SidebarOpenIcon className="icon-directional" /> : <SidebarCloseIcon className="icon-directional" />}
-        <span className="sidebar-label">Hide sidebar</span>
+        <span className="sidebar-label">{t('sidebar.hide')}</span>
       </button>
     </nav>
   )

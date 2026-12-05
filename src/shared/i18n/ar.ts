@@ -30,6 +30,7 @@ export const ar: Record<TranslationKey, string> = {
   'common.retryCount': 'إعادة المحاولة ({count})',
 
   'nav.primary': 'التنقل الرئيسي',
+  'nav.home': 'الرئيسية',
   'sidebar.downloadSections': 'أقسام التنزيلات',
   'sidebar.hide': 'إخفاء الشريط الجانبي',
   'sidebar.library': 'المكتبة',
@@ -110,6 +111,7 @@ export const ar: Record<TranslationKey, string> = {
   'playlist.skippedSuffix': ' · تم تخطي {count}',
 
   'downloads.cancelPlaylist': 'إلغاء قائمة التشغيل',
+  'downloads.actionsAria': 'إجراءات التنزيل',
   'downloads.cancelledDescription': 'التنزيلات التي أوقفتها. يمكنك إعادة المحاولة أو حذفها.',
   'downloads.cancelledEmpty': 'لا توجد تنزيلات ملغاة.',
   'downloads.clearHistory': 'مسح السجل',
@@ -152,6 +154,7 @@ export const ar: Record<TranslationKey, string> = {
   'downloads.metaLocation': 'الموقع',
   'downloads.metaResolution': 'الدقة',
   'downloads.metaVideoCodec': 'ترميز الفيديو',
+  'downloads.mediaFallback': 'لا توجد صورة مصغرة',
   'downloads.openConvertedFile': 'فتح الملف المحوّل',
   'downloads.queueDescription':
     'التنزيلات التي تنتظر دورها أو تعمل الآن أو متوقفة مؤقتًا.',

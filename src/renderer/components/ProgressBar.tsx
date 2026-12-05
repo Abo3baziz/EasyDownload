@@ -1,4 +1,5 @@
 import type { DownloadStatus } from '../../shared/types/download'
+import { useTranslation } from '../state/preferencesState'
 
 interface ProgressBarProps {
   percent?: number
@@ -27,6 +28,7 @@ export function ProgressBar({
   valueText,
   size = 'md'
 }: ProgressBarProps) {
+  const { t } = useTranslation()
   const hasPercent = percent !== undefined && Number.isFinite(percent)
   const clamped = hasPercent ? Math.min(100, Math.max(0, percent)) : 0
   const indeterminate = !hasPercent && INDETERMINATE_STATUSES.has(status)
@@ -43,7 +45,7 @@ export function ProgressBar({
       aria-valuemax={100}
       aria-valuenow={hasPercent ? Math.round(clamped) : undefined}
       aria-valuetext={
-        hasPercent ? valueText : indeterminate ? 'Progress unavailable' : undefined
+        hasPercent ? valueText : indeterminate ? t('progress.unavailable') : undefined
       }
     >
       <div

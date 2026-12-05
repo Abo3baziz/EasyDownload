@@ -28,6 +28,7 @@ export const en = {
   'common.retryCount': 'Retrying ({count})',
 
   'nav.primary': 'Primary',
+  'nav.home': 'Home',
   'sidebar.downloadSections': 'Download Sections',
   'sidebar.hide': 'Hide sidebar',
   'sidebar.library': 'Library',
@@ -109,6 +110,7 @@ export const en = {
   'playlist.skippedSuffix': ' · {count} skipped',
 
   'downloads.cancelPlaylist': 'Cancel playlist',
+  'downloads.actionsAria': 'Download actions',
   'downloads.cancelledDescription': 'Downloads you stopped. You can retry or delete them.',
   'downloads.cancelledEmpty': 'No cancelled downloads.',
   'downloads.clearHistory': 'Clear history',
@@ -152,6 +154,7 @@ export const en = {
   'downloads.metaLocation': 'Location',
   'downloads.metaResolution': 'Resolution',
   'downloads.metaVideoCodec': 'Video codec',
+  'downloads.mediaFallback': 'No thumbnail',
   'downloads.openConvertedFile': 'Open converted file',
   'downloads.queueDescription':
     'Downloads waiting for a slot, running now, or paused.',

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from '../state/preferencesState'
 
 export interface MediaThumbnailProps {
   src?: string
@@ -16,6 +17,7 @@ export function MediaThumbnail({
   fallbackClassName = 'download-thumbnail-fallback',
   retryToken
 }: MediaThumbnailProps) {
+  const { t } = useTranslation()
   const [failedSrc, setFailedSrc] = useState<string>()
 
   useEffect(() => {
@@ -25,7 +27,7 @@ export function MediaThumbnail({
   if (!src || failedSrc === src) {
     return (
       <div className={fallbackClassName} aria-hidden="true">
-        No thumbnail
+        {t('downloads.mediaFallback')}
       </div>
     )
   }
