@@ -712,6 +712,8 @@ yt-dlp
 
 The desktop application remains responsible for the actual downloading.
 
+Transport note (future): the channel will use Chrome Native Messaging with a thin local authenticated relay. Chrome launches the native host, which validates the extension origin and forwards requests to the running app over a user-scoped local IPC endpoint (named pipe on Windows, Unix domain socket on macOS/Linux). Extension payloads remain URLs and descriptive metadata only; the main process validates them, applies the existing duplicate-download checks, and owns all downloads (ADR-008).
+
 ---
 
 ## EXT-003 — Extension Security
@@ -725,7 +727,7 @@ The extension must not:
 * Bypass paywalls.
 * Circumvent technical access controls.
 
-The exact Chrome-to-Electron communication mechanism is an implementation/architecture decision.
+The Chrome-to-Electron communication mechanism is recorded in ADR-008.
 
 ---
 

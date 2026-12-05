@@ -913,7 +913,7 @@ This applies to:
 
 # 28. Future Chrome Extension Architecture
 
-The Chrome extension is not part of the MVP but the architecture must allow future integration.
+The Chrome extension is not part of the MVP. ADR-008 selects Chrome Native Messaging as the extension-to-desktop transport; the desktop application remains the download engine.
 
 Target architecture:
 
@@ -921,30 +921,44 @@ Target architecture:
 flowchart LR
     Browser["Chrome Browser"]
     Extension["Chrome Extension"]
-    Native["Local Integration"]
+    Host["Native Messaging Host"]
+    IPC["User-scoped Local IPC"]
     Main["Electron Main Process"]
     DM["Download Manager"]
     YT["yt-dlp"]
 
     Browser --> Extension
-    Extension --> Native
-    Native --> Main
+    Extension -->|"nativeMessaging"| Host
+    Host -->|"named pipe / Unix socket"| IPC
+    IPC --> Main
     Main --> DM
     DM --> YT
 ```
 
-The extension should act as a **discovery and control layer**, not the download engine.
+The extension acts as a **discovery and control layer**, not the download engine. The native host is a relay only: it does not inspect media, download files, or run external tools.
 
 Responsibilities:
 
 ### Chrome Extension
 
-* Detect potentially downloadable media.
+* Detect potentially downloadable media on a user action.
 * Present detected media to the user.
-* Send selected media information to the desktop application.
+* Send the selected URL and metadata to the native host.
+* Show structured errors from the host or app.
+
+### Native Messaging Host
+
+* Run from a native messaging manifest that the desktop app installer registers, limited to the extension ID.
+* Validate the origin argument passed by Chrome.
+* Relay versioned JSON requests between the extension and the running app over local IPC.
+* Exit when Chrome closes the channel.
+* Never download, inspect, launch the app, or access user files.
 
 ### Electron
 
+* Own the user-scoped local IPC endpoint (named pipe on Windows, Unix domain socket on macOS/Linux).
+* Validate protocol version and payloads with the existing zod schemas.
+* Rate-limit extension requests.
 * Receive requests.
 * Validate URLs.
 * Inspect media.
@@ -957,23 +971,37 @@ Responsibilities:
 
 # 29. Future Extension Communication
 
-The exact communication mechanism is intentionally not finalized.
+Chrome Native Messaging is the selected transport (ADR-008). Chrome launches the native host when the extension opens a channel; the host relays requests to the Electron main process over a user-scoped local IPC endpoint.
 
-Possible approaches include:
+Communication path:
 
-* Chrome Native Messaging.
-* Local IPC bridge.
-* Controlled localhost communication.
+```text
+Chrome Extension
+       |
+       | nativeMessaging (stdio, versioned JSON)
+       v
+Native Messaging Host
+       |
+       | named pipe (Windows) / Unix domain socket (macOS, Linux)
+       v
+Electron Main Process
+       |
+       v
+Download Manager / Media Service
+```
 
-The final approach must satisfy:
+Rules:
 
-* Local-only communication where possible.
-* Authentication/verification of requests.
-* No unrestricted command execution.
-* No unrestricted filesystem access.
-* No public internet API requirement.
+* The native messaging manifest lists only the extension ID in `allowed_origins`, and the host rejects any other origin.
+* The local IPC endpoint is restricted to the current user; there is no TCP listener and no public API.
+* Messages are versioned, typed JSON with a size cap, validated at the main-process boundary with the existing zod schemas. The app never accepts commands or filesystem paths from the extension.
+* The protocol is request/response (`ping`, `handoff`) and the app rate-limits requests.
+* If the app is not running, the host returns a structured error and the extension prompts the user to start the app. The host never launches the app automatically.
+* The host exits when Chrome closes the channel.
+* The extension uses minimal permissions (`nativeMessaging` plus `activeTab`/`scripting` or host access as needed) and does not scan every resource aggressively.
+* The design must continue to satisfy the constraints in EXT-002 and EXT-003: local-only communication, verified requests, no unrestricted command execution, no unrestricted filesystem access, and no public internet API requirement.
 
-The decision should be documented in an ADR before implementation.
+Implementation is future work outside the MVP.
 
 ---
 
