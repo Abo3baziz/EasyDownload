@@ -1,6 +1,6 @@
 # R-001: Extract shared persistent-collection abstraction
 
-- **Status:** Open
+- **Status:** In Review
 - **Priority:** Medium
 - **Category:** Refactoring
 - **Branch:** `refactor/persistent-collection`
@@ -18,13 +18,19 @@ Three near-identical implementations of `ensureLoaded` + memoized load promise +
 
 ## Current State
 
-`createJsonStore<T>` now provides the shared JSON file handling used by the persistent stores. The remaining work is the collection lifecycle itself — lazy load, memoized load promise, serialized writes, and one error/rollback policy — tracked in [#62](https://github.com/Abo3baziz/EasyDownload/issues/62).
+`createJsonStore<T>` provides the shared JSON file handling, and `createPersistentCollection<T>` now owns the collection lifecycle used by the Download, Conversion, and Inspection History managers. See Resolution.
 
 ## Approach
 
 - Introduce a `PersistentCollection<T>` helper owning: lazy load, memoized load promise, serialized writes, and one error policy.
 - Migrate the three managers onto it; keep their public APIs unchanged.
 - Land after or together with B-005 so atomic writes are built in once.
+
+## Resolution
+
+- Added `createPersistentCollection<T>` in `src/main/services/persistence/persistent-collection.ts`. It owns lazy loading, the memoized load promise, serialized writes, serialized mutations, and the shared failure policy.
+- Migrated the Download, Conversion, and Inspection History managers without changing their public APIs. Rollback and reported failures keep their existing behavior, and `createJsonStore` remains the storage layer.
+- Added focused helper tests; the existing manager tests pass unchanged.
 
 ## Acceptance Criteria
 

@@ -547,6 +547,17 @@ failure, cancellation (including queued jobs), history deletion, and quit. A pau
 marked directories, and Retry clears the marker. A startup prune removes every other leftover
 directory, including completed/failed leftovers from a failed deletion attempt.
 
+## Persistent Collection Lifecycle
+
+Download history, completed conversions, and inspection history are JSON-backed collections that share `createPersistentCollection<T>` (`src/main/services/persistence/persistent-collection.ts`). The helper owns the lifecycle each manager used to implement separately:
+
+* Loads the store once on first access and shares the pending load between concurrent callers.
+* Serializes writes so an older snapshot cannot overwrite a newer one; each write takes its snapshot when it starts.
+* Applies one failure policy: load failures are logged and remembered but do not block the manager, and save failures are logged and returned as `false` so callers can roll back their mutation.
+* Serializes mutations where rollback must happen before the next mutation takes its snapshot (inspection history).
+
+`createJsonStore<T>` remains the storage layer: it reads the JSON file, falls back to its backup, and writes atomically. Without a store, the helper performs no I/O and every save succeeds. Conversion history still reports a `FilesystemError` from `getLinkedInputs` when its store could not be loaded, because linked downloads cannot be identified in that state.
+
 ## Download History Persistence
 
 Terminal downloads (completed, failed, cancelled) are persisted locally by a History Manager as a JSON file (`history.json`) in the application's user data directory, mirroring the Settings Manager pattern. The Download Manager:
