@@ -13,6 +13,7 @@
 ### Changed
 
 - Download history, conversion history, and inspection history now use the shared persistent-collection lifecycle for lazy loading and serialized writes. Manager APIs, rollback on failed saves, and the atomic JSON store are unchanged (R-001).
+- Download job state and queue scheduling now live in `JobRegistry` and `QueueScheduler`; the Download Manager keeps its public behavior, and execution generation tokens stop a stale finalizer from releasing a newer attempt's slot (R-002).
 - Quiet Desk layout rules now use logical CSS properties, so the same components render in both directions without a separate RTL stylesheet.
 
 ### Security
