@@ -5,7 +5,7 @@ Quiet Desk is the renderer's desktop visual system: a calm workbench for a local
 ## Direction
 
 - Desktop-first, not a responsive website. The window is a tool that stays open beside other work.
-- Navigation on the left, the task in the middle, live transfer context on the right when space allows.
+- Navigation on the left in LTR and on the right in RTL, the task in the middle, live transfer context on the right in LTR (left in RTL) when space allows.
 - Restrained color, one layer of surfaces, hairline borders, and flat controls. Avoid decorative gradients, glass, glow, and oversized cards.
 - Motion clarifies state changes; it never competes with the download workflow.
 
@@ -77,13 +77,21 @@ State tints (`--success-soft: #1E3125`, `--danger-soft: #3B2524`, `--warning-sof
 
 State tints (`--success-soft`, `--danger-soft`, `--warning-soft`) are used as quiet backgrounds, never as large fills.
 
+### Layout direction and bidirectional text
+
+Settings offers a **Layout direction** preference with `System`, `Left to right`, and `Right to left` choices. `System` follows the operating system language: Arabic, Hebrew, Persian, Urdu, and other RTL locales resolve to right-to-left. The choice is persisted with the other settings. The system direction is applied before the renderer mounts, and the persisted choice replaces it as soon as settings load.
+
+The interface language remains English and `lang` stays `en`; choosing right-to-left mirrors the layout, not the copy. The sidebar moves to the right, the Now panel to the left, and the format table, download rows, History, Settings, dialogs, context menus, toasts, scrollbars, and inline status marks follow the inline direction. Layout rules use logical properties (`border-inline-start`, `margin-inline-start`, `inset-inline-end`, `text-align: start`), so the same components render in both directions. Directional icons such as the sidebar collapse control and the Open queue chevron are mirrored, and progress fills grow from the inline start.
+
+Mixed Arabic/Latin titles, playlist names, and file names are wrapped in `bdi dir="auto"`; URLs and hostnames are isolated as `dir="ltr"` so their separators keep the expected order. Truncated values keep a `title` tooltip with the full value. Alignment follows the UI direction rather than the language of the content. Dates and relative times use the system locale: English keeps the existing formats, while an Arabic system locale formats History dates, day labels, and relative times in Arabic.
+
 ## Layout
 
 - Application header: 52px, brand, current section, and a queue summary linking to the Queue page.
 - Sidebar: 232px expanded, 60px icon rail. Collapsible with the footer control, `Ctrl+B`, or the View menu. Below 900px it always renders as a rail.
 - Content: scrolls independently; page max-width 1000px (920px at ≥1240px), padded 28–32px.
 - Now panel: 300px, visible at ≥1240px, lists up to four active/queued transfers and links to the queue. Hidden below 1240px.
-- Page header: eyebrow, title, lede, optional actions. Primary actions sit at the right on wide windows and stack below the title under 760px.
+- Page header: eyebrow, title, lede, optional actions. Primary actions sit at the inline end on wide windows and stack below the title under 760px.
 
 ## Components
 
@@ -97,9 +105,9 @@ State tints (`--success-soft`, `--danger-soft`, `--warning-soft`) are used as qu
 - **Progress bar:** 6px track; the fill moves with `transform: scaleX()`. Active = primary, paused = amber, completed = green, failed = red, cancelled = grey. Unknown progress is indeterminate only while inspecting/processing; queued stays still.
 - **Confirmation dialog:** accessible modal for removing a history record, clearing history, and clearing the queue. Cancel is focused first; Escape cancels; focus returns to the trigger.
 - **Context menu:** row actions on right-click, keyboard-focusable, closes on Escape, outside click, scroll, or resize.
-- **Toast:** bottom-right, role `status`, auto-dismisses; used for removals and cleared queues/history.
+- **Toast:** bottom inline end, role `status`, auto-dismisses; used for removals and cleared queues/history.
 - **Empty state:** dashed panel with a quiet icon and one actionable sentence.
-- **Settings:** panels for Appearance, Downloads, Behaviour, and Dependencies; a System/Light/Dark theme choice, directory picker, notifications, concurrency, dependency versions.
+- **Settings:** panels for Appearance, Downloads, Behaviour, and Dependencies; a System/Light/Dark theme choice, a System/Left-to-right/Right-to-left layout direction choice, directory picker, notifications, concurrency, dependency versions.
 
 ## Motion
 
@@ -131,6 +139,7 @@ Rules:
 - Context menus use `role="menu"` / `menuitem` and focus the first item.
 - Downloads remain reachable and controllable by keyboard; destructive actions always confirm.
 - `forced-colors` mode keeps borders and state markers visible.
+- The document keeps `lang="en"` while `dir` mirrors the layout; dynamic titles, file names, and paths are isolated with `bdi` so mixed-direction runs keep their visual order.
 
 ## Keyboard and native integration
 
@@ -150,4 +159,4 @@ Rules:
 ## Out of scope
 
 - Subtitles (future scope; no backend exists).
-- Full RTL/Arabic UI (the type stack supports Arabic glyphs; the interface remains English and LTR).
+- Full Arabic translation: the interface strings and native application menu remain English. RTL layout, bidirectional content, and system-locale dates are supported.

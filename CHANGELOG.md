@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-05
+
+### Added
+
+- Layout direction preference with System / Left to right / Right to left choices in Settings. `System` follows the operating system language; the choice is persisted with the other settings and applied as `dir` on the renderer root.
+- Right-to-left mirroring for the sidebar, Now panel, download rows, format tables, History, Settings, dialogs, context menus, toasts, scrollbars, progress bars, and directional icons.
+- Bidirectional isolation for mixed Arabic/Latin titles, playlist names, file names, paths, URLs, and hostnames, with full-value tooltips on truncated text.
+- System-locale formatting for dates, day labels, and relative times in History and download records.
+
+### Changed
+
+- Quiet Desk layout rules now use logical CSS properties, so the same components render in both directions without a separate RTL stylesheet.
+
+### Documentation
+
+- Documented layout direction, RTL mirroring, bidirectional text behavior, and the remaining English-only interface copy in `docs/DESIGN.md`; updated the architecture and settings requirement.
+
 ## 2026-12-04 (v1.5.0)
 
 ### Added
