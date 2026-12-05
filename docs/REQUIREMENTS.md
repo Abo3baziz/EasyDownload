@@ -367,6 +367,8 @@ Notifications should cover:
 
 Notifications must be optional and user-controllable.
 
+Notification titles must follow the selected interface language. The download title, file name, URL, and error message are data and must be shown unchanged.
+
 Notification behavior must be isolated from the core download workflow.
 
 ---
@@ -381,7 +383,8 @@ Settings should include:
 * Whether desktop notifications are enabled.
 * Download concurrency limit where supported.
 * Theme preference (follow the system, light, or dark).
-* Layout direction preference (follow the system, left-to-right, or right-to-left).
+* Interface language preference (follow the system, English, or Arabic).
+* Layout direction preference (follow the language, left-to-right, or right-to-left).
 * Dependency management preferences where applicable.
 
 Settings must be persisted locally.
@@ -449,6 +452,26 @@ The playlist download must:
 * Skip entries that were already downloaded (and duplicate entries within the playlist) rather than treating them as failures.
 * Support cancelling the whole playlist, which cancels all of its still-active entries.
 * Not send per-entry desktop notifications for playlist downloads.
+
+---
+
+## FR-021 — Interface Language
+
+The application must support an English and an Arabic interface.
+
+The interface language preference must offer:
+
+* `System` (follow the first operating-system language).
+* `English`.
+* `العربية`.
+
+The preference must be persisted locally and applied without restarting the application.
+
+The selected language must cover all user-facing application copy, including renderer pages, shared components, dialogs, context menus, toasts, status labels, accessibility labels, validation messages, the native application menu, the About dialog, and notification titles.
+
+Download titles, file names, URLs, and backend messages produced by yt-dlp, FFmpeg, or the settings manager must not be translated. Backend diagnostics may remain in their source language under a localized error heading.
+
+Layout direction must follow the selected language when the direction preference is `System`: Arabic uses right-to-left and English uses left-to-right. A manual direction preference must override this default. Dates and relative times must use the selected language's locale.
 
 ---
 

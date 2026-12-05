@@ -170,6 +170,14 @@ The renderer must not:
 
 The renderer communicates with the main process exclusively through the exposed preload API.
 
+### Interface language
+
+The persisted `language` preference (`system`, `en`, `ar`) is resolved to an effective language with the shared `resolveLanguage` helper. `system` uses Arabic when the first operating-system language is Arabic and English otherwise. `PreferencesProvider` exposes the resolved language, direction, locale, and translator to the component tree, applies `lang` and `dir` to the document root, and re-renders immediately when the preference changes.
+
+The translation catalog lives in `src/shared/i18n/`. `en.ts` is the source of truth and defines the `TranslationKey` union; `ar.ts` is typed as a complete record of the same keys. A test enforces key parity and identical interpolation placeholders. Renderer copy, accessibility labels, dialogs, toasts, status labels, and validation messages use the catalog. Backend messages produced by yt-dlp, FFmpeg, and the settings manager are displayed unchanged under a localized error heading.
+
+The main process uses the same catalog for the native application menu, its About dialog, and notification titles. The menu template is rebuilt on a language change, and the effective language is resolved from the persisted preference plus `app.getPreferredSystemLanguages()`.
+
 ---
 
 # 7. Preload Layer
@@ -270,11 +278,11 @@ flowchart TD
     Main --> CM["Conversion Manager"]
 ```
 
-The Notification Manager owns desktop notifications (FR-015). It observes the Download Manager's update stream and, when notifications are enabled in settings, surfaces download completion and failure to the user. Notification behavior is isolated from the core download workflow: the Download Manager is unaware of notifications, and notification failures are swallowed so they never affect downloads.
+The Notification Manager owns desktop notifications (FR-015). It observes the Download Manager's update stream and, when notifications are enabled in settings, surfaces download completion and failure to the user. Notification titles follow the resolved interface language (FR-021); the media title, file name, URL, and error message are shown unchanged. Notification behavior is isolated from the core download workflow: the Download Manager is unaware of notifications, and notification failures are swallowed so they never affect downloads.
 
 The Inspection History Manager records every successful URL inspection as a persistent, offline-available history entry (URL, thumbnail reference, operation, absolute timestamp) using the shared JSON store (`inspection-history.json` in the user data directory). History keeps at most one entry per normalized URL (`normalizeUrl`): re-inspecting an existing URL refreshes that entry (new timestamp, updated thumbnail) instead of creating a duplicate, and legacy duplicate records are pruned to the newest one when loading. History is a rolling 30-day window: entries older than 30 days are pruned automatically whenever the store is loaded (app start, History section load) or a new entry is added, so the oldest entries are removed first as newer ones arrive; pruning is persisted (with the same rollback-and-report behavior on failure) and broadcast through the deletion event so open windows drop expired entries immediately. It lazy-loads persisted entries, saves new entries before surfacing them, and broadcasts each new or refreshed entry over IPC so the sidebar History section updates live without an app restart. Entries can be removed individually by id: the manager deletes the entry, persists the remaining list (rolling back and reporting failure if persistence fails), and broadcasts a deletion event so open windows drop the entry immediately. Persistence failures are logged and never break the inspection flow, and a missing or remote thumbnail never prevents an entry from being stored.
 
-The Settings Manager owns the download directory. The renderer cannot write it through the general settings update: a dedicated IPC channel opens the native directory dialog, canonicalizes the chosen path (absolute, existing, directory), and saves it in the main process. This keeps the path guard's trusted root out of renderer control. The same manager persists the notification, concurrency, theme, layout direction, and proxy preferences; theme changes are mirrored to Electron's `nativeTheme.themeSource` so native chrome matches the renderer. The renderer applies the direction as `dir` on the document root while the interface language stays English (`lang="en"`).
+The Settings Manager owns the download directory. The renderer cannot write it through the general settings update: a dedicated IPC channel opens the native directory dialog, canonicalizes the chosen path (absolute, existing, directory), and saves it in the main process. This keeps the path guard's trusted root out of renderer control. The same manager persists the notification, concurrency, theme, interface language, layout direction, and proxy preferences; theme changes are mirrored to Electron's `nativeTheme.themeSource` so native chrome matches the renderer. The renderer applies the resolved language and direction as `lang` and `dir` on the document root. A settings update also notifies the main process, which rebuilds the native application menu when the effective language changes.
 
 Proxy preferences (FR-018) are an optional block with an enable flag, URL, and username/password. The zod schema restricts URLs to HTTP, HTTPS, SOCKS4, SOCKS4A, SOCKS5, and SOCKS5H, rejects credentials embedded in the URL, and requires a username when a password is set. Persisted proxy values are sanitized like every other settings field: an invalid stored value falls back to a disabled proxy. The renderer submits the block through `settings:update`; the main process converts it to a resolved proxy only at execution time, so starting, changing, or disabling the proxy affects the next inspection or download without a restart. The proxy URL, including authentication, is passed to yt-dlp as a single `--proxy` argument; it is never logged, and URL userinfo is redacted from yt-dlp error details before they reach the renderer.
 
@@ -1039,6 +1047,7 @@ flowchart TD
     SHARED --> STYPES["types/"]
     SHARED --> SCHEMAS["schemas/"]
     SHARED --> CONST["constants/"]
+    SHARED --> I18N["i18n/"]
 ```
 
 The exact directory names are implementation details.
